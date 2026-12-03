@@ -52,8 +52,6 @@ export function LandingMotion() {
 
       // A service is lit while it crosses a thin band around the viewport center.
       observe(".lp-svc", { rootMargin: "-46% 0px -46% 0px" }, (el, on) => el.classList.toggle("is-lit", on));
-      // The marquee does not run while it is offscreen.
-      observe(".lp-marquee", {}, (el, on) => el.classList.toggle("is-offscreen", !on));
     };
 
     const sync = () => (reduced.matches ? stop() : start());

@@ -1,3 +1,5 @@
+import { SectionHead } from "./section-head";
+
 const FAQ = [
   [
     "¿Cómo consigo acceso?",
@@ -47,13 +49,15 @@ const FAQ = [
  */
 export function FaqSection() {
   return (
-    <section id="preguntas" className="py-section-sm md:py-section">
-      <div className="lp-reveal mx-auto max-w-3xl px-4">
-        <h2 className="lp-title-xl text-center">Preguntas frecuentes</h2>
-        <div className="mt-10 divide-y divide-line border-y border-line">
+    <section id="preguntas" className="lp-section lp-band-soft">
+      <div className="lp-container grid items-start gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-20">
+        <div className="lg:sticky lg:top-28">
+          <SectionHead label="Preguntas" title="Preguntas frecuentes" />
+        </div>
+        <div className="lp-reveal divide-y divide-line border-y border-line">
           {FAQ.map(([question, answer]) => (
             <details key={question} className="faq-item group">
-              <summary className="faq-summary flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-control py-3 font-display text-section font-semibold hover:text-accent [&::-webkit-details-marker]:hidden">
+              <summary className="faq-summary flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-control py-4 font-display text-[1.125rem] font-semibold tracking-[-0.01em] hover:text-accent [&::-webkit-details-marker]:hidden">
                 {question}
                 <svg
                   aria-hidden="true"
@@ -68,7 +72,7 @@ export function FaqSection() {
                   <path d="m5 7.5 5 5 5-5" />
                 </svg>
               </summary>
-              <p className="pb-4 text-muted">{answer}</p>
+              <p className="max-w-[60ch] pb-5 leading-relaxed text-muted">{answer}</p>
             </details>
           ))}
         </div>

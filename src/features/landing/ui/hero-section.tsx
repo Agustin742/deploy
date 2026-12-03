@@ -2,6 +2,7 @@ import { Fragment, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { buttonClass } from "@/shared/ui/styles";
+import { ButtonArrow } from "./button-arrow";
 
 const HEADLINE = "Cargá tus postulaciones rápido y mirá cómo avanza tu búsqueda";
 
@@ -19,33 +20,28 @@ function RisingWords({ text }: { text: string }) {
 
 export function HeroSection() {
   return (
-    <section className="py-section-sm md:py-section">
-      <div className="mx-auto max-w-[1180px] px-4">
-        <p className="lp-label lp-hero-in mb-6">Deploy your Career / Herramienta</p>
-        <h1 className="lp-display">
+    <section className="lp-section lp-hero">
+      <div className="lp-container">
+        <p className="lp-label lp-hero-in">Deploy your Career / Herramienta</p>
+        <h1 className="lp-display mt-6">
           <RisingWords text={HEADLINE} />
         </h1>
 
-        <div className="mt-10 grid items-center gap-12 lg:mt-14 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-12 grid items-center gap-12 lg:mt-16 lg:grid-cols-2 lg:gap-20">
           <div className="lp-hero-in">
             <p className="lp-lead">
               Seguimiento de postulaciones, plan semanal y tablero para profesionales IT de Latinoamérica.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <a href="#acceso" className={`${buttonClass("cta", "lg")} btn-lift`}>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
+              <a href="#acceso" className={buttonClass("cta", "lg")}>
                 Cómo conseguir acceso
+                <ButtonArrow />
               </a>
-              <Link
-                href="/app"
-                className="inline-flex min-h-10 items-center font-semibold text-accent underline-offset-4 hover:underline"
-              >
-                Ya tengo cuenta → Ingresar
+              <Link href="/app" className={buttonClass("secondary", "lg")}>
+                Ya tengo cuenta
               </Link>
             </div>
-            <p className="mt-5 text-small text-muted">Acceso por invitación · Tus datos en tu cuenta</p>
-            <a href="#producto" className="lp-label mt-10 inline-flex min-h-10 items-center hover:text-ink">
-              <span aria-hidden="true">↓&nbsp;</span>Ver el producto
-            </a>
+            <p className="lp-label mt-8">Acceso por invitación · Tus datos en tu cuenta</p>
           </div>
 
           <div className="lp-hero-in min-w-0">

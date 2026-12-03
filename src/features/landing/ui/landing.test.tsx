@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PLATS } from "@/features/applications/domain/platforms";
 import { CONTACT_URL, WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
 import { OFERTA } from "@/features/offer/domain/offer";
 import { LandingPage } from "./landing-page";
@@ -18,7 +17,8 @@ describe("LandingPage", () => {
       }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Cómo conseguir acceso" }).getAttribute("href")).toBe("#acceso");
-    expect(screen.getByRole("link", { name: "Ya tengo cuenta → Ingresar" }).getAttribute("href")).toBe("/app");
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section")!;
+    expect(within(hero).getByRole("link", { name: "Ya tengo cuenta" }).getAttribute("href")).toBe("/app");
     expect(screen.getByText("Acceso por invitación · Tus datos en tu cuenta")).toBeTruthy();
   });
 
@@ -55,7 +55,7 @@ describe("LandingPage", () => {
   it("lists the other products as additional services, with the free diagnostic as a banner", () => {
     render(<LandingPage />);
     const services = OFERTA.productos.slice(1).filter((p) => !p.gratis);
-    const list = screen.getByRole("heading", { name: "Servicios adicionales" }).nextElementSibling as HTMLElement;
+    const list = screen.getByRole("heading", { name: "Servicios adicionales" }).parentElement!.nextElementSibling as HTMLElement;
     expect(within(list).getAllByRole("listitem")).toHaveLength(services.length);
     expect(screen.getByText("Gratis")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /^Consultar:/ })).toHaveLength(services.length + 1);
@@ -82,7 +82,7 @@ describe("LandingPage", () => {
   it("summarizes how it works in three steps under the plan", () => {
     render(<LandingPage />);
     const steps = screen.getByText("Nos escribís por WhatsApp").closest("ol")!;
-    expect(within(steps).getAllByRole("listitem").map((li) => li.textContent?.replace(/→$/, ""))).toEqual([
+    expect(within(steps).getAllByRole("listitem").map((li) => li.lastElementChild?.textContent)).toEqual([
       "Nos escribís por WhatsApp",
       "Habilitamos tu email",
       "Entrás con Google o con un link por email",
@@ -101,7 +101,7 @@ describe("LandingPage", () => {
   it("illustrates the product with decorative UI mockups instead of empty boxes", () => {
     render(<LandingPage />);
     const product = document.getElementById("producto")!;
-    const mocks = product.querySelectorAll('[aria-hidden="true"]');
+    const mocks = product.querySelectorAll('[aria-hidden="true"]:not(.lp-label)');
     expect(mocks.length).toBe(2);
     expect(mocks[0].textContent).toContain("Cargar postulación");
     expect(mocks[0].textContent).toContain("Guardar");
@@ -182,22 +182,24 @@ describe("LandingPage", () => {
       expect(root().classList.contains("motion-ready")).toBe(true);
     });
 
-    it("lists every job platform in the marquee, with the duplicate hidden from assistive tech", () => {
+    it("has no platforms marquee and no numbered value strip", () => {
       render(<LandingPage />);
-      const list = screen.getByRole("list", { name: "Plataformas de empleo" });
-      expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(PLATS.map((p) => p.name));
-      const copy = document.querySelector(".lp-marquee-list[aria-hidden=true]")!;
-      expect(copy.querySelectorAll("li")).toHaveLength(PLATS.length);
+      expect(screen.queryByRole("list", { name: "Plataformas de empleo" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Carga rápida" })).toBeNull();
+      expect(document.querySelector(".lp-marquee")).toBeNull();
     });
 
-    it("closes with two-part pills: WhatsApp keeps the contact URL and sign-in goes to the app", () => {
+    it("closes with the same button family: WhatsApp keeps the contact URL and sign-in goes to the app", () => {
       render(<LandingPage />);
-      const wa = screen.getByRole("link", { name: "Escribir WhatsApp" });
+      const band = screen.getByRole("heading", { level: 2, name: "Empezá a ordenar tu búsqueda" }).closest("section")!;
+      const wa = within(band).getByRole("link", { name: "Pedir acceso por WhatsApp" });
       expect(wa.getAttribute("href")).toBe(CONTACT_URL);
       expect(wa.getAttribute("target")).toBe("_blank");
       expect(wa.getAttribute("rel")).toBe("noopener noreferrer");
-      expect(wa.querySelectorAll("span")).toHaveLength(2);
-      expect(screen.getByRole("link", { name: "Ya tengo cuenta Ingresar" }).getAttribute("href")).toBe("/app");
+      expect(wa.className).toContain("btn-cta");
+      const signIn = within(band).getByRole("link", { name: "Ya tengo cuenta" });
+      expect(signIn.getAttribute("href")).toBe("/app");
+      expect(signIn.className).toContain("btn-secondary");
     });
   });
 });

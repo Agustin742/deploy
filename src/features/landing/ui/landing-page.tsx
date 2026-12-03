@@ -3,9 +3,8 @@ import { HeroSection } from "./hero-section";
 import { FinalCta, LandingFooter } from "./landing-footer";
 import { LandingHeader } from "./landing-header";
 import { LandingMotion } from "./landing-motion";
-import { PlatformMarquee } from "./marquee";
 import { PricingSection } from "./pricing-section";
-import { ProductSection, ValueStrip } from "./value-sections";
+import { ProductSection } from "./value-sections";
 import "./landing.css";
 
 export function LandingPage() {
@@ -16,8 +15,6 @@ export function LandingPage() {
       <LandingHeader />
       <main>
         <HeroSection />
-        <PlatformMarquee />
-        <ValueStrip />
         <ProductSection />
         <PricingSection />
         <FaqSection />

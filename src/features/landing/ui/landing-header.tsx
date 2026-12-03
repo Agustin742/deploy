@@ -11,8 +11,8 @@ const ANCHORS = [
 
 export function LandingHeader() {
   return (
-    <header className="lp-header sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-2 px-4 md:gap-6">
+    <header className="lp-header sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
+      <div className="lp-container flex h-16 items-center gap-2 md:gap-6">
         <a href="#" className="flex shrink-0 items-center gap-2.5 rounded-control" aria-label="Deploy your Career, inicio">
           <span
             aria-hidden="true"
@@ -36,10 +36,10 @@ export function LandingHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <Link href="/app" className={`${buttonClass("ghost", "md")} px-3`}>
+          <Link href="/app" className={buttonClass("ghost", "md")}>
             Ingresar
           </Link>
-          <a {...contactLink()} className={`${buttonClass("primary", "md")} btn-lift px-3 sm:px-4`}>
+          <a {...contactLink()} className={buttonClass("cta", "md")}>
             Pedir acceso
           </a>
           <ThemeToggle variant="icon" />

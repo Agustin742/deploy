@@ -1,27 +1,29 @@
 import Link from "next/link";
 import { CurrentYear } from "./current-year";
 import { contactLink, WHATSAPP_DISPLAY } from "@/features/offer/domain/contact";
+import { buttonClass } from "@/shared/ui/styles";
+import { ButtonArrow } from "./button-arrow";
 
+/** The conversion moment gets the one bold color band of the page. */
 export function FinalCta() {
   const link = contactLink();
   return (
-    <section className="lp-ink py-section-sm md:py-section">
-      <div className="lp-reveal mx-auto max-w-[1180px] px-4">
+    <section className="lp-section lp-band-lime">
+      <div className="lp-container lp-reveal">
         <span aria-hidden="true" className="lp-label">
           Contacto
         </span>
-        <h2 className="lp-display mt-4 max-w-4xl">Empezá a ordenar tu búsqueda</h2>
+        <h2 className="lp-display mt-6 max-w-4xl">Empezá a ordenar tu búsqueda</h2>
         <p className="lp-lead mt-8">
           Escribinos por WhatsApp y te damos acceso a tus postulaciones y tu tablero en un solo lugar.
         </p>
-        <div className="lp-pill-row mt-10">
-          <a {...link} className="lp-pill">
-            <span>Escribir</span>{" "}
-            <span>WhatsApp</span>
+        <div className="mt-12 flex flex-wrap items-center gap-3">
+          <a {...link} className={buttonClass("cta", "lg")}>
+            Pedir acceso por WhatsApp
+            <ButtonArrow />
           </a>
-          <Link href="/app" className="lp-pill">
-            <span>Ya tengo cuenta</span>{" "}
-            <span>Ingresar</span>
+          <Link href="/app" className={buttonClass("secondary", "lg")}>
+            Ya tengo cuenta
           </Link>
         </div>
       </div>
@@ -31,8 +33,8 @@ export function FinalCta() {
 
 export function LandingFooter() {
   return (
-    <footer id="contacto" className="py-section-sm">
-      <div className="mx-auto grid max-w-[1180px] gap-8 px-4 md:grid-cols-2">
+    <footer id="contacto" className="py-16">
+      <div className="lp-container grid gap-8 md:grid-cols-2">
         <div>
           <b className="font-display text-section font-extrabold">Deploy your Career</b>
           <h2 className="lp-label mt-4">Contacto</h2>
@@ -56,7 +58,7 @@ export function LandingFooter() {
           </p>
         </div>
       </div>
-      <p className="mx-auto mt-8 max-w-[1180px] border-t border-line px-4 pt-4 text-small text-muted">
+      <p className="lp-container mt-10 border-t border-line pt-5 text-small text-muted">
         © <CurrentYear /> Deploy your Career. Todos los derechos reservados.
       </p>
     </footer>

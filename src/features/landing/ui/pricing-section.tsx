@@ -1,39 +1,36 @@
 import { OFERTA } from "@/features/offer/domain/offer";
 import { PlanCard } from "./plan-card";
+import { SectionHead } from "./section-head";
 import { ServicesList } from "./services-list";
 
 const STEPS = ["Nos escribís por WhatsApp", "Habilitamos tu email", "Entrás con Google o con un link por email"] as const;
 
-/** Access section: the dominant tool plan and how access works, then the optional services on a dark band. */
+/** Access: the dominant tool plan on the soft band, then the optional services back on the page background. */
 export function PricingSection() {
   const [tool, ...services] = OFERTA.productos;
 
   return (
     <section id="acceso">
-      <div className="bg-soft py-section-sm md:py-section">
-        <div className="mx-auto max-w-[1180px] px-4">
-          <div className="lp-reveal mx-auto max-w-3xl text-center">
-            <span aria-hidden="true" className="lp-label">
-              Acceso
-            </span>
-            <h2 className="lp-title-xl mt-3">Conseguí tu acceso</h2>
-            <p className="lp-lead mx-auto mt-5">
+      <div className="lp-section lp-band-soft">
+        <div className="lp-container grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-20">
+          <div>
+            <SectionHead label="Acceso" title="Conseguí tu acceso">
               Escribinos por WhatsApp y te damos acceso a la herramienta. Los servicios se consultan aparte.
-            </p>
+            </SectionHead>
+            <ol className="lp-reveal mt-12 grid gap-5">
+              {STEPS.map((step, i) => (
+                <li key={step} className="lp-step">
+                  <span aria-hidden="true" className="lp-label">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
           </div>
-
-          <div className="lp-reveal mt-12">
+          <div className="lp-reveal">
             <PlanCard product={tool} />
           </div>
-
-          <ol className="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-small text-muted">
-            {STEPS.map((step, i) => (
-              <li key={step} className="flex items-center gap-3">
-                <span className="font-medium text-ink">{step}</span>
-                {i < STEPS.length - 1 ? <span aria-hidden="true">→</span> : null}
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
 
