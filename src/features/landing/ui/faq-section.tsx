@@ -48,9 +48,9 @@ const FAQ = [
 export function FaqSection() {
   return (
     <section id="preguntas" className="py-section-sm md:py-section">
-      <div className="reveal mx-auto max-w-3xl px-4">
-        <h2 className="text-center font-display text-hero font-extrabold">Preguntas frecuentes</h2>
-        <div className="mt-8 divide-y divide-line border-y border-line">
+      <div className="lp-reveal mx-auto max-w-3xl px-4">
+        <h2 className="lp-title-xl text-center">Preguntas frecuentes</h2>
+        <div className="mt-10 divide-y divide-line border-y border-line">
           {FAQ.map(([question, answer]) => (
             <details key={question} className="faq-item group">
               <summary className="faq-summary flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-control py-3 font-display text-section font-semibold hover:text-accent [&::-webkit-details-marker]:hidden">

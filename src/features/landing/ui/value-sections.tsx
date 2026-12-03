@@ -9,12 +9,15 @@ const VALUES = [
 
 export function ValueStrip() {
   return (
-    <section className="border-y border-line bg-surface py-section-sm">
-      <ul className="reveal mx-auto grid max-w-[1180px] gap-8 px-4 md:grid-cols-3">
-        {VALUES.map(([title, text]) => (
-          <li key={title}>
-            <h2 className="font-display text-section font-bold">{title}</h2>
-            <p className="mt-1.5 text-muted">{text}</p>
+    <section className="border-b border-line py-section-sm md:py-section">
+      <ul className="lp-reveal mx-auto grid max-w-[1180px] gap-10 px-4 md:grid-cols-3 md:gap-8">
+        {VALUES.map(([title, text], i) => (
+          <li key={title} className="border-t border-line-strong pt-4">
+            <span aria-hidden="true" className="lp-label">
+              {String(i + 1).padStart(2, "0")}.
+            </span>
+            <h2 className="lp-title-lg mt-3">{title}</h2>
+            <p className="lp-lead mt-4">{text}</p>
           </li>
         ))}
       </ul>
@@ -24,20 +27,25 @@ export function ValueStrip() {
 
 function ProductRow({
   title,
+  index,
   children,
   visual,
   flip = false,
 }: {
   title: string;
+  index: string;
   children: ReactNode;
   visual: ReactNode;
   flip?: boolean;
 }) {
   return (
-    <div className="reveal grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <div className="lp-reveal grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
       <div className={`min-w-0 ${flip ? "lg:order-2" : ""}`}>
-        <h3 className="font-display text-title font-extrabold">{title}</h3>
-        <p className="mt-3 max-w-md text-muted">{children}</p>
+        <span className="lp-label">
+          {index}
+        </span>
+        <h3 className="lp-title-lg mt-3">{title}</h3>
+        <p className="lp-lead mt-5">{children}</p>
       </div>
       {visual}
     </div>
@@ -47,12 +55,12 @@ function ProductRow({
 export function ProductSection() {
   return (
     <section id="producto" className="py-section-sm md:py-section">
-      <div className="mx-auto grid max-w-[1180px] gap-16 px-4 md:gap-24">
-        <ProductRow title="Cargá cada postulación sin vueltas" visual={<ApplicationFormMock />}>
+      <div className="mx-auto grid max-w-[1180px] gap-20 px-4 md:gap-32">
+        <ProductRow index="Cargar" title="Cargá cada postulación sin vueltas" visual={<ApplicationFormMock />}>
           Pegá el link y el texto de la oferta. El match con tu CV se calcula mientras pegás y la postulación queda
           guardada con su estado.
         </ProductRow>
-        <ProductRow title="Mirá cómo avanza tu búsqueda" visual={<DashboardMock />} flip>
+        <ProductRow index="Resumen" title="Mirá cómo avanza tu búsqueda" visual={<DashboardMock />} flip>
           El Resumen te muestra cuántas postulaciones enviaste este mes, cuántas siguen en curso y tu tasa de
           respuesta, con la evolución mes a mes.
         </ProductRow>

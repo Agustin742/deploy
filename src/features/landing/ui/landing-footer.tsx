@@ -1,22 +1,29 @@
+import Link from "next/link";
 import { CurrentYear } from "./current-year";
 import { contactLink, WHATSAPP_DISPLAY } from "@/features/offer/domain/contact";
-import { buttonClass } from "@/shared/ui/styles";
 
 export function FinalCta() {
   const link = contactLink();
   return (
-    <section className="bg-ink py-section-sm text-bg md:py-section">
-      <div className="reveal mx-auto max-w-2xl px-4 text-center">
-        <h2 className="font-display text-hero font-extrabold">Empezá a ordenar tu búsqueda</h2>
-        <p className="mt-3 opacity-80">
+    <section className="lp-ink py-section-sm md:py-section">
+      <div className="lp-reveal mx-auto max-w-[1180px] px-4">
+        <span aria-hidden="true" className="lp-label">
+          Contacto
+        </span>
+        <h2 className="lp-display mt-4 max-w-4xl">Empezá a ordenar tu búsqueda</h2>
+        <p className="lp-lead mt-8">
           Escribinos por WhatsApp y te damos acceso a tus postulaciones y tu tablero en un solo lugar.
         </p>
-        <a
-          {...link}
-          className={`${buttonClass("cta", "lg")} btn-lift mt-8`}
-        >
-          Pedir acceso por WhatsApp
-        </a>
+        <div className="lp-pill-row mt-10">
+          <a {...link} className="lp-pill">
+            <span>Escribir</span>{" "}
+            <span>WhatsApp</span>
+          </a>
+          <Link href="/app" className="lp-pill">
+            <span>Ya tengo cuenta</span>{" "}
+            <span>Ingresar</span>
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -28,7 +35,7 @@ export function LandingFooter() {
       <div className="mx-auto grid max-w-[1180px] gap-8 px-4 md:grid-cols-2">
         <div>
           <b className="font-display text-section font-extrabold">Deploy your Career</b>
-          <h2 className="mt-4 text-small font-semibold uppercase tracking-wide text-muted">Contacto</h2>
+          <h2 className="lp-label mt-4">Contacto</h2>
           <p className="mt-1 text-muted">
             <a
               {...contactLink()}

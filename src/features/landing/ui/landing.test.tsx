@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PLATS } from "@/features/applications/domain/platforms";
 import { CONTACT_URL, WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
 import { OFERTA } from "@/features/offer/domain/offer";
 import { LandingPage } from "./landing-page";
@@ -137,5 +138,66 @@ describe("LandingPage", () => {
     expect(decodeURIComponent(img.getAttribute("src")!)).toContain("hero-banner.webp");
     expect(img.closest("[class*=border]")).toBeNull();
     expect(img.closest("[class*=bg-surface]")).toBeNull();
+  });
+
+  describe("motion layer", () => {
+    const root = () => document.querySelector("[data-landing]")!;
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    const stubBrowser = (reduced: boolean) => {
+      class IO {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+      vi.stubGlobal("IntersectionObserver", IO);
+      vi.stubGlobal(
+        "matchMedia",
+        () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }),
+      );
+    };
+
+    it("shows all content by default: nothing is hidden until script opts in", () => {
+      render(<LandingPage />);
+      expect(root().classList.contains("motion-ready")).toBe(false);
+      for (const el of document.querySelectorAll(".lp-reveal")) {
+        expect(el.classList.contains("is-in")).toBe(false);
+        expect(el.getAttribute("hidden")).toBeNull();
+        expect((el as HTMLElement).style.opacity).toBe("");
+      }
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "Cargá tus postulaciones rápido y mirá cómo avanza tu búsqueda",
+      );
+    });
+
+    it("keeps content static with reduced motion and opts in otherwise", () => {
+      stubBrowser(true);
+      render(<LandingPage />);
+      expect(root().classList.contains("motion-ready")).toBe(false);
+      cleanup();
+
+      stubBrowser(false);
+      render(<LandingPage />);
+      expect(root().classList.contains("motion-ready")).toBe(true);
+    });
+
+    it("lists every job platform in the marquee, with the duplicate hidden from assistive tech", () => {
+      render(<LandingPage />);
+      const list = screen.getByRole("list", { name: "Plataformas de empleo" });
+      expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(PLATS.map((p) => p.name));
+      const copy = document.querySelector(".lp-marquee-list[aria-hidden=true]")!;
+      expect(copy.querySelectorAll("li")).toHaveLength(PLATS.length);
+    });
+
+    it("closes with two-part pills: WhatsApp keeps the contact URL and sign-in goes to the app", () => {
+      render(<LandingPage />);
+      const wa = screen.getByRole("link", { name: "Escribir WhatsApp" });
+      expect(wa.getAttribute("href")).toBe(CONTACT_URL);
+      expect(wa.getAttribute("target")).toBe("_blank");
+      expect(wa.getAttribute("rel")).toBe("noopener noreferrer");
+      expect(wa.querySelectorAll("span")).toHaveLength(2);
+      expect(screen.getByRole("link", { name: "Ya tengo cuenta Ingresar" }).getAttribute("href")).toBe("/app");
+    });
   });
 });

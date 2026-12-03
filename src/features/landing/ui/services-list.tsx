@@ -3,51 +3,53 @@ import type { Product } from "@/features/offer/domain/offer";
 
 function ConsultLink({ service }: { service: string }) {
   return (
-    <a
-      {...consultLink(service)}
-      aria-label={`Consultar: ${service}`}
-      className="inline-flex min-h-10 shrink-0 items-center rounded-control px-2 text-small font-semibold text-accent underline-offset-4 hover:underline"
-    >
+    <a {...consultLink(service)} aria-label={`Consultar: ${service}`} className="lp-ink-link shrink-0">
       Consultar
+      <span aria-hidden="true">&nbsp;→</span>
     </a>
   );
 }
 
-/** The free diagnostic as a banner row and the paid services as a compact list. */
+/** The free diagnostic as a banner row, then the paid services as giant numbered words on a dark band. */
 export function ServicesList({ services }: { services: Product[] }) {
   const free = services.filter((p) => p.gratis);
   const paid = services.filter((p) => !p.gratis);
 
   return (
-    <div className="reveal mx-auto mt-14 max-w-3xl">
-      {free.map((p) => (
-        <div
-          key={p.n}
-          className="card card-quiet lift mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4"
-        >
-          <div className="min-w-0">
-            <b className="font-display text-section">{p.n}</b>
-            <span className="ml-2 rounded-full border border-ok/40 px-2 py-px text-caption font-semibold text-ok">
-              Gratis
-            </span>
-            <p className="mt-0.5 text-small text-muted">{p.d}</p>
-          </div>
-          <ConsultLink service={p.n} />
-        </div>
-      ))}
-
-      <h3 className="font-display text-section font-bold">Servicios adicionales</h3>
-      <ul className="mt-2 divide-y divide-line border-y border-line">
-        {paid.map((p) => (
-          <li key={p.n} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 transition-colors hover:bg-soft/60">
-            <div className="min-w-0 flex-1 basis-60">
-              <b className="font-semibold">{p.n}</b>
-              <p className="text-small text-muted">{p.d}</p>
+    <div className="lp-ink py-section-sm md:py-section">
+      <div className="mx-auto max-w-[1180px] px-4">
+        {free.map((p) => (
+          <div key={p.n} className="lp-free lp-reveal">
+            <div className="min-w-0">
+              <b className="font-display text-section">{p.n}</b>
+              <span className="ml-2 rounded-full border border-current px-2 py-px text-caption font-semibold">
+                Gratis
+              </span>
+              <p className="mt-0.5 text-small">{p.d}</p>
             </div>
             <ConsultLink service={p.n} />
-          </li>
+          </div>
         ))}
-      </ul>
+
+        <span aria-hidden="true" className="lp-label">
+          Opcional
+        </span>
+        <h3 className="lp-title-lg mt-3">Servicios adicionales</h3>
+        <ul className="mt-8 md:mt-12">
+          {paid.map((p, i) => (
+            <li key={p.n} className="lp-svc">
+              <span aria-hidden="true" className="lp-svc-num">
+                {String(i + 1).padStart(2, "0")}.
+              </span>
+              <b className="lp-svc-name">{p.n}</b>
+              <div className="lp-svc-more">
+                <p>{p.d}</p>
+                <ConsultLink service={p.n} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const ANCHORS = [
 
 export function LandingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+    <header className="lp-header sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-2 px-4 md:gap-6">
         <a href="#" className="flex shrink-0 items-center gap-2.5 rounded-control" aria-label="Deploy your Career, inicio">
           <span
