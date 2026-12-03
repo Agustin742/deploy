@@ -1,7 +1,8 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SignOutButton } from "@/features/auth/ui/sign-out-button";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
-import { Menu, MenuItem, MenuSeparator, menuItemClass } from "@/shared/ui/menu";
+import { Menu, MenuItem, MenuSeparator, menuItemClass, useMenuClose } from "@/shared/ui/menu";
 import { buttonClass } from "@/shared/ui/styles";
 import type { TabId } from "../domain/tabs";
 
@@ -100,6 +101,8 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
         ) : null}
 
         <Menu
+          // Remounting on a tab change closes the menu if it was left open.
+          key={active}
           triggerLabel="Cuenta"
           triggerClassName="flex min-h-10 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface py-1 pl-1 pr-2.5 hover:bg-soft"
           trigger={
@@ -120,17 +123,30 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
             <div className="mt-0.5 break-words text-body font-semibold">{who || "Cargando…"}</div>
           </div>
           <MenuSeparator />
-          <ThemeToggle variant="menuitem" />
-          {isOwner ? (
-            <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
-              Accesos
-            </Link>
-          ) : null}
-          <MenuSeparator />
-          <SignOutButton variant="menuitem" />
+          <CloseOnActivate>
+            <ThemeToggle variant="menuitem" />
+            {isOwner ? (
+              <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
+                Accesos
+              </Link>
+            ) : null}
+            <MenuSeparator />
+            <SignOutButton variant="menuitem" />
+          </CloseOnActivate>
         </Menu>
       </div>
     </header>
+  );
+}
+
+/** Closes the surrounding menu when any item inside is activated (items that are not `MenuItem` do not do it). */
+function CloseOnActivate({ children }: { children: ReactNode }) {
+  const close = useMenuClose();
+  return (
+    // `contents` keeps the wrapper out of the layout; the click bubbles up from the real button or link.
+    <div role="presentation" className="contents" onClick={close}>
+      {children}
+    </div>
   );
 }
 

@@ -63,10 +63,10 @@ export function ApplicationDrawer({ today, onNavigate, onNotify }: ApplicationDr
 
   return (
     <>
-      <div data-testid="drawer-overlay" className="fixed inset-0 z-20 bg-[rgba(10,16,22,0.5)]" onClick={ui.close} />
+      <div data-testid="drawer-overlay" className="fixed inset-0 z-50 bg-[rgba(10,16,22,0.5)]" onClick={ui.close} />
       <aside
         aria-label="Detalle de postulación"
-        className="fixed bottom-0 right-0 top-0 z-[21] w-[min(620px,100%)] overflow-y-auto bg-bg p-4 pb-8 shadow-[var(--shadow)]"
+        className="fixed bottom-0 right-0 top-0 z-[51] w-[min(620px,100%)] overflow-y-auto bg-bg p-4 pb-8 shadow-[var(--shadow)]"
       >
         <ApplicationDrawerView
           app={app}

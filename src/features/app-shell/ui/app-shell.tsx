@@ -32,6 +32,7 @@ import { shellUi, useShellUi } from "../store/ui-store";
 import { AppHeader, type HeaderNav } from "./app-header";
 import { AppSkeleton } from "./app-skeleton";
 import { MobileNav } from "./mobile-nav";
+import { tabFromLocation, writeTabToLocation } from "./tab-url";
 
 export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
   const loaded = useAppStore((s) => s.loaded);
@@ -58,6 +59,13 @@ export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
     };
   }, []);
 
+  // A tab named by the URL wins over the in-memory one (reload, shared link, return from /app/admin).
+  // Unknown or disabled tabs fall back to Resumen through `resolveTab` below.
+  useEffect(() => {
+    const fromUrl = tabFromLocation();
+    if (fromUrl) shellUi.getState().setTab(fromUrl);
+  }, []);
+
   const wide = useMediaQuery("(min-width: 768px)");
   const nav: HeaderNav | null = loaded ? { primary: primaryTabs(mods), more: moreTabs(mods) } : null;
   const mobileItems = nav ? nav.primary.filter((t) => MOBILE_TAB_IDS.includes(t.id)) : [];
@@ -65,6 +73,7 @@ export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
 
   const go = (tab: TabId) => {
     shellUi.getState().setTab(tab);
+    writeTabToLocation(tab);
     applicationsUi.getState().close();
     window.scrollTo(0, 0);
   };
@@ -158,7 +167,7 @@ export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
       {toast ? (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-40 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-control bg-ink px-4 py-2.5 text-small text-bg md:bottom-6"
+          className="fixed bottom-24 left-1/2 z-[60] max-w-[calc(100%-32px)] -translate-x-1/2 rounded-control bg-ink px-4 py-2.5 text-small text-bg md:bottom-6"
         >
           {toast}
         </div>

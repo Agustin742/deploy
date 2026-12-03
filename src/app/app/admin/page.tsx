@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,19 +11,28 @@ import { getDb } from "@/shared/db/get-db";
 
 export const metadata: Metadata = { title: "Accesos · Deploy your Career" };
 
-export default async function AdminPage() {
-  // Owners only; anyone else gets a plain 404 (the /app layout already required a signed-in, allowed user).
+/** Reads the session and the DB per request, so it must stay inside Suspense with cache components. */
+async function AdminContent() {
+  // Owners only; anyone else gets the not-found UI (the /app layout already required a signed-in, allowed user).
   if (!(await requireOwnerSession())) notFound();
   const rows = await listAllowed(getDb());
+  return (
+    <AccessAdminContainer
+      owners={readOwnerEmails()}
+      initialEmails={rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))}
+    />
+  );
+}
+
+export default function AdminPage() {
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
       <Link href={APP_PATH} className="text-small text-muted hover:text-ink">
         ← Volver a la app
       </Link>
-      <AccessAdminContainer
-        owners={readOwnerEmails()}
-        initialEmails={rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))}
-      />
+      <Suspense fallback={<p className="mt-6 text-small text-muted">Cargando…</p>}>
+        <AdminContent />
+      </Suspense>
     </div>
   );
 }

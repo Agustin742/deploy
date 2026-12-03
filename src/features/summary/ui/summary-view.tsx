@@ -31,7 +31,7 @@ export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: Sum
       {s.totalApps ? (
         <>
           <h3 className={`${sectionCaption} mt-2`}>Tu mes</h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <GoalKpi summary={s} onGoalChange={onGoalChange} />
             <Kpi size="lg" value={s.inProgress} label="Procesos en curso" />
             <Kpi
@@ -43,8 +43,8 @@ export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: Sum
           </div>
 
           <h3 className={`${sectionCaption} mt-8`}>Evolución</h3>
-          <div className="grid gap-4 lg:grid-cols-3">
-            <section className={`${panel} lg:col-span-2`} aria-labelledby="chart-title">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <section className={`${panel} min-w-0 lg:col-span-2`} aria-labelledby="chart-title">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <h4 id="chart-title" className={panelTitle}>
                   Postulaciones por mes · {s.year}
@@ -56,7 +56,7 @@ export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: Sum
               <MonthlyChart monthly={s.monthly} year={s.year} />
             </section>
 
-            <section className={panel} aria-labelledby="states-title">
+            <section className={`${panel} min-w-0`} aria-labelledby="states-title">
               <h4 id="states-title" className={`${panelTitle} mb-2`}>
                 Por estado
               </h4>
@@ -67,7 +67,7 @@ export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: Sum
           </div>
 
           <h3 className={`${sectionCaption} mt-8`}>Detalle</h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <section className={panel} aria-labelledby="sources-title">
               <h4 id="sources-title" className={`${panelTitle} mb-2`}>
                 Por fuente

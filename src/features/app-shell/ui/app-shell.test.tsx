@@ -45,6 +45,7 @@ describe("AppShell", () => {
     resetAppStore();
     shellUi.setState(shellUi.getInitialState(), true);
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    window.history.replaceState(null, "", "/app");
   });
   afterEach(() => {
     cleanup();
@@ -107,6 +108,23 @@ describe("AppShell", () => {
       expect(screen.queryByRole("menu")).toBeNull();
     });
 
+    it("closes the account menu when the theme is toggled, on outside pointer and when the tab changes", () => {
+      render(<AppShell />);
+      const trigger = screen.getByRole("button", { name: "Cuenta" });
+      openAccount();
+      fireEvent.click(screen.getByRole("menuitem", { name: /Modo/ }));
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+      fireEvent.click(trigger);
+      fireEvent.pointerDown(document.body);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+      fireEvent.click(trigger);
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(tab("Plan"));
+      expect(screen.getByRole("button", { name: "Cuenta" }).getAttribute("aria-expanded")).toBe("false");
+    });
+
     it("moves focus through the menu items with the arrow keys", () => {
       render(<AppShell />);
       openMore();
@@ -144,6 +162,26 @@ describe("AppShell", () => {
       expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
       fireEvent.click(tab("Red"));
       expect(screen.getByRole("heading", { level: 2, name: "Red" })).toBeTruthy();
+    });
+
+    it("reflects the active tab in the URL without adding history entries", () => {
+      const before = window.history.length;
+      render(<AppShell />);
+      fireEvent.click(tab("Postulaciones"));
+      expect(window.location.search).toBe("?tab=postulaciones");
+      expect(window.history.length).toBe(before);
+    });
+
+    it("restores the tab named by the URL, and falls back to Resumen for an unknown one", () => {
+      window.history.replaceState(null, "", "/app?tab=red");
+      const first = render(<AppShell />);
+      expect(tab("Red").getAttribute("aria-current")).toBe("page");
+      first.unmount();
+
+      shellUi.setState(shellUi.getInitialState(), true);
+      window.history.replaceState(null, "", "/app?tab=nope");
+      render(<AppShell />);
+      expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
     });
 
     it("keeps the active tab while the shell is remounted", () => {
