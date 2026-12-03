@@ -108,7 +108,7 @@ export function ApplicationDrawerView(p: ApplicationDrawerViewProps) {
           Comentarios
           <textarea className={`${input} resize-y leading-normal`} rows={3} value={a.comentarios} onChange={(e) => onField("comentarios", e.target.value, false)} />
         </label>
-        <h4 className="mb-3 mt-5 text-small font-semibold uppercase tracking-wide text-muted">Datos de la oferta</h4>
+        <h4 className="app-label mb-3 mt-5">Datos de la oferta</h4>
         <div className={fieldsGrid}>
           <Text app={a} path="empresa" label="Empresa" onField={onField} />
           <Text app={a} path="puesto" label="Puesto" onField={onField} />

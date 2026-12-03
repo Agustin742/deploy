@@ -119,7 +119,7 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
           panelClassName="w-72"
         >
           <div className="px-3 pb-1 pt-2" role="presentation">
-            <div className="text-caption font-semibold uppercase tracking-wide text-muted">Cuenta</div>
+            <div className="app-label">Cuenta</div>
             <div className="mt-0.5 break-words text-body font-semibold">{who || "Cargando…"}</div>
           </div>
           <MenuSeparator />

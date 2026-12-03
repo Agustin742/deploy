@@ -104,7 +104,7 @@ export function PageHead({
   return (
     <div className="mb-4 mt-3.5 flex flex-wrap items-end justify-between gap-2.5">
       <div>
-        <Heading className={Heading === "h2" ? "text-title font-extrabold" : "text-section font-bold"}>{title}</Heading>
+        <Heading className={Heading === "h2" ? "view-title text-title font-extrabold" : "text-section font-bold"}>{title}</Heading>
         {children ? <p className="mt-0.5 text-muted">{children}</p> : null}
       </div>
       {action}

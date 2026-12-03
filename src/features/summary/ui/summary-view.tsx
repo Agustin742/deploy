@@ -16,7 +16,7 @@ export interface SummaryViewProps {
 /** Height in px of the plotting area of the monthly chart. */
 const PLOT_PX = 168;
 
-const sectionCaption = "mb-3 text-caption font-semibold uppercase tracking-[0.08em] text-muted";
+const sectionCaption = "app-label mb-3";
 const panelTitle = "font-display text-section font-bold";
 const textLink =
   "cursor-pointer rounded-control text-small font-semibold text-accent underline-offset-4 hover:underline";
