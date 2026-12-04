@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { buttonClass, type ButtonSize, type ButtonVariant } from "./styles";
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "neutral";
@@ -196,30 +196,4 @@ export function Button({
   );
 }
 
-/** Native select without the platform chrome: same 40px field as the inputs plus a chevron. */
-export function Select({
-  className = "",
-  wrapperClassName = "",
-  children,
-  ...rest
-}: { wrapperClassName?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <div className={`relative min-w-0 ${wrapperClassName}`.trim()}>
-      <select className={`field-input cursor-pointer appearance-none pr-9 ${className}`.trim()} {...rest}>
-        {children}
-      </select>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="m5 8 5 5 5-5" />
-      </svg>
-    </div>
-  );
-}
+export { Select, type SelectChangeEvent, type SelectProps } from "./select";

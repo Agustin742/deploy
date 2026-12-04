@@ -10,6 +10,7 @@ import { loadMyState } from "@/features/sync/infrastructure/actions";
 import { mondayOf, todayIso } from "@/shared/lib/dates";
 import { shellUi } from "../store/ui-store";
 import { AppShell } from "./app-shell";
+import { pickOption } from "@/shared/ui/select-testing";
 
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
@@ -335,7 +336,7 @@ describe("AppShell", () => {
       fireEvent.change(screen.getByLabelText(/^S · Específico/), { target: { value: "Postular a 5 ofertas" } });
       expect(state().objetivos[0].objetivo).toBe("Postular a 5 ofertas");
       expect(screen.getByText(/Falta el indicador/)).toBeTruthy();
-      fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "Hecho" } });
+      pickOption(screen.getByLabelText("Estado"), "Hecho");
       expect(state().objetivos[0].estado).toBe("Hecho");
       expect(state().objetivos[0].doneAt).toBe(todayIso());
     });
@@ -453,7 +454,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Experimentos"));
       fireEvent.click(screen.getByRole("button", { name: "+ Nuevo experimento" }));
-      fireEvent.change(screen.getByLabelText("Decisión"), { target: { value: "Seguir" } });
+      pickOption(screen.getByLabelText("Decisión"), "Seguir");
       expect(state().experimentos[0].decision).toBe("Seguir");
     });
 

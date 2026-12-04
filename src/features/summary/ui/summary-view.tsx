@@ -176,8 +176,9 @@ function GoalKpi({ summary: s, onGoalChange }: { summary: Summary; onGoalChange:
           <label className="flex flex-wrap items-center gap-2">
             Meta del mes
             <input
-              className={`${input} w-24 min-h-8 font-mono`}
+              className={`${input} w-32 min-h-9 font-mono`}
               type="number"
+              inputMode="numeric"
               min={1}
               max={500}
               placeholder="a definir"

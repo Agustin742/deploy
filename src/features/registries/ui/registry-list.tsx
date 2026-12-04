@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { Mods } from "@/features/state/domain/types";
-import { EmptyState } from "@/shared/ui/primitives";
+import { EmptyState, Select } from "@/shared/ui/primitives";
 import { btn, btnDanger, btnGhost, btnSmall, fieldLabel, fieldsGrid, input, item as itemCard, row } from "@/shared/ui/styles";
 import { selectOptions } from "../domain/items";
 import {
@@ -46,13 +46,13 @@ function Field<T extends { id: string }>({
     return (
       <label className={fieldLabel}>
         {def.l}
-        <select className={input} value={text} onChange={(e) => onField(item.id, def.k, e.target.value, true)}>
+        <Select value={text} onChange={(e) => onField(item.id, def.k, e.target.value, true)}>
           {selectOptions(fieldOptions(def, item, ctx), text).map((o) => (
             <option key={o} value={o}>
               {o}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     );
   }

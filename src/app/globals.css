@@ -318,6 +318,80 @@ html {
     opacity: 0.6;
     cursor: not-allowed;
   }
+  /* Numbers are typed, not nudged: no spinner arrows. */
+  input[type="number"].field-input {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"].field-input::-webkit-inner-spin-button,
+  input[type="number"].field-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  /* Custom select (src/shared/ui/select.tsx): trigger looks like a field, the list like a menu. */
+  .select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 400;
+    text-align: left;
+  }
+  .select-trigger[aria-expanded="true"] {
+    border-color: var(--accent);
+  }
+  .select-chevron {
+    color: var(--muted);
+    transition: transform 0.2s var(--ease-premium);
+  }
+  .select-list {
+    position: fixed;
+    z-index: 70;
+    max-width: calc(100vw - 1rem);
+    max-height: min(22rem, 70vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 0.375rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    animation: select-in 0.16s var(--ease-premium);
+  }
+  .select-option {
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-control);
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .select-option[data-active] {
+    background: var(--soft);
+  }
+  .select-option[aria-selected="true"] {
+    font-weight: 600;
+  }
+  @keyframes select-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .select-list {
+      animation: none;
+    }
+    .select-chevron {
+      transition: none;
+    }
+  }
 
   /* Card levels: hero (elevated, accent border), standard panel, quiet (soft fill). */
   .card {

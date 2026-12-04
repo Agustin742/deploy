@@ -5,6 +5,7 @@ import { blank } from "@/features/state/domain/state";
 import { resetAppStore, sentCommands } from "@/features/state/store/testing";
 import { appStore } from "@/features/state/store/use-app-store";
 import { NewOfferTab } from "./new-offer-tab";
+import { selectedLabel } from "@/shared/ui/select-testing";
 
 const CV = "Ana Pérez\nFrontend developer con experiencia en React, TypeScript, HTML y CSS. Trabajo en equipo y git.";
 const state = () => appStore.getState().state;
@@ -41,7 +42,7 @@ describe("NewOfferTab", () => {
   it("detects the source from the link", () => {
     renderTab();
     fireEvent.change(screen.getByLabelText("Link de la oferta"), { target: { value: "https://www.linkedin.com/jobs/view/1" } });
-    expect((screen.getByLabelText("Fuente") as HTMLSelectElement).value).toBe("LinkedIn");
+    expect(selectedLabel(screen.getByLabelText("Fuente"))).toBe("LinkedIn");
   });
 
   it("fills the example and shows the computed match", async () => {

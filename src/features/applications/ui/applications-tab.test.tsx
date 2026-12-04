@@ -11,6 +11,7 @@ import { newApp } from "../domain/applications";
 import { recalcOne } from "../domain/edit";
 import { applicationsUi } from "../store/applications-ui";
 import { ApplicationsTab } from "./applications-tab";
+import { pickOption, selectedLabel } from "@/shared/ui/select-testing";
 
 const TODAY = todayIso();
 const CV = "Ana Pérez\nFrontend developer con experiencia en React, TypeScript, HTML y CSS. Trabajo en equipo y git.";
@@ -60,18 +61,20 @@ describe("ApplicationsTab", () => {
       expect(within(rows[0]).getByText("Beta")).toBeTruthy();
       expect(within(rows[1]).getByText("Acme")).toBeTruthy();
       expect(within(rows[1]).getByText(/^\d+%$/)).toBeTruthy();
-      expect((within(rows[0]).getByLabelText("Estado") as HTMLSelectElement).value).toBe("Entrevista");
+      expect(selectedLabel(within(rows[0]).getByLabelText("Estado"))).toBe("Entrevista");
     });
 
     it("filters by status from the toolbar, with counts, and explains an empty result", () => {
       seed([acme(), beta()]);
       renderTab();
-      const filter = screen.getByLabelText("Filtrar por estado") as HTMLSelectElement;
-      expect(within(filter).getByRole("option", { name: "Todos (2)" })).toBeTruthy();
-      expect(within(filter).getByRole("option", { name: "Entrevista (1)" })).toBeTruthy();
-      fireEvent.change(filter, { target: { value: "Entrevista" } });
+      const filter = screen.getByRole("combobox", { name: "Filtrar por estado" });
+      fireEvent.click(filter);
+      expect(screen.getByRole("option", { name: "Todos (2)" })).toBeTruthy();
+      expect(screen.getByRole("option", { name: "Entrevista (1)" })).toBeTruthy();
+      fireEvent.click(filter);
+      pickOption(filter, "Entrevista");
       expect(screen.getAllByRole("row")).toHaveLength(2);
-      fireEvent.change(filter, { target: { value: "Oferta" } });
+      pickOption(filter, "Oferta");
       expect(screen.getByText("Nada con ese filtro")).toBeTruthy();
     });
 
@@ -101,7 +104,7 @@ describe("ApplicationsTab", () => {
     it("sorts by match", () => {
       seed([beta(), acme()]);
       renderTab();
-      fireEvent.change(screen.getByLabelText("Ordenar"), { target: { value: "match" } });
+      pickOption(screen.getByLabelText("Ordenar"), "match");
       expect(within(screen.getAllByRole("row")[1]).getByText("Acme")).toBeTruthy();
     });
 
@@ -109,7 +112,7 @@ describe("ApplicationsTab", () => {
       seed([acme()]);
       renderTab();
       const row = screen.getAllByRole("row")[1];
-      fireEvent.change(within(row).getByLabelText("Estado"), { target: { value: "Oferta" } });
+      pickOption(within(row).getByLabelText("Estado"), "Oferta");
       expect(state().apps[0].estado).toBe("Oferta");
       await waitFor(() => expect(sentCommands()).toEqual([{ type: "app.setFields", id: "a", fields: { estado: "Oferta" } }]));
       expect(screen.queryByRole("complementary")).toBeNull();
@@ -152,7 +155,7 @@ describe("ApplicationsTab", () => {
       open();
       const d = within(drawer());
       fireEvent.change(d.getByLabelText("Empresa"), { target: { value: "Acme SA" } });
-      fireEvent.change(d.getByLabelText("Estado"), { target: { value: "Rechazado" } });
+      pickOption(d.getByLabelText("Estado"), "Rechazado");
       fireEvent.change(d.getByLabelText("Comentarios"), { target: { value: "Llamar el lunes" } });
       expect(state().apps[0]).toMatchObject({ empresa: "Acme SA", estado: "Rechazado", comentarios: "Llamar el lunes" });
       expect(d.getByRole("heading", { level: 2, name: "Acme SA" })).toBeTruthy();

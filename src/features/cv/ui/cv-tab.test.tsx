@@ -11,6 +11,7 @@ import { copyToClipboard } from "@/shared/lib/clipboard";
 import { downloadText } from "@/shared/lib/download";
 import { extractPdfText } from "../infrastructure/extract-pdf-text";
 import { CvTab } from "./cv-tab";
+import { pickOption } from "@/shared/ui/select-testing";
 
 vi.mock("../infrastructure/extract-pdf-text", () => ({ extractPdfText: vi.fn() }));
 vi.mock("@/shared/lib/download", () => ({ downloadText: vi.fn() }));
@@ -73,7 +74,7 @@ describe("CvTab", () => {
       renderTab();
       fireEvent.change(screen.getByLabelText("Titular"), { target: { value: "Frontend · React" } });
       fireEvent.change(screen.getByLabelText("Años de experiencia"), { target: { value: "4" } });
-      fireEvent.change(screen.getByLabelText("Inglés"), { target: { value: "3" } });
+      pickOption(screen.getByLabelText("Inglés"), "3");
       fireEvent.change(screen.getByLabelText(/Skills adicionales/), { target: { value: "Astro, Three.js" } });
       fireEvent.click(screen.getByLabelText(/Incluir mi nombre/));
       expect(state().profile).toMatchObject({

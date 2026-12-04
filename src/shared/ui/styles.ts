@@ -37,7 +37,8 @@ export const panel = "card card-standard";
 export const cardHero = "card card-hero";
 export const cardQuiet = "card card-quiet";
 export const item = "mb-3 rounded-card border border-line bg-surface p-3.5";
-export const fieldLabel = "flex min-w-0 flex-col gap-1 text-small font-medium text-muted";
+/** Bottom-aligned: in a grid row, every input lines up even when one label wraps to two lines. */
+export const fieldLabel = "flex min-w-0 flex-col justify-end gap-1 text-small font-medium text-muted";
 export const fieldsGrid = "grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))]";
 export const gridTwo = "grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]";
 export const kpiGrid = "grid gap-3 grid-cols-[repeat(auto-fit,minmax(150px,1fr))]";
