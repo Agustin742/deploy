@@ -1,17 +1,17 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { RegistryContainer, addRegistryItem } from "@/features/registries/ui/registry-container";
-import type { ModKey, Objetivo } from "@/features/state/domain/types";
+import { useState } from "react";
+import { removeItem, setItemField } from "@/features/registries/domain/items";
+import { sortRegistry } from "@/features/registries/domain/registries";
+import { addRegistryItem } from "@/features/registries/ui/registry-container";
+import type { ModKey } from "@/features/state/domain/types";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { mondayOf, todayIso } from "@/shared/lib/dates";
-import { Notice } from "@/shared/ui/primitives";
 import { buildBoard } from "../domain/board";
 import { VARS } from "../domain/indicators";
-import { objectiveWarnings } from "../domain/objectives";
-import { visVars, weekVars } from "../domain/variables";
-import { shiftWeek, toggleWeekVar } from "../domain/week-selection";
-import { PlanView } from "./plan-view";
+import { varOpts, visVars, weekVars } from "../domain/variables";
+import { shiftPlanMonth, shiftWeek, toggleWeekVar } from "../domain/week-selection";
+import { PlanView, type PlanPeriod } from "./plan-view";
 
 const DIRECTION_FIELDS = [
   ["activos", "Mis activos: lo que ya tengo (habilidades, experiencia, red)"],
@@ -30,23 +30,6 @@ const BRAND_FIELDS = [
 
 const MAX_VARS_MESSAGE = "Máximo 5 variables por semana. Sacá una para elegir otra.";
 
-function ObjectiveWarnings({ item }: { item: Objetivo }) {
-  const warnings = objectiveWarnings(item);
-  if (!warnings.length) return null;
-  return (
-    <div className="mt-3">
-      <Notice tone="warn">
-        {warnings.map((w, i) => (
-          <Fragment key={w}>
-            {i > 0 ? <br /> : null}
-            {w}
-          </Fragment>
-        ))}
-      </Notice>
-    </div>
-  );
-}
-
 export interface PlanTabProps {
   /** Monday of the week being planned, or null for the current one. */
   planWeek: string | null;
@@ -58,18 +41,35 @@ export interface PlanTabProps {
 export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: PlanTabProps) {
   const state = useAppStore((s) => s.state);
   const [today] = useState(todayIso);
+  const [period, setPeriod] = useState<PlanPeriod>("Semanal");
+  const [planMonth, setPlanMonth] = useState<string | null>(null);
   const currentWeek = mondayOf(today);
   const week = planWeek || currentWeek;
+  const month = planMonth || today.slice(0, 7);
   const selected = weekVars(state, week);
   const update = appStore.getState().update;
+  const weekly = period === "Semanal";
+
+  // The page shows only the planned week (or month); other periods are one arrow away.
+  const objectives = sortRegistry(
+    "objetivos",
+    state.objetivos.filter((o) =>
+      weekly ? o.periodo !== "Mensual" && o.semana === week : o.periodo === "Mensual" && o.mes === month,
+    ),
+  );
 
   return (
     <PlanView
+      period={period}
+      onPeriod={setPeriod}
       week={week}
+      month={month}
       isCurrentWeek={week === currentWeek}
+      onShift={(direction) =>
+        weekly ? onPlanWeekChange(shiftWeek(week, direction * 7)) : setPlanMonth(shiftPlanMonth(month, direction))
+      }
       variables={visVars(state).map((v) => ({ id: v.id, name: v.n, description: v.d }))}
       selected={selected}
-      onShiftWeek={(days) => onPlanWeekChange(shiftWeek(week, days))}
       onToggleVariable={(id, checked) => {
         const result = toggleWeekVar(appStore.getState().state, week, id, checked);
         if (!result.ok) {
@@ -78,25 +78,19 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
         }
         update(() => result.state, { immediate: true });
       }}
-      weeklyObjectives={
-        <RegistryContainer
-          registry="objetivos"
-          today={today}
-          filter={(o) => o.periodo !== "Mensual"}
-          empty={["Sin objetivos semanales", "Escribí uno con “+ Objetivo semanal”."]}
-          renderExtra={(o) => <ObjectiveWarnings item={o} />}
-        />
+      objectives={objectives}
+      areaOptions={varOpts(state, { periodo: period, semana: week }, today)}
+      onAddObjective={() =>
+        addRegistryItem(
+          "objetivos",
+          today,
+          weekly ? { periodo: "Semanal", planWeek: week } : { periodo: "Mensual", planMonth: month },
+        )
       }
-      monthlyObjectives={
-        <RegistryContainer
-          registry="objetivos"
-          today={today}
-          filter={(o) => o.periodo === "Mensual"}
-          empty={["Sin objetivos mensuales", "Escribí uno con “+ Objetivo mensual”."]}
-          renderExtra={(o) => <ObjectiveWarnings item={o} />}
-        />
+      onObjectiveField={(id, field, value, immediate) =>
+        update((s) => setItemField(s, "objetivos", id, field, value, today), { immediate })
       }
-      onAddObjective={(periodo) => addRegistryItem("objetivos", today, { periodo, planWeek })}
+      onDeleteObjective={(id) => update((s) => removeItem(s, "objetivos", id), { immediate: true })}
       board={buildBoard(state, selected, today)}
       metas={state.metas}
       onMeta={(key, value) => update((s) => ({ ...s, metas: { ...s.metas, [key]: value } }))}

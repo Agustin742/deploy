@@ -326,6 +326,8 @@ export const defaultItem = <K extends RegistryKey>(key: K, today: string): Omit<
 export interface CreateOptions {
   periodo?: "Semanal" | "Mensual";
   planWeek?: string | null;
+  /** YYYY-MM of a monthly objective; defaults to the current month. */
+  planMonth?: string | null;
 }
 
 /** New item with an id. Objectives get their period, week and deadline from the plan view. */
@@ -339,6 +341,7 @@ export function createRegistryItem<K extends RegistryKey>(
     const o = item as unknown as Objetivo;
     o.periodo = opts.periodo || "Semanal";
     o.semana = opts.planWeek || mondayOf(today);
+    if (opts.planMonth) o.mes = opts.planMonth;
     o.plazo = plazoObj(o, today);
   }
   return item;

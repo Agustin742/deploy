@@ -18,3 +18,10 @@ export function toggleWeekVar(state: AppState, week: string, id: string, checked
 }
 
 export const shiftWeek = (week: string, days: number): string => addDays(week, days);
+
+/** Moves a YYYY-MM month by `delta` months. */
+export function shiftPlanMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}

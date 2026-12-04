@@ -278,17 +278,20 @@ describe("AppShell", () => {
   });
 
   describe("Plan", () => {
-    it("selects variables for the week and shows their board", () => {
+    const focus = (name: RegExp) => screen.getByRole("button", { name });
+
+    it("selects focus areas for the week and shows their board", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      expect(screen.getByText("Todavía no elegiste variables")).toBeTruthy();
-      fireEvent.click(screen.getByRole("checkbox", { name: /Red de contactos/ }));
+      expect(screen.getByText("Todavía no elegiste un foco")).toBeTruthy();
+      fireEvent.click(focus(/Red de contactos/));
       const week = mondayOf(todayIso());
       expect(state().planVars[week]).toEqual(["networking"]);
+      expect(focus(/Red de contactos/).getAttribute("aria-pressed")).toBe("true");
       expect(screen.getByText("Registros de la red cargados")).toBeTruthy();
     });
 
-    it("refuses a sixth variable with a notice", () => {
+    it("refuses a sixth focus area with a notice", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       for (const name of [
@@ -298,9 +301,9 @@ describe("AppShell", () => {
         /^Investigación de plataformas/,
         /^Postulaciones \(directas/,
       ]) {
-        fireEvent.click(screen.getByRole("checkbox", { name }));
+        fireEvent.click(focus(name));
       }
-      fireEvent.click(screen.getByRole("checkbox", { name: /^Entrevistas/ }));
+      fireEvent.click(focus(/^Entrevistas/));
       expect(state().planVars[mondayOf(todayIso())]).toHaveLength(5);
       expect(screen.getByRole("status").textContent).toBe(
         "Máximo 5 variables por semana. Sacá una para elegir otra.",
@@ -311,7 +314,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "Semana siguiente" }));
-      expect(screen.getByText(/El tablero con los números|Todavía no elegiste variables/)).toBeTruthy();
+      expect(screen.getByText(/Los números se muestran|Todavía no elegiste un foco/)).toBeTruthy();
       const label = screen.getByText(/^Semana del /).textContent;
       fireEvent.click(tab("Red"));
       fireEvent.click(tab("Plan"));
@@ -326,26 +329,53 @@ describe("AppShell", () => {
       expect(state().objetivos[0].periodo).toBe("Semanal");
       expect(state().objetivos[0].semana).toBe(mondayOf(todayIso()));
       expect(state().objetivos[0].plazo).not.toBe("");
-      expect(screen.getByText("Objetivo sin redactar")).toBeTruthy();
+      expect(screen.getByRole("article", { name: "Objetivo sin redactar" })).toBeTruthy();
+      expect((screen.getByLabelText("Para cuándo") as HTMLInputElement).value).toBe(state().objetivos[0].plazo);
     });
 
-    it("warns about a written objective without indicator, and edits it", () => {
+    it("lists only the objectives of the planned week", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
-      fireEvent.change(screen.getByLabelText(/^S · Específico/), { target: { value: "Postular a 5 ofertas" } });
-      expect(state().objetivos[0].objetivo).toBe("Postular a 5 ofertas");
-      expect(screen.getByText(/Falta el indicador/)).toBeTruthy();
-      pickOption(screen.getByLabelText("Estado"), "Hecho");
-      expect(state().objetivos[0].estado).toBe("Hecho");
-      expect(state().objetivos[0].doneAt).toBe(todayIso());
+      fireEvent.click(screen.getByRole("button", { name: "Semana siguiente" }));
+      expect(screen.getByText("Sin objetivos semanales")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Semana anterior" }));
+      expect(screen.getAllByRole("article")).toHaveLength(1);
     });
 
-    it("deletes an objective only after confirming", () => {
+    it("writes an objective, its target, and moves it through the status steps", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      fireEvent.change(screen.getByLabelText("Qué vas a hacer"), { target: { value: "Postular a 5 ofertas" } });
+      fireEvent.change(screen.getByLabelText("Cuántas veces o cuánto"), { target: { value: "5" } });
+      expect(state().objetivos[0]).toMatchObject({ objetivo: "Postular a 5 ofertas", meta: "5" });
+      const status = within(screen.getByRole("group", { name: "Estado" }));
+      fireEvent.click(status.getByRole("button", { name: "En curso" }));
+      expect(state().objetivos[0].estado).toBe("En curso");
+      fireEvent.click(status.getByRole("button", { name: "Hecho" }));
+      expect(state().objetivos[0].estado).toBe("Hecho");
+      expect(state().objetivos[0].doneAt).toBe(todayIso());
+      expect(screen.getByText("1 de 1")).toBeTruthy();
+    });
+
+    it("keeps the SMART detail folded and still editable", () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      const details = screen.getByText("Más detalle (método SMART)").closest("details")!;
+      expect(details.open).toBe(false);
+      fireEvent.change(within(details).getByLabelText(/^Por qué me importa/), { target: { value: "Crecer" } });
+      pickOption(within(details).getByLabelText("Prioridad"), "Alta");
+      expect(state().objetivos[0]).toMatchObject({ valor: "Crecer", prioridad: "Alta" });
+    });
+
+    it("adds a monthly objective from the Mes view and deletes it only after confirming", () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "Mes" }));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo mensual" }));
-      expect(state().objetivos[0].periodo).toBe("Mensual");
+      expect(state().objetivos[0]).toMatchObject({ periodo: "Mensual", mes: todayIso().slice(0, 7) });
       fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
       expect(state().objetivos).toHaveLength(1);
       fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -373,7 +403,7 @@ describe("AppShell", () => {
     it("stores a personal goal typed on the board", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      fireEvent.click(screen.getByRole("checkbox", { name: /^Red de contactos/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Red de contactos/ }));
       fireEvent.change(screen.getByLabelText("Meta de Registros de la red cargados"), {
         target: { value: "4" },
       });
@@ -383,7 +413,7 @@ describe("AppShell", () => {
     it("jumps to the register of a variable from the board", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      fireEvent.click(screen.getByRole("checkbox", { name: /^Red de contactos/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Red de contactos/ }));
       fireEvent.click(screen.getByRole("button", { name: "Ir al registro →" }));
       expect(screen.getByRole("heading", { level: 2, name: "Red" })).toBeTruthy();
     });
