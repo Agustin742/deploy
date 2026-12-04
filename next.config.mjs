@@ -1,0 +1,18 @@
+// Plain JavaScript on purpose: Hostinger's build servers ship an old glibc, so Next falls back to its
+// WebAssembly compiler, which cannot load a TypeScript config. Webpack is used for the same reason
+// (Turbopack needs native bindings); Tailwind runs through PostCSS so it works with either bundler.
+
+/** @type {import("next").NextConfig} */
+const nextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  experimental: {
+    serverActions: {
+      // A backup restore (`state.replace`) sends the whole state in one call: long CVs and job descriptions
+      // of many applications can pass the 1 MB default.
+      bodySizeLimit: "5mb",
+    },
+  },
+};
+
+export default nextConfig;
