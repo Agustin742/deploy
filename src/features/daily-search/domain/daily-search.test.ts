@@ -3,6 +3,10 @@ import { blank } from "@/features/state/domain/state";
 import type { AppState } from "@/features/state/domain/types";
 import {
   addPlatform,
+  dayCounts,
+  leadingBlanks,
+  streak,
+  weekdayIndex,
   markAllToday,
   monthView,
   removePlatform,
@@ -128,5 +132,57 @@ describe("removePlatform / resetPlatforms", () => {
     const one = resetPlatforms(removePlatform(base(), "indeed"));
     expect(one.message).toBe("1 página restaurada");
     expect(resetPlatforms(base()).message).toBe("Ya están todas las páginas iniciales");
+  });
+});
+
+describe("dayCounts", () => {
+  it("counts reviewed platforms per day, ignoring removed platforms", () => {
+    let s = toggleCheck(base(), month, "linkedin", 3);
+    s = toggleCheck(s, month, "indeed", 3);
+    s = toggleCheck(s, month, "indeed", 30);
+    const c = dayCounts(s, month);
+    expect(c).toHaveLength(30);
+    expect(c[2]).toBe(2);
+    expect(c[29]).toBe(1);
+    expect(c[0]).toBe(0);
+    expect(dayCounts(removePlatform(s, "indeed"), month)[2]).toBe(1);
+    expect(dayCounts(base(), "2028-02")).toHaveLength(29);
+  });
+});
+
+describe("calendar layout", () => {
+  it("is Monday first", () => {
+    expect(leadingBlanks("2026-11")).toBe(6); // 1 Nov 2026 is a Sunday
+    expect(leadingBlanks("2026-12")).toBe(1); // 1 Dec 2026 is a Tuesday
+    expect(weekdayIndex("2026-11", 3)).toBe(1);
+    expect(weekdayIndex("2026-11", 2)).toBe(0);
+  });
+});
+
+describe("streak", () => {
+  it("is 0 without reviews", () => {
+    expect(streak(base(), "2026-11-03")).toBe(0);
+  });
+
+  it("counts consecutive days ending today", () => {
+    let s = toggleCheck(base(), month, "linkedin", 3);
+    s = toggleCheck(s, month, "indeed", 2);
+    s = toggleCheck(s, month, "indeed", 1);
+    expect(streak(s, "2026-11-03")).toBe(3);
+  });
+
+  it("keeps counting from yesterday while today has no review yet", () => {
+    let s = toggleCheck(base(), month, "linkedin", 2);
+    s = toggleCheck(s, month, "linkedin", 1);
+    expect(streak(s, "2026-11-03")).toBe(2);
+  });
+
+  it("breaks on a gap and crosses month boundaries", () => {
+    let s = toggleCheck(base(), month, "linkedin", 1);
+    s = toggleCheck(s, "2026-10", "linkedin", 31);
+    s = toggleCheck(s, "2026-10", "linkedin", 30);
+    s = toggleCheck(s, "2026-10", "linkedin", 28);
+    expect(streak(s, "2026-11-01")).toBe(3);
+    expect(streak(s, "2026-11-03")).toBe(0);
   });
 });

@@ -26,48 +26,85 @@ describe("DailySearchTab", () => {
     cleanup();
   });
 
-  it("renders the month grid with one row per platform and a counter", () => {
+  const openEditor = () => fireEvent.click(screen.getByRole("button", { name: /Editar mis páginas/ }));
+
+  it("renders today's summary, the platform cards and the month calendar", () => {
     renderTab();
     expect(screen.getByRole("heading", { level: 2, name: "Búsqueda diaria" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeTruthy();
     expect(screen.getByText("Noviembre 2026")).toBeTruthy();
     expect(screen.getByText("0 revisiones en el mes")).toBeTruthy();
-    expect(screen.getByText("Hoy: 0 de 19")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "LinkedIn día 30" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "LinkedIn día 31" })).toBeNull();
+    expect(screen.getByText(/de 19 hoy/)).toBeTruthy();
+    expect(screen.getByText(/Racha: 0 días/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "LinkedIn" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "30 de noviembre: 0 de 19 revisadas" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^31 de noviembre/ })).toBeNull();
+    expect((screen.getByRole("button", { name: "4 de noviembre: 0 de 19 revisadas" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "3 de noviembre: 0 de 19 revisadas" }).getAttribute("aria-current")).toBe("date");
   });
 
-  it("checks a day, updating the store, the counters and the total", () => {
+  it("links to the page without toggling the card", () => {
     renderTab();
-    const cell = screen.getByRole("button", { name: "LinkedIn día 3" });
-    fireEvent.click(cell);
+    const link = screen.getByRole("link", { name: "Abrir LinkedIn" });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    fireEvent.click(link);
+    expect(state().checks[MONTH]?.linkedin ?? []).toEqual([]);
+  });
+
+  it("checks today for a platform, updating the store, the summary, the calendar and the streak", () => {
+    renderTab();
+    const card = screen.getByRole("button", { name: "LinkedIn" });
+    fireEvent.click(card);
     expect(state().checks[MONTH].linkedin).toEqual([3]);
-    expect(cell.getAttribute("aria-pressed")).toBe("true");
+    expect(card.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("1 revisiones en el mes")).toBeTruthy();
-    expect(screen.getByText("Hoy: 1 de 19")).toBeTruthy();
-    fireEvent.click(cell);
+    expect(screen.getByText("1", { selector: "b" })).toBeTruthy();
+    expect(screen.getByText(/Racha: 1 día$/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "3 de noviembre: 1 de 19 revisadas" })).toBeTruthy();
+    fireEvent.click(card);
     expect(state().checks[MONTH].linkedin).toEqual([]);
   });
 
   it("marks all platforms for today", () => {
     renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "Marcar todas hoy" }));
-    expect(screen.getByText("Hoy: 19 de 19")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todas" }));
+    expect(screen.getByText("19", { selector: "b" })).toBeTruthy();
     expect(state().checks[MONTH].indeed).toEqual([3]);
   });
 
-  it("changes month, hiding the today actions on other months", () => {
+  it("selects another day, edits it and goes back to today", () => {
+    renderTab();
+    fireEvent.click(screen.getByRole("button", { name: "2 de noviembre: 0 de 19 revisadas" }));
+    expect(screen.getByRole("heading", { level: 3, name: /Lunes 2/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Indeed" }));
+    expect(state().checks[MONTH].indeed).toEqual([2]);
+    fireEvent.click(screen.getByRole("button", { name: "Marcar todas" }));
+    expect(state().checks[MONTH].linkedin).toEqual([2]);
+    expect(screen.getByText(/de 19 revisadas/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Volver a hoy" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Indeed" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("changes month, selecting day 1 and then today when coming back", () => {
     renderTab();
     fireEvent.click(screen.getByRole("button", { name: "Mes siguiente" }));
     expect(screen.getByText("Diciembre 2026")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Marcar todas hoy" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: /Martes 1/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Marcar todas" })?.hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Mes anterior" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Hoy" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mes anterior" }));
     expect(screen.getByText("Octubre 2026")).toBeTruthy();
     expect(shiftMonth(MONTH, -1)).toBe("2026-10");
+    fireEvent.click(screen.getByRole("button", { name: "Indeed" }));
+    expect(state().checks["2026-10"].indeed).toEqual([1]);
   });
 
   it("adds a page, rejects duplicates and ignores an empty name", () => {
     const { onNotify } = renderTab();
+    openEditor();
     fireEvent.change(screen.getByLabelText("Nombre de la página"), { target: { value: "Mi Sitio" } });
     fireEvent.change(screen.getByLabelText("Link"), { target: { value: "misitio.com" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Agregar página" }));
@@ -83,8 +120,9 @@ describe("DailySearchTab", () => {
 
   it("edits a page in place", () => {
     const { onNotify } = renderTab();
+    openEditor();
     fireEvent.click(screen.getByRole("button", { name: "Editar Indeed" }));
-    const row = screen.getByLabelText("Nombre").closest("td")!;
+    const row = screen.getByLabelText("Nombre").closest("li")!;
     fireEvent.change(within(row).getByLabelText("Nombre"), { target: { value: "Indeed AR" } });
     fireEvent.click(within(row).getByRole("button", { name: "Guardar" }));
     expect(state().platforms.find((p) => p.id === "indeed")?.name).toBe("Indeed AR");
@@ -93,7 +131,8 @@ describe("DailySearchTab", () => {
 
   it("asks before removing a page, then removes it with its checks", () => {
     const { onNotify } = renderTab();
-    fireEvent.click(screen.getByRole("button", { name: "LinkedIn día 3" }));
+    fireEvent.click(screen.getByRole("button", { name: "LinkedIn" }));
+    openEditor();
     fireEvent.click(screen.getByRole("button", { name: "Quitar LinkedIn" }));
     expect(screen.getByText("¿Quitar LinkedIn?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -108,6 +147,7 @@ describe("DailySearchTab", () => {
 
   it("restores the initial pages", () => {
     const { onNotify } = renderTab();
+    openEditor();
     fireEvent.click(screen.getByRole("button", { name: "Restaurar las páginas iniciales" }));
     expect(onNotify).toHaveBeenCalledWith("Ya están todas las páginas iniciales");
     fireEvent.click(screen.getByRole("button", { name: "Quitar Indeed" }));

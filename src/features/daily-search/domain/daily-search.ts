@@ -46,6 +46,10 @@ export interface MonthView {
   rows: Array<{ platform: Platform; days: number[] }>;
   /** Reviews in the month, over every platform. */
   total: number;
+  /** Platforms reviewed on each day; index 0 is day 1. */
+  counts: number[];
+  /** The month starts after today. */
+  isFuture: boolean;
   /** Platforms reviewed today; null when the month is not the current one. */
   doneToday: number | null;
 }
@@ -61,9 +65,55 @@ export function monthView(state: AppState, month: string, today: string): MonthV
     isCurrent,
     today: td,
     rows,
+    counts: dayCounts(state, month),
+    isFuture: month > today.slice(0, 7),
     total: rows.reduce((t, r) => t + r.days.length, 0),
     doneToday: isCurrent ? rows.filter((r) => r.days.includes(td)).length : null,
   };
+}
+
+/** Number of current platforms reviewed on each day of the month; index 0 is day 1. */
+export function dayCounts(state: AppState, month: string): number[] {
+  const [y, m] = month.split("-").map(Number);
+  const counts = Array.from({ length: new Date(y, m, 0).getDate() }, () => 0);
+  const checks = state.checks[month] ?? {};
+  for (const p of state.platforms) {
+    for (const d of new Set(checks[p.id] ?? [])) if (d >= 1 && d <= counts.length) counts[d - 1]++;
+  }
+  return counts;
+}
+
+/** Empty cells before day 1 in a Monday-first calendar. */
+export function leadingBlanks(month: string): number {
+  const [y, m] = month.split("-").map(Number);
+  return (new Date(y, m - 1, 1).getDay() + 6) % 7;
+}
+
+/** Weekday of a day in a month, 0 = Monday. */
+export function weekdayIndex(month: string, day: number): number {
+  const [y, m] = month.split("-").map(Number);
+  return (new Date(y, m - 1, day).getDay() + 6) % 7;
+}
+
+/**
+ * Consecutive days, ending today, with at least one review. A day without
+ * reviews yet today does not break the streak: it counts back from yesterday.
+ */
+export function streak(state: AppState, today: string): number {
+  const reviewed = (date: Date): boolean => {
+    const month = `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+    const checks = state.checks[month] ?? {};
+    return state.platforms.some((p) => (checks[p.id] ?? []).includes(date.getDate()));
+  };
+  const cursor = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)));
+  if (!reviewed(cursor)) cursor.setDate(cursor.getDate() - 1);
+  let count = 0;
+  // Bounded: a streak longer than ten years is not meaningful here.
+  while (count < 3660 && reviewed(cursor)) {
+    count++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return count;
 }
 
 export type PlatformResult =

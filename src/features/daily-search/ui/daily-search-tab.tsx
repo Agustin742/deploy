@@ -5,6 +5,7 @@ import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { todayIso } from "@/shared/lib/dates";
 import {
   addPlatform,
+  streak,
   markAllToday,
   monthView,
   removePlatform,
@@ -26,11 +27,15 @@ export interface DailySearchTabProps {
 export function DailySearchTab({ onNotify, today: todayProp }: DailySearchTabProps) {
   const state = useAppStore((s) => s.state);
   const monthOverride = useDailySearchUi((s) => s.month);
+  const dayOverride = useDailySearchUi((s) => s.day);
   const editId = useDailySearchUi((s) => s.editId);
   const deleteId = useDailySearchUi((s) => s.deleteId);
   const [defaultToday] = useState(todayIso);
   const today = todayProp ?? defaultToday;
   const month = monthOverride ?? today.slice(0, 7);
+  const todayDay = Number(today.slice(8));
+  const isCurrent = month === today.slice(0, 7);
+  const day = dayOverride ?? (isCurrent ? todayDay : 1);
   const ui = dailySearchUi.getState();
   const update = appStore.getState().update;
 
@@ -47,11 +52,22 @@ export function DailySearchTab({ onNotify, today: todayProp }: DailySearchTabPro
     <DailySearchView
       month={month}
       view={monthView(state, month, today)}
+      day={day}
+      streak={streak(state, today)}
       editId={editId}
       deleteId={deleteId}
-      onToggle={(id, day) => update((s) => toggleCheck(s, month, id, day), { immediate: true })}
-      onMarkAll={() => update((s) => markAllToday(s, month, Number(today.slice(8))), { immediate: true })}
-      onShiftMonth={(delta) => ui.setMonth(shiftMonth(month, delta))}
+      onToggle={(id) => update((s) => toggleCheck(s, month, id, day), { immediate: true })}
+      onMarkAll={() => update((s) => markAllToday(s, month, day), { immediate: true })}
+      onSelectDay={(d) => ui.selectDay(isCurrent && d === todayDay ? null : d)}
+      onBackToToday={() => {
+        ui.setMonth(today.slice(0, 7));
+        ui.selectDay(null);
+      }}
+      onShiftMonth={(delta) => {
+        const next = shiftMonth(month, delta);
+        ui.setMonth(next);
+        ui.selectDay(next === today.slice(0, 7) ? null : 1);
+      }}
       onEdit={ui.edit}
       onAskDelete={ui.askDelete}
       onCancelRow={ui.clearRow}
