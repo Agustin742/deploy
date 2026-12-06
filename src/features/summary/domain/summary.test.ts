@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newApp } from "@/features/applications/domain/applications";
 import { blank } from "@/features/state/domain/state";
 import type { AppState, MatchSuccess } from "@/features/state/domain/types";
-import { computeSummary } from "./summary";
+import { chartScale, computeSummary } from "./summary";
 
 const TODAY = "2026-11-03"; // Tuesday; the week starts on 2026-11-02
 
@@ -116,5 +116,15 @@ describe("computeSummary", () => {
     expect(s.platformsToday.done).toBe(1);
     expect(s.platformsToday.total).toBe(state.platforms.length);
     expect(computeSummary({ ...state, platforms: [] }, TODAY).platformsToday.pct).toBe(0);
+  });
+});
+
+describe("chartScale", () => {
+  it("uses whole-number ticks only", () => {
+    expect(chartScale(0)).toEqual({ top: 1, ticks: [0, 1] });
+    expect(chartScale(1)).toEqual({ top: 1, ticks: [0, 1] });
+    expect(chartScale(2)).toEqual({ top: 2, ticks: [0, 1, 2] });
+    expect(chartScale(3)).toEqual({ top: 4, ticks: [0, 2, 4] });
+    expect(chartScale(10)).toEqual({ top: 10, ticks: [0, 5, 10] });
   });
 });

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { MESES } from "@/shared/lib/dates";
 import { Bar, BarRow, Kpi, PageHead } from "@/shared/ui/primitives";
 import { buttonClass, cardHero, input, panel } from "@/shared/ui/styles";
-import type { Summary } from "../domain/summary";
+import { chartScale, type Summary } from "../domain/summary";
 
 export interface SummaryViewProps {
   summary: Summary;
@@ -208,22 +208,21 @@ function GoalKpi({ summary: s, onGoalChange }: { summary: Summary; onGoalChange:
 
 /** Bar chart of applications per month; the current month is solid, the others are tinted. */
 function MonthlyChart({ monthly, year }: { monthly: Summary["monthly"]; year: string }) {
-  const max = monthly.max > 0 ? monthly.max : 1;
+  const { top, ticks } = chartScale(monthly.max);
   const summaryText = monthly.counts.map((n, i) => `${MESES[i]}: ${n}`).join(", ");
-  const grid = [0, 0.5, 1];
 
   return (
     <figure className="m-0">
       <div role="img" aria-label={`Postulaciones por mes en ${year}. ${summaryText}.`}>
         <div className="relative h-[200px]" aria-hidden="true">
-          {grid.map((g) => (
+          {ticks.map((t) => (
             <div
-              key={g}
+              key={t}
               className="absolute inset-x-0 border-t border-dashed border-line"
-              style={{ bottom: `${g * PLOT_PX}px` }}
+              style={{ bottom: `${(t / top) * PLOT_PX}px` }}
             >
               <span className="absolute -top-2.5 left-0 bg-surface pr-1 font-mono text-caption text-muted">
-                {Math.round(g * max * 10) / 10}
+                {t}
               </span>
             </div>
           ))}
@@ -239,7 +238,7 @@ function MonthlyChart({ monthly, year }: { monthly: Summary["monthly"]; year: st
                   ) : null}
                   <i
                     className={`block w-full max-w-9 rounded-t ${current ? "bg-accent" : "bg-accent/45"}`}
-                    style={{ height: n ? `${Math.max(4, (n / max) * PLOT_PX)}px` : "2px" }}
+                    style={{ height: n ? `${Math.max(4, (n / top) * PLOT_PX)}px` : "2px" }}
                   />
                 </div>
               );
