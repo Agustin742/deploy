@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { contactLink } from "@/features/offer/domain/contact";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
+import { BrandMark } from "@/shared/ui/brand-mark";
 import { buttonClass } from "@/shared/ui/styles";
 
 const ANCHORS = [
@@ -14,12 +15,7 @@ export function LandingHeader() {
     <header className="lp-header sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
       <div className="lp-container flex h-16 items-center gap-2 md:gap-6">
         <a href="#" className="flex shrink-0 items-center gap-2.5 rounded-control" aria-label="Deploy your Career, inicio">
-          <span
-            aria-hidden="true"
-            className="grid size-9 place-items-center rounded-control bg-accent font-display text-section font-extrabold text-accent-ink"
-          >
-            D
-          </span>
+          <BrandMark className="size-9 shrink-0" />
           <b className="font-display text-section font-extrabold tracking-tight max-sm:sr-only">Deploy your Career</b>
         </a>
 

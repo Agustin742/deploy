@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignOutButton } from "@/features/auth/ui/sign-out-button";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
+import { BrandMark } from "@/shared/ui/brand-mark";
 import { Menu, MenuItem, MenuSeparator, menuItemClass, useMenuClose } from "@/shared/ui/menu";
 import { buttonClass } from "@/shared/ui/styles";
 import type { TabId } from "../domain/tabs";
@@ -47,12 +48,7 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
           className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-control"
           aria-label="Deploy your Career, ir al resumen"
         >
-          <span
-            aria-hidden="true"
-            className="grid size-9 place-items-center rounded-control bg-accent font-display text-section font-extrabold text-accent-ink"
-          >
-            D
-          </span>
+          <BrandMark className="size-9 shrink-0" />
           <b className="font-display text-section font-extrabold tracking-tight md:max-lg:sr-only">Deploy your Career</b>
         </button>
 
