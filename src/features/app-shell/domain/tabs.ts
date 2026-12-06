@@ -95,11 +95,11 @@ export const resolveTab = (tab: TabId, mods: Mods): TabId =>
 export const whoLine = (profile: Pick<Profile, "name" | "headline">): string =>
   [profile.name || "Cargá tu CV para ver tu nombre", profile.headline].filter(Boolean).join(" · ");
 
-/** Up to two initials of a person's name, or an empty string when the name is unknown. */
-export const initialsOf = (name: string): string =>
+/** Up to two initials of a person's name; without a name, the email's first letter; else an empty string. */
+export const initialsOf = (name: string, email = ""): string =>
   name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
-    .join("");
+    .join("") || email.trim().charAt(0).toUpperCase();

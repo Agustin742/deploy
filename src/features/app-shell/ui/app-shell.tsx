@@ -34,7 +34,7 @@ import { AppSkeleton } from "./app-skeleton";
 import { MobileNav } from "./mobile-nav";
 import { tabFromLocation, writeTabToLocation } from "./tab-url";
 
-export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
+export function AppShell({ isOwner = false, email = "" }: { isOwner?: boolean; email?: string }) {
   const loaded = useAppStore((s) => s.loaded);
   const status = useAppStore((s) => s.status);
   const mods = useAppStore((s) => s.state.mods);
@@ -130,7 +130,7 @@ export function AppShell({ isOwner = false }: { isOwner?: boolean }) {
     <div className="min-h-screen pb-24 md:pb-12">
       <AppHeader
         who={loaded ? whoLine(profile) : ""}
-        initials={loaded ? initialsOf(profile.name) : ""}
+        initials={loaded ? initialsOf(profile.name, email) : ""}
         nav={nav}
         active={active}
         onSelect={go}

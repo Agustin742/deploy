@@ -98,6 +98,15 @@ describe("initialsOf", () => {
   it("is empty without a name", () => {
     expect(initialsOf("")).toBe("");
   });
+
+  it("falls back to the email's first letter without a name", () => {
+    expect(initialsOf("", "maria.lopez@example.com")).toBe("M");
+    expect(initialsOf("  ", "  juan@example.com")).toBe("J");
+  });
+
+  it("prefers the name over the email", () => {
+    expect(initialsOf("Ana Pérez", "zeta@example.com")).toBe("AP");
+  });
 });
 
 describe("isTabId", () => {
