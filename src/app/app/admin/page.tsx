@@ -8,6 +8,7 @@ import { AccessAdminContainer } from "@/features/access/ui/access-admin-containe
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireOwnerSession } from "@/features/auth/infrastructure/session";
 import { getDb } from "@/shared/db/get-db";
+import { PageHeader } from "@/shared/ui/page-header";
 
 export const metadata: Metadata = { title: "Accesos · Deploy your Career" };
 
@@ -26,13 +27,17 @@ async function AdminContent() {
 
 export default function AdminPage() {
   return (
-    <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
-      <Link href={APP_PATH} className="text-small text-muted hover:text-ink">
-        ← Volver a la app
-      </Link>
-      <Suspense fallback={<p className="mt-6 text-small text-muted">Cargando…</p>}>
-        <AdminContent />
-      </Suspense>
-    </div>
+    <>
+      <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app">
+        <Link href={APP_PATH} className="text-small text-muted hover:text-ink">
+          ← Volver a la app
+        </Link>
+      </PageHeader>
+      <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
+        <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
+          <AdminContent />
+        </Suspense>
+      </div>
+    </>
   );
 }

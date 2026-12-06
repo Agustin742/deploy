@@ -15,9 +15,8 @@ export interface SignInViewProps {
 
 export function SignInView({ email, status, googleEnabled, onEmailChange, onSubmit, onGoogle }: SignInViewProps) {
   return (
-    <div className="mx-auto max-w-[420px] pt-16">
-      <b className="font-display text-[21px] font-extrabold tracking-tight">Deploy your Career</b>
-      <section className={`${panel} mt-4`}>
+    <div className="mx-auto max-w-[420px] pt-12">
+      <section className={panel}>
         <h1 className="text-2xl font-extrabold">Ingresar</h1>
         <p className="mb-4 mt-1 text-muted">Entrá con tu email o con Google. No hay contraseñas.</p>
 

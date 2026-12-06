@@ -6,6 +6,7 @@ import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { isGoogleEnabled } from "@/features/auth/infrastructure/auth";
 import { getAccess } from "@/features/auth/infrastructure/session";
 import { SignInContainer } from "@/features/auth/ui/sign-in-container";
+import { PageHeader } from "@/shared/ui/page-header";
 
 export const metadata: Metadata = { title: "Ingresar · Deploy your Career" };
 
@@ -23,10 +24,13 @@ async function SignIn({ searchParams }: { searchParams: SearchParams }) {
 
 export default function SignInPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="px-4 pb-12">
-      <Suspense fallback={<p className="pt-16 text-center text-muted">Cargando…</p>}>
-        <SignIn searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <>
+      <PageHeader href="/" label="Deploy your Career, inicio" />
+      <div className="px-4 pb-12">
+        <Suspense fallback={<p className="pt-12 text-center text-muted">Cargando…</p>}>
+          <SignIn searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </>
   );
 }
