@@ -5,7 +5,7 @@ import { panel, smallMuted } from "@/shared/ui/styles";
 import type { Health } from "../domain/health";
 import type { MemberSummary, Overview } from "../domain/overview";
 import type { MentorFilter, Team } from "../domain/team";
-import { METRICS_PATH, memberPath, metricsHref, type RosterFilter } from "./admin-tabs";
+import { memberPath, metricsHref, type RosterFilter } from "./admin-tabs";
 import { dateLabel, lastSeenLabel } from "./format";
 import { GoalMeter, HEALTH_COPY, HealthBadge, reasonText, StageBar, StageLegend } from "./progress-marks";
 
