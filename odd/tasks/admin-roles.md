@@ -23,6 +23,7 @@ Branch: feat/admin-roles. Delivery: ask-on-risk. Test runner: pnpm vitest (unit;
 | T1 | S1, S2 | inline | done | bbc5a58; role unit 4, repository db 6 |
 | T2 | S1, S2, S3 | inline | done | 4b9358f; RED observed (5 failing), actions db 5, UI 5 |
 | T3 | S3, S4 | inline | done | 99cf089; RED observed (team unit, repository db 6), views 32, unit 801, lint and build ok |
+| T5 | S3, S4 | inline | done | 23fe86b, 997f066; menu label, Accesos redesign, Métricas team sidebar; unit 804, lint and build ok |
 | T4 | S1-S4 | odd-verify (high risk: migration, permissions) | done | S1-S4 and migration PASS, no blockers; probes added in the latest test commit |
 
 ## Log
@@ -32,3 +33,5 @@ Branch: feat/admin-roles. Delivery: ask-on-risk. Test runner: pnpm vitest (unit;
 - L3 Migration is additive: two columns on `allowed_emails`, no data moved. RDD is off for this clone.
 - L4 T1-T3 done. Local migration applied on dev start. Screenshots of owner and admin views of Métricas and Accesos match S1-S4. Demo admin paula.mentora@example.test exists in the local DB only.
 - L5 Independent verifier: S1-S4 PASS, migration PASS, no blockers. Its probes are now regression tests (admin actions db 7, metrics repository db 7, team unit 4).
+- L6 2026-12-07 user: "ahí hay que hacer tres cambios... cuando abrís el menú en el navbar... dice acceso, pero debería decir panel de administración... hacer mejor la vista de los accesos... darle un retoque con impeccable... del menú de las métricas... cards... cuando tengamos 10 administradores va a ser muy largo. Se me ocurre que sea eh, un sidebar."
+- L7 T5: the menu now says "Panel de administración". Accesos has an inline add bar with a Usuario/Admin switch, divided lists, search past 6 entries and "Ver métricas" per admin. Métricas has a sticky team sidebar (a disclosure on narrow screens) and a strip for the chosen admin. Mobile capture is inconclusive: headless Chrome has a ~500px minimum.
