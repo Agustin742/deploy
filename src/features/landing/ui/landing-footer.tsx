@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRIVACY_PATH } from "@/features/legal/domain/privacy";
 import { CurrentYear } from "./current-year";
 import { contactLink, WHATSAPP_DISPLAY } from "@/features/offer/domain/contact";
 import { buttonClass } from "@/shared/ui/styles";
@@ -55,6 +56,11 @@ export function LandingFooter() {
           <p>
             Tus datos personales se usan solo para brindar el servicio y no se venden a terceros. Para cualquier
             consulta, escribinos por WhatsApp.
+          </p>
+          <p>
+            <Link href={PRIVACY_PATH} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">
+              Política de privacidad
+            </Link>
           </p>
         </div>
       </div>
