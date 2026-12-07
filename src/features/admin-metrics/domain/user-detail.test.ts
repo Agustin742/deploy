@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { newApp } from "@/features/applications/domain/applications";
+import { blank } from "@/features/state/domain/state";
+import type { AppState } from "@/features/state/domain/types";
+import { computeUserDetail } from "./user-detail";
+
+const NOW = new Date("2026-12-09T12:00:00"); // Wednesday; the week starts on 2026-12-07
+const TODAY = "2026-12-09";
+
+describe("computeUserDetail", () => {
+  it("is empty-friendly for a blank state", () => {
+    const d = computeUserDetail(blank(), [], NOW);
+    expect(d.weeks).toHaveLength(12);
+    expect(d.weeks.at(-1)).toEqual({ monday: "2026-12-07", sent: 0, logins: 0, cvUploads: 0, reports: 0 });
+    expect(d.totals).toEqual({ logins: 0, cvUploads: 0, reports: 0 });
+    expect(d.onboarding).toEqual({ cv: false, headline: false, goal: false, base: false, brand: false, modules: 0, modulesTotal: 8 });
+    expect(d.interviews).toEqual([]);
+    expect(d.summary.totalApps).toBe(0);
+  });
+
+  it("buckets sent applications and events by week", () => {
+    const state: AppState = {
+      ...blank(),
+      apps: [
+        newApp({ id: "a", fecha: "2026-12-08", estado: "Postulado" }, TODAY),
+        newApp({ id: "b", fecha: "2026-12-01", estado: "Entrevista" }, TODAY),
+        newApp({ id: "c", fecha: "2026-12-08", estado: "Por postular" }, TODAY),
+      ],
+    };
+    const d = computeUserDetail(
+      state,
+      [
+        { type: "login", createdAt: new Date("2026-12-08T09:00:00") },
+        { type: "login", createdAt: new Date("2026-12-02T09:00:00") },
+        { type: "cv_upload", createdAt: new Date("2026-12-07T09:00:00") },
+        { type: "report_saved", createdAt: new Date("2026-01-01T09:00:00") },
+      ],
+      NOW,
+    );
+    expect(d.weeks.at(-1)).toEqual({ monday: "2026-12-07", sent: 1, logins: 1, cvUploads: 1, reports: 0 });
+    expect(d.weeks.at(-2)).toEqual({ monday: "2026-11-30", sent: 1, logins: 1, cvUploads: 0, reports: 0 });
+    // Totals are all-time, including events older than the chart.
+    expect(d.totals).toEqual({ logins: 2, cvUploads: 1, reports: 1 });
+  });
+
+  it("counts interviews by stage, objectives by status, onboarding and records, without free text", () => {
+    const base = blank();
+    const state: AppState = {
+      ...base,
+      profile: { ...base.profile, cv: "Mi CV privado de Ana, frontend developer con React, TypeScript, HTML, CSS y git. Trabajo en equipo.", headline: "Dev" },
+      goal: 10,
+      goalSet: true,
+      base: { ...base.base, sintesis: "algo" },
+      mods: { ...base.mods, marca: true, ia: true },
+      apps: [
+        {
+          ...newApp({ id: "a", estado: "Entrevista" }, TODAY),
+          entrevistas: [
+            { id: "i1", etapa: "RRHH", preguntas: "secreto" },
+            { id: "i2", etapa: "Técnica" },
+            { id: "i3", etapa: "RRHH" },
+            { id: "i4", etapa: "" },
+          ],
+        },
+      ],
+      objetivos: [
+        { ...({} as AppState["objetivos"][number]), id: "o1", estado: "Hecho" },
+        { ...({} as AppState["objetivos"][number]), id: "o2", estado: "Hecho" },
+        { ...({} as AppState["objetivos"][number]), id: "o3", estado: "" },
+      ],
+      posts: [{ id: "p" } as AppState["posts"][number]],
+    };
+    const d = computeUserDetail(state, [], NOW);
+    expect(d.interviews).toEqual([
+      { name: "RRHH", count: 2 },
+      { name: "Sin etapa", count: 1 },
+      { name: "Técnica", count: 1 },
+    ]);
+    expect(d.objectives).toEqual([
+      { name: "Hecho", count: 2 },
+      { name: "Sin estado", count: 1 },
+    ]);
+    expect(d.onboarding).toEqual({ cv: true, headline: true, goal: true, base: true, brand: false, modules: 2, modulesTotal: 8 });
+    expect(d.records.posts).toBe(1);
+    expect(JSON.stringify(d)).not.toContain("secreto");
+    expect(JSON.stringify(d)).not.toContain("Mi CV privado");
+  });
+
+  it("counts the days of the current month with at least one platform checked", () => {
+    const state: AppState = { ...blank(), checks: { "2026-12": { linkedin: [1, 3], bumeran: [3, 9] }, "2026-11": { linkedin: [5] } } };
+    expect(computeUserDetail(state, [], NOW).searchDaysThisMonth).toBe(3);
+  });
+});

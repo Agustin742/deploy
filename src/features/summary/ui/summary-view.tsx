@@ -2,9 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { MESES } from "@/shared/lib/dates";
+import { CountChart } from "@/shared/ui/count-chart";
 import { Bar, BarRow, Kpi, PageHead } from "@/shared/ui/primitives";
 import { buttonClass, cardHero, input, panel } from "@/shared/ui/styles";
-import { chartScale, type Summary } from "../domain/summary";
+import type { Summary } from "../domain/summary";
 
 export interface SummaryViewProps {
   summary: Summary;
@@ -12,9 +13,6 @@ export interface SummaryViewProps {
   onNavigate: (tab: "nueva" | "postulaciones" | "cv" | "busqueda") => void;
   onGoalChange: (raw: string) => void;
 }
-
-/** Height in px of the plotting area of the monthly chart. */
-const PLOT_PX = 168;
 
 const sectionCaption = "app-label mb-3";
 const panelTitle = "font-display text-section font-bold";
@@ -208,54 +206,13 @@ function GoalKpi({ summary: s, onGoalChange }: { summary: Summary; onGoalChange:
 
 /** Bar chart of applications per month; the current month is solid, the others are tinted. */
 function MonthlyChart({ monthly, year }: { monthly: Summary["monthly"]; year: string }) {
-  const { top, ticks } = chartScale(monthly.max);
-  const summaryText = monthly.counts.map((n, i) => `${MESES[i]}: ${n}`).join(", ");
-
   return (
-    <figure className="m-0">
-      <div role="img" aria-label={`Postulaciones por mes en ${year}. ${summaryText}.`}>
-        <div className="relative h-[200px]" aria-hidden="true">
-          {ticks.map((t) => (
-            <div
-              key={t}
-              className="absolute inset-x-0 border-t border-dashed border-line"
-              style={{ bottom: `${(t / top) * PLOT_PX}px` }}
-            >
-              <span className="absolute -top-2.5 left-0 bg-surface pr-1 font-mono text-caption text-muted">
-                {t}
-              </span>
-            </div>
-          ))}
-          <div className="absolute inset-x-0 bottom-0 flex h-full items-end gap-1.5 pl-7 sm:gap-2.5">
-            {monthly.counts.map((n, i) => {
-              const current = i === monthly.currentIndex;
-              return (
-                <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end" title={`${MESES[i]}: ${n}`}>
-                  {n ? (
-                    <em className={`mb-1 font-mono text-caption not-italic ${current ? "font-semibold text-ink" : "text-muted"}`}>
-                      {n}
-                    </em>
-                  ) : null}
-                  <i
-                    className={`block w-full max-w-9 rounded-t ${current ? "bg-accent" : "bg-accent/45"}`}
-                    style={{ height: n ? `${Math.max(4, (n / top) * PLOT_PX)}px` : "2px" }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="mt-1.5 flex gap-1.5 pl-7 sm:gap-2.5" aria-hidden="true">
-          {MESES.map((m, i) => (
-            <span
-              key={m}
-              className={`flex-1 text-center text-caption ${i === monthly.currentIndex ? "font-semibold text-ink" : "text-muted"}`}
-            >
-              {m.slice(0, 3)}
-            </span>
-          ))}
-        </div>
-      </div>
-    </figure>
+    <CountChart
+      title={`Postulaciones por mes en ${year}`}
+      counts={monthly.counts}
+      labels={MESES}
+      shortLabels={MESES.map((m) => m.slice(0, 3))}
+      currentIndex={monthly.currentIndex}
+    />
   );
 }

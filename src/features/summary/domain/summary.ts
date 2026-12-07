@@ -56,23 +56,12 @@ export function computeSummary(state: AppState, today: string): Summary {
   const monthIndex = +today.slice(5, 7) - 1;
 
   const sentThisMonth = sent.filter((a) => a.fecha.slice(0, 7) === monthKey).length;
-  const answered = sent.filter((a) => !SIN_RESPUESTA.includes(a.estado)).length;
   const analysed = apps.filter((a) => a.match && a.match.pct != null);
   const goal = state.goal > 0 ? state.goal : 0;
 
   const counts = Array.from({ length: 12 }, (_, i) =>
     sent.filter((a) => a.fecha.startsWith(`${year}-${pad(i + 1)}`)).length,
   );
-
-  const sourceTotals: Record<string, number> = {};
-  sent.forEach((a) => {
-    const name = a.fuente || "Sin fuente";
-    sourceTotals[name] = (sourceTotals[name] || 0) + 1;
-  });
-  const topSources = Object.entries(sourceTotals)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8);
-  const topSourceCount = Math.max(1, ...topSources.map((x) => x[1]));
 
   const checks = state.checks[monthKey] || {};
   const day = +today.slice(8);
@@ -88,7 +77,7 @@ export function computeSummary(state: AppState, today: string): Summary {
     goalPct: goal ? Math.min(100, Math.round((sentThisMonth / goal) * 100)) : 0,
     latestConnections: lastConnections !== undefined && lastConnections !== "" ? lastConnections : null,
     inProgress: apps.filter((a) => EN_PROCESO.includes(a.estado)).length,
-    responseRate: sent.length ? Math.round((answered / sent.length) * 100) : null,
+    responseRate: responseRate(sent),
     avgMatch: analysed.length
       ? Math.round(analysed.reduce((s, a) => s + (a.match as { pct: number }).pct, 0) / analysed.length)
       : null,
@@ -103,20 +92,38 @@ export function computeSummary(state: AppState, today: string): Summary {
       pct: state.platforms.length ? (platformsDone / state.platforms.length) * 100 : 0,
     },
     monthly: { counts, max: Math.max(1, ...counts), currentIndex: monthIndex },
-    states: ESTADOS.map((estado) => {
-      const count = apps.filter((a) => a.estado === estado).length;
-      return { estado, count, tone: ECOLOR[estado], pct: (count / Math.max(1, apps.length)) * 100 };
-    }),
-    sources: topSources.map(([name, count]) => ({ name, count, pct: (count / topSourceCount) * 100 })),
+    states: stateCounts(apps),
+    sources: sourceCounts(sent),
   };
 }
 
-/**
- * Y scale of a count chart: the top of the axis and its gridline values, all whole numbers
- * (counts never come in halves). The top is the largest count, rounded up to even so the middle line is whole.
- */
-export function chartScale(max: number): { top: number; ticks: number[] } {
-  if (max <= 1) return { top: 1, ticks: [0, 1] };
-  const top = max % 2 === 0 ? max : max + 1;
-  return { top, ticks: [0, top / 2, top] };
+/** Percentage of sent applications that got an answer, null while nothing was sent. */
+export function responseRate(sent: ReadonlyArray<{ estado: string }>): number | null {
+  if (!sent.length) return null;
+  const answered = sent.filter((a) => !SIN_RESPUESTA.includes(a.estado)).length;
+  return Math.round((answered / sent.length) * 100);
 }
+
+/** Applications per status, in the fixed status order, with each one's share of all applications. */
+export function stateCounts(apps: ReadonlyArray<{ estado: string }>): StateCount[] {
+  return ESTADOS.map((estado) => {
+    const count = apps.filter((a) => a.estado === estado).length;
+    return { estado, count, tone: ECOLOR[estado], pct: (count / Math.max(1, apps.length)) * 100 };
+  });
+}
+
+/** The 8 most frequent sources of sent applications ("Sin fuente" when empty), relative to the top one. */
+export function sourceCounts(sent: ReadonlyArray<{ fuente: string }>): SourceCount[] {
+  const totals: Record<string, number> = {};
+  sent.forEach((a) => {
+    const name = a.fuente || "Sin fuente";
+    totals[name] = (totals[name] || 0) + 1;
+  });
+  const top = Object.entries(totals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+  const topCount = Math.max(1, ...top.map((x) => x[1]));
+  return top.map(([name, count]) => ({ name, count, pct: (count / topCount) * 100 }));
+}
+
+export { chartScale } from "@/shared/lib/chart-scale";

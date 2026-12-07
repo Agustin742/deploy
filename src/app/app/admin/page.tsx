@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { listAllowed } from "@/features/access/infrastructure/allowlist-repository";
 import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
 import { AccessAdminContainer } from "@/features/access/ui/access-admin-container";
+import { ADMIN_PATH, AdminTabs } from "@/features/admin-metrics/ui/admin-tabs";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireOwnerSession } from "@/features/auth/infrastructure/session";
 import { getDb } from "@/shared/db/get-db";
@@ -34,6 +35,7 @@ export default function AdminPage() {
         </Link>
       </PageHeader>
       <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
+        <AdminTabs current={ADMIN_PATH} />
         <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
           <AdminContent />
         </Suspense>

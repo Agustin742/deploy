@@ -5,8 +5,10 @@ import { addDays, inRange } from "@/shared/lib/dates";
 export const MIN_SEMANAL = 3;
 
 /** Applications already sent (anything but "Por postular"). */
-export const sentApps = (state: AppState): Application[] =>
-  state.apps.filter((a) => a.estado !== "Por postular");
+export const sentApps = (state: AppState): Application[] => state.apps.filter(isSent);
+
+/** True once an application left "Por postular": it counts as sent. */
+export const isSent = (a: Pick<Application, "estado">): boolean => a.estado !== "Por postular";
 
 /** True when the company research sheet has at least one filled field. */
 export const fichaOk = (a: Application): boolean =>
