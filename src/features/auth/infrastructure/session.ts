@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
-import { isEmailAllowed, isOwnerEmail } from "@/features/access/infrastructure/access";
+import { isStaff, type Role, type StaffRole } from "@/features/access/domain/role";
+import { roleOf } from "@/features/access/infrastructure/access";
 import { getAuth } from "./auth";
 
 type RawSession = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>>>;
@@ -9,7 +10,7 @@ export type AccessState =
   | { state: "anonymous" }
   /** Signed in, but the email is no longer on the allowlist (removed after signing in). */
   | { state: "denied" }
-  | { state: "allowed"; session: RawSession; isOwner: boolean };
+  | { state: "allowed"; session: RawSession; role: Role };
 
 /**
  * The one place a session is turned into authorization: a valid session whose email is still allowed.
@@ -20,8 +21,9 @@ export async function getAccess(): Promise<AccessState> {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return { state: "anonymous" };
-  if (!(await isEmailAllowed(session.user.email))) return { state: "denied" };
-  return { state: "allowed", session, isOwner: isOwnerEmail(session.user.email) };
+  const role = await roleOf(session.user.email);
+  if (!role) return { state: "denied" };
+  return { state: "allowed", session, role };
 }
 
 /** The current session if its user may use the app, else null. Use this for every authorization decision. */
@@ -33,5 +35,11 @@ export async function requireAllowedSession(): Promise<RawSession | null> {
 /** The current session only when its user is an owner (OWNER_EMAILS) and still allowed; null otherwise. */
 export async function requireOwnerSession(): Promise<RawSession | null> {
   const access = await getAccess();
-  return access.state === "allowed" && access.isOwner ? access.session : null;
+  return access.state === "allowed" && access.role === "owner" ? access.session : null;
+}
+
+/** The current session and role when its user is an owner or an admin (both open the admin panel); null otherwise. */
+export async function requireStaffSession(): Promise<{ session: RawSession; role: StaffRole } | null> {
+  const access = await getAccess();
+  return access.state === "allowed" && isStaff(access.role) ? { session: access.session, role: access.role } : null;
 }

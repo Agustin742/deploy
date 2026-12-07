@@ -7,6 +7,10 @@ import { mysqlTable, timestamp, varchar } from "drizzle-orm/mysql-core";
 export const allowedEmails = mysqlTable("allowed_emails", {
   email: varchar("email", { length: 255 }).primaryKey(),
   createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
-  /** Email of the owner who added it, when known. */
+  /** Email of the owner or admin who added it, when known. Never changes after the insert. */
   addedBy: varchar("added_by", { length: 255 }),
+  /** `member` or `admin` (see `ListedRole`). */
+  role: varchar("role", { length: 16 }).notNull().default("member"),
+  /** Admin who follows this member; null means the owner's own pool. */
+  mentorEmail: varchar("mentor_email", { length: 255 }),
 });

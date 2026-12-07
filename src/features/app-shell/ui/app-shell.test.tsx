@@ -54,12 +54,12 @@ describe("AppShell", () => {
   });
 
   describe("shell", () => {
-    it("shows the access admin link only to owners", () => {
+    it("shows the admin panel link only to owners and admins", () => {
       const { unmount } = render(<AppShell />);
       openAccount();
       expect(screen.queryByRole("menuitem", { name: "Accesos" })).toBeNull();
       unmount();
-      render(<AppShell isOwner />);
+      render(<AppShell canAdmin />);
       openAccount();
       expect(screen.getByRole("menuitem", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
     });

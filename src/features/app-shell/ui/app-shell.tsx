@@ -34,7 +34,7 @@ import { AppSkeleton } from "./app-skeleton";
 import { MobileNav } from "./mobile-nav";
 import { tabFromLocation, writeTabToLocation } from "./tab-url";
 
-export function AppShell({ isOwner = false, email = "" }: { isOwner?: boolean; email?: string }) {
+export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean; email?: string }) {
   const loaded = useAppStore((s) => s.loaded);
   const status = useAppStore((s) => s.status);
   const mods = useAppStore((s) => s.state.mods);
@@ -136,7 +136,7 @@ export function AppShell({ isOwner = false, email = "" }: { isOwner?: boolean; e
         onSelect={go}
         onNewApplication={() => go("nueva")}
         wide={wide}
-        isOwner={isOwner}
+        canAdmin={canAdmin}
       />
       <div className="mx-auto max-w-[1180px] px-4">
         <main aria-busy={!loaded && status !== "error"}>

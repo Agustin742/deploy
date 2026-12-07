@@ -95,5 +95,14 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1796663707372,
     "hash": "bf371fcbd1d72b468faa157b1d51a5e18edf953ef78e5ac06e5f64fe81706d9e"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `allowed_emails` ADD `role` varchar(16) DEFAULT 'member' NOT NULL;",
+      "\nALTER TABLE `allowed_emails` ADD `mentor_email` varchar(255);"
+    ],
+    "bps": true,
+    "folderMillis": 1796680223148,
+    "hash": "3e4600cd51b29ea94021ea8b5baa9eb43150e1077c7e808eed3204abc874a5a3"
   }
 ];

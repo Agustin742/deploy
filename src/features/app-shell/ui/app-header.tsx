@@ -30,14 +30,14 @@ export interface AppHeaderProps {
   onNewApplication: () => void;
   /** Wide layouts get the navigation bar in the header; narrow ones use the bottom bar. */
   wide: boolean;
-  /** Shows the link to the access admin page (owners only). */
-  isOwner?: boolean;
+  /** Shows the link to the access admin page (owners and admins). */
+  canAdmin?: boolean;
 }
 
 const navButton =
   "relative inline-flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-body transition-colors lg:px-3.5";
 
-export function AppHeader({ who, initials, nav, active, onSelect, onNewApplication, wide, isOwner = false }: AppHeaderProps) {
+export function AppHeader({ who, initials, nav, active, onSelect, onNewApplication, wide, canAdmin = false }: AppHeaderProps) {
   const moreActive = nav?.more.some((t) => t.id === active) ?? false;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
@@ -121,7 +121,7 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
           <MenuSeparator />
           <CloseOnActivate>
             <ThemeToggle variant="menuitem" />
-            {isOwner ? (
+            {canAdmin ? (
               <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
                 Accesos
               </Link>
