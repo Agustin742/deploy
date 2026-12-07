@@ -3,6 +3,7 @@ import { isSent } from "@/features/plan/domain/metrics";
 import type { AppState } from "@/features/state/domain/types";
 import { computeSummary, type Summary } from "@/features/summary/domain/summary";
 import { addDays, iso, mondayOf } from "@/shared/lib/dates";
+import { expectedByNow, furthestStatus, healthOf, stageCounts, type Health, type HealthReason, type StageCounts } from "./health";
 
 /** Weeks shown in the member's activity chart, the current one last. */
 export const DETAIL_WEEKS = 12;
@@ -29,7 +30,20 @@ export interface NameCount {
  * What the owner sees about one member: counts and categories only. The member's free text (CV, job
  * descriptions, notes, interview answers, contacts) is read to compute this and never leaves it.
  */
+export interface MemberStatus {
+  health: Health;
+  reason: HealthReason;
+  daysInactive: number | null;
+  stages: StageCounts;
+  furthest: string | null;
+  goal: number;
+  sentThisMonth: number;
+  expectedByNow: number;
+}
+
 export interface UserDetail {
+  /** The same health, stages and goal pace the overview shows for this member. */
+  status: MemberStatus;
   /** The same numbers the member sees on their own Resumen tab. */
   summary: Summary;
   weeks: WeekActivity[];
@@ -55,8 +69,18 @@ function countBy(values: Array<string | undefined>, fallback: string): NameCount
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "es"));
 }
 
-/** One member's metrics from their state and activity events. `now` replaces the global clock. */
-export function computeUserDetail(state: AppState, events: MemberEvent[], now: Date): UserDetail {
+const DAY_MS = 86_400_000;
+
+/**
+ * One member's metrics from their state and activity events. `seen` carries the member's sign-up and
+ * latest open-session activity (null when none). `now` replaces the global clock.
+ */
+export function computeUserDetail(
+  state: AppState,
+  events: MemberEvent[],
+  now: Date,
+  seen: { joinedAt: Date; lastSessionAt: Date | null } = { joinedAt: now, lastSessionAt: null },
+): UserDetail {
   const today = iso(now);
   const current = mondayOf(today);
   const mondays = Array.from({ length: DETAIL_WEEKS }, (_, i) => addDays(current, -7 * (DETAIL_WEEKS - 1 - i)));
@@ -65,9 +89,30 @@ export function computeUserDetail(state: AppState, events: MemberEvent[], now: D
   const count = (type: string) => events.filter((e) => e.type === type).length;
   const weekCount = (monday: string, type: string) => eventWeek.filter((e) => e.monday === monday && e.type === type).length;
   const checkedDays = new Set(Object.values(state.checks[today.slice(0, 7)] ?? {}).flat());
+  const summary = computeSummary(state, today);
+  const times = [seen.lastSessionAt, ...events.map((e) => e.createdAt)].filter((d): d is Date => d !== null).map((d) => d.getTime());
+  const daysInactive = times.length ? Math.floor((now.getTime() - Math.max(...times)) / DAY_MS) : null;
 
   return {
-    summary: computeSummary(state, today),
+    status: {
+      ...healthOf(
+        {
+          daysInactive,
+          goal: summary.goal,
+          sentThisMonth: summary.sentThisMonth,
+          sentTotal: sent.length,
+          daysSinceJoined: Math.floor((now.getTime() - seen.joinedAt.getTime()) / DAY_MS),
+        },
+        now,
+      ),
+      daysInactive,
+      stages: stageCounts(state.apps),
+      furthest: furthestStatus(state.apps),
+      goal: summary.goal,
+      sentThisMonth: summary.sentThisMonth,
+      expectedByNow: Math.round(expectedByNow(summary.goal, now)),
+    },
+    summary,
     weeks: mondays.map((monday) => ({
       monday,
       sent: sent.filter((a) => a.fecha && mondayOf(a.fecha) === monday).length,

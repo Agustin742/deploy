@@ -38,6 +38,9 @@ describe("computeOverview", () => {
     });
     expect(o.sources).toEqual([]);
     expect(o.members).toEqual([]);
+    expect(o.health).toEqual({ on_track: 0, attention: 0, inactive: 0 });
+    expect(o.weeks).toHaveLength(8);
+    expect(o.weeks.at(-1)).toEqual({ monday: "2026-12-07", sent: 0 });
   });
 
   it("counts activity from the latest session or event, and events of the last 30 days", () => {
@@ -59,13 +62,21 @@ describe("computeOverview", () => {
     expect(byId.ana).toMatchObject({ daysInactive: 1, reports: 2, logins: 0, cvUploads: 0 });
     expect(byId.beto).toMatchObject({ daysInactive: 10, logins: 1, cvUploads: 1 });
     expect(byId.caro).toMatchObject({ daysInactive: 40 });
-    // The ones who need attention first.
-    expect(o.members.map((m) => m.id)).toEqual(["caro", "beto", "ana"]);
+    // Needing attention first, longest away first (beto away 10 days, ana never sent anything), then inactive (caro).
+    expect(o.members.map((m) => m.id)).toEqual(["beto", "ana", "caro"]);
+    expect(byId.ana).toMatchObject({ health: "attention", reason: "no_apps" });
   });
 
-  it("lists a member who never came back first, with no last activity", () => {
-    const o = computeOverview(input({ members: [member("ana", { lastSessionAt: daysAgo(1) }), member("beto")] }), NOW);
-    expect(o.members[0]).toMatchObject({ id: "beto", lastSeenAt: null, daysInactive: null });
+  it("lists a member who never came back as inactive, with no last activity, after those on track", () => {
+    const o = computeOverview(
+      input({
+        members: [member("ana", { lastSessionAt: daysAgo(1) }), member("beto")],
+        apps: [{ userId: "ana", fecha: "2026-12-01", fuente: "", estado: "Postulado" }],
+      }),
+      NOW,
+    );
+    expect(o.members.map((m) => m.id)).toEqual(["beto", "ana"]);
+    expect(o.members[0]).toMatchObject({ id: "beto", lastSeenAt: null, daysInactive: null, health: "inactive", reason: "never_back" });
   });
 
   it("sums applications per member and for the program, with monthly goal progress and response rate", () => {
@@ -99,5 +110,37 @@ describe("computeOverview", () => {
       NOW,
     );
     expect(o.totals).toMatchObject({ apps: 0, logins30: 0, active7: 0 });
+  });
+
+  it("gives each member a health, their stages and best step, and counts health and weekly volume for the program", () => {
+    const o = computeOverview(
+      input({
+        members: [member("ana", { lastSessionAt: daysAgo(1), goal: 8 }), member("beto", { lastSessionAt: daysAgo(9) }), member("caro")],
+        apps: [
+          { userId: "ana", fecha: "2026-12-07", fuente: "LinkedIn", estado: "Entrevista" },
+          { userId: "ana", fecha: "2026-12-01", fuente: "LinkedIn", estado: "Postulado" },
+          { userId: "ana", fecha: "2026-11-30", fuente: "LinkedIn", estado: "Rechazado" },
+          { userId: "beto", fecha: "2026-12-05", fuente: "", estado: "Por postular" },
+        ],
+      }),
+      NOW,
+    );
+    const byId = Object.fromEntries(o.members.map((m) => [m.id, m]));
+    expect(byId.ana).toMatchObject({
+      health: "on_track",
+      reason: null,
+      furthest: "Entrevista",
+      expectedByNow: 2,
+      stages: { draft: 0, waiting: 1, active: 1, offer: 0, rejected: 1 },
+    });
+    expect(byId.beto).toMatchObject({ health: "attention", reason: "away", furthest: null });
+    expect(byId.caro).toMatchObject({ health: "inactive", reason: "never_back" });
+    expect(o.health).toEqual({ on_track: 1, attention: 1, inactive: 1 });
+    expect(o.stages).toEqual({ draft: 1, waiting: 1, active: 1, offer: 0, rejected: 1 });
+    // Weeks start on Monday: Dec 7 is the current week, Nov 30 and Dec 1 the one before. Unsent ones do not count.
+    expect(o.weeks.slice(-2)).toEqual([
+      { monday: "2026-11-30", sent: 2 },
+      { monday: "2026-12-07", sent: 1 },
+    ]);
   });
 });

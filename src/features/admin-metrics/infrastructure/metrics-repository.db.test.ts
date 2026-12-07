@@ -72,7 +72,7 @@ describe("metrics repository", () => {
 
   it("reads one member's state and events, and nothing for an owner or an unknown id", async () => {
     const data = await readMemberData(db(), OWNERS, "ana");
-    expect(data?.member).toMatchObject({ id: "ana", email: "ana@example.com" });
+    expect(data?.member).toMatchObject({ id: "ana", email: "ana@example.com", lastSessionAt: at("2026-12-05T10:00:00Z") });
     expect(data?.state.apps.map((a) => a.id)).toEqual(["a1"]);
     expect(data?.events.map((e) => e.type)).toEqual(["report_saved"]);
     expect(await readMemberData(db(), OWNERS, "owner")).toBeNull();

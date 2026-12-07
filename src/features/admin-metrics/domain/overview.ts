@@ -1,8 +1,12 @@
 import { isSent } from "@/features/plan/domain/metrics";
 import { responseRate, sourceCounts, stateCounts, type SourceCount, type StateCount } from "@/features/summary/domain/summary";
-import { iso } from "@/shared/lib/dates";
+import { addDays, iso, mondayOf } from "@/shared/lib/dates";
+import { expectedByNow, furthestStatus, healthOf, stageCounts, type Health, type HealthReason, type StageCounts } from "./health";
 
 const DAY_MS = 86_400_000;
+
+/** Weeks in the program's weekly chart, the current one last. */
+export const OVERVIEW_WEEKS = 8;
 
 /** A signed-up user the owner follows (owners themselves are left out by the caller). */
 export interface MemberRow {
@@ -52,9 +56,16 @@ export interface MemberSummary {
   /** Progress towards the monthly goal, 0-100, null without a goal. */
   goalPct: number | null;
   responseRate: number | null;
+  /** Applications that should be sent by today to reach the goal at an even pace, rounded; 0 without a goal. */
+  expectedByNow: number;
   logins: number;
   cvUploads: number;
   reports: number;
+  health: Health;
+  reason: HealthReason;
+  stages: StageCounts;
+  /** Most advanced status reached by any application, null before the first one is sent. */
+  furthest: string | null;
 }
 
 export interface Overview {
@@ -69,14 +80,21 @@ export interface Overview {
     apps: number;
     sentThisMonth: number;
   };
+  health: Record<Health, number>;
+  stages: StageCounts;
+  /** Sent applications of all members per week, oldest first. */
+  weeks: Array<{ monday: string; sent: number }>;
   sources: SourceCount[];
   states: StateCount[];
-  /** Members needing attention first: never came back, then longest inactive. */
+  /** Members needing attention first, then inactive, then on track; longest away first within each. */
   members: MemberSummary[];
 }
 
 /** Sort key: a member who never came back ranks above any number of inactive days. */
 const inactivity = (m: MemberSummary) => m.daysInactive ?? Number.MAX_SAFE_INTEGER;
+
+/** Who the owner should look at first: members she can still recover, then the inactive, then those on track. */
+const HEALTH_ORDER: Record<Health, number> = { attention: 0, inactive: 1, on_track: 2 };
 
 const countType = (events: EventRow[], type: string) => events.filter((e) => e.type === type).length;
 
@@ -96,13 +114,14 @@ export function computeOverview({ members, invitedPending, apps, events }: Overv
     const times = [m.lastSessionAt, ...ownEvents.map((e) => e.createdAt)].filter((d): d is Date => d !== null).map((d) => d.getTime());
     const lastSeen = times.length ? Math.max(...times) : null;
     const sentMonth = sentThisMonth(own);
+    const daysInactive = lastSeen === null ? null : Math.floor((now.getTime() - lastSeen) / DAY_MS);
     return {
       id: m.id,
       name: m.name,
       email: m.email,
       joinedAt: m.joinedAt.toISOString(),
       lastSeenAt: lastSeen === null ? null : new Date(lastSeen).toISOString(),
-      daysInactive: lastSeen === null ? null : Math.floor((now.getTime() - lastSeen) / DAY_MS),
+      daysInactive,
       apps: own.length,
       sentThisMonth: sentMonth,
       goal: m.goal,
@@ -111,11 +130,28 @@ export function computeOverview({ members, invitedPending, apps, events }: Overv
       logins: countType(ownEvents, "login"),
       cvUploads: countType(ownEvents, "cv_upload"),
       reports: countType(ownEvents, "report_saved"),
+      expectedByNow: Math.round(expectedByNow(m.goal, now)),
+      ...healthOf(
+        {
+          daysInactive,
+          goal: m.goal,
+          sentThisMonth: sentMonth,
+          sentTotal: own.filter(isSent).length,
+          daysSinceJoined: Math.floor((now.getTime() - m.joinedAt.getTime()) / DAY_MS),
+        },
+        now,
+      ),
+      stages: stageCounts(own),
+      furthest: furthestStatus(own),
     };
   });
 
   const activeWithin = (days: number) =>
     rows.filter((r) => r.lastSeenAt !== null && new Date(r.lastSeenAt).getTime() >= since(days)).length;
+
+  const current = mondayOf(iso(now));
+  const sent = memberApps.filter(isSent);
+  const mondays = Array.from({ length: OVERVIEW_WEEKS }, (_, i) => addDays(current, -7 * (OVERVIEW_WEEKS - 1 - i)));
 
   return {
     totals: {
@@ -129,8 +165,15 @@ export function computeOverview({ members, invitedPending, apps, events }: Overv
       apps: memberApps.length,
       sentThisMonth: sentThisMonth(memberApps),
     },
-    sources: sourceCounts(memberApps.filter(isSent)),
+    health: {
+      on_track: rows.filter((r) => r.health === "on_track").length,
+      attention: rows.filter((r) => r.health === "attention").length,
+      inactive: rows.filter((r) => r.health === "inactive").length,
+    },
+    stages: stageCounts(memberApps),
+    weeks: mondays.map((monday) => ({ monday, sent: sent.filter((a) => a.fecha && mondayOf(a.fecha) === monday).length })),
+    sources: sourceCounts(sent),
     states: stateCounts(memberApps),
-    members: rows.sort((a, b) => inactivity(b) - inactivity(a)),
+    members: rows.sort((a, b) => HEALTH_ORDER[a.health] - HEALTH_ORDER[b.health] || inactivity(b) - inactivity(a)),
   };
 }

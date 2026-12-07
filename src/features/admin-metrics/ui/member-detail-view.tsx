@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { CountChart } from "@/shared/ui/count-chart";
-import { BarRow, Chip, Kpi } from "@/shared/ui/primitives";
-import { gridTwo, kpiGrid, panel, smallMuted } from "@/shared/ui/styles";
+import { BarRow, Chip } from "@/shared/ui/primitives";
+import { gridTwo, panel, smallMuted } from "@/shared/ui/styles";
 import type { NameCount, UserDetail } from "../domain/user-detail";
 import { METRICS_PATH } from "./admin-tabs";
-import { dateLabel, pctLabel } from "./format";
+import { dateLabel, lastSeenLabel, pctLabel } from "./format";
+import { GoalMeter, HealthBadge, reasonText, StageBar, StageLegend } from "./progress-marks";
 
 export interface MemberDetailViewProps {
   member: { name: string; email: string; joinedAt: string };
   detail: UserDetail;
 }
 
-const sectionTitle = "mb-3 font-display text-section font-bold";
+const sectionTitle = "mb-4 font-display text-section font-bold";
 
 const ONBOARDING: Array<{ key: "cv" | "headline" | "goal" | "base" | "brand"; label: string }> = [
   { key: "cv", label: "CV cargado" },
@@ -39,7 +40,7 @@ function Counts({ items, empty }: { items: NameCount[]; empty: string }) {
 }
 
 export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
-  const { summary, weeks, totals, onboarding, records } = detail;
+  const { summary, weeks, totals, onboarding, records, status } = detail;
   const weekLabels = weeks.map((w) => `Semana del ${dateLabel(w.monday)}`);
   const weekShort = weeks.map((w) => dateLabel(w.monday).slice(0, 5));
   const current = weeks.length - 1;
@@ -49,25 +50,64 @@ export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
       <Link href={METRICS_PATH} className="text-small text-muted hover:text-ink">
         ← Todas las métricas
       </Link>
-      <h1 className="mt-2 break-all text-2xl font-extrabold">{member.name || member.email}</h1>
-      <p className="mb-5 mt-1 text-muted">
-        {member.email} · se sumó el {dateLabel(member.joinedAt)}
-      </p>
-
-      <section aria-labelledby="member-kpis" className="mb-6">
-        <h2 id="member-kpis" className="sr-only">
-          Números principales
-        </h2>
-        <div className={kpiGrid}>
-          <Kpi value={summary.totalApps} label="Postulaciones en total" />
-          <Kpi value={summary.goal ? `${summary.sentThisMonth} / ${summary.goal}` : summary.sentThisMonth} label="Enviadas este mes / meta" />
-          <Kpi value={pctLabel(summary.responseRate)} label="Tasa de respuesta" />
-          <Kpi value={summary.inProgress} label="En proceso" />
-          <Kpi value={pctLabel(summary.avgMatch)} label="Match promedio" />
-          <Kpi value={totals.logins} label="Ingresos" />
-          <Kpi value={totals.cvUploads} label="CVs subidos" />
-          <Kpi value={totals.reports} label="Informes guardados" />
+      <div className="mb-6 mt-3 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] font-display text-xl font-extrabold text-accent"
+          >
+            {(member.name || member.email).trim()[0]?.toUpperCase() ?? "?"}
+          </span>
+          <div className="min-w-0">
+            <h1 className="break-all text-2xl font-extrabold">{member.name || member.email}</h1>
+            <p className="text-small text-muted">
+              {member.email} · se sumó el {dateLabel(member.joinedAt)}
+            </p>
+          </div>
         </div>
+        <div className="text-right">
+          <HealthBadge health={status.health} />
+          <p className="mt-1 text-small text-muted">{reasonText(status.reason, status.daysInactive) ?? lastSeenLabel(status.daysInactive)}</p>
+        </div>
+      </div>
+
+      <section className={`${panel} mb-6`} aria-labelledby="member-status">
+        <h2 id="member-status" className={sectionTitle}>
+          Dónde está
+        </h2>
+        <div className="grid gap-6 md:grid-cols-[3fr_2fr]">
+          <div>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-small">
+              <span>
+                <span className="font-semibold tabular-nums">{summary.totalApps}</span>{" "}
+                <span className="text-muted">{summary.totalApps === 1 ? "postulación" : "postulaciones"}</span>
+              </span>
+              {status.furthest ? <span className="text-muted">Llegó hasta {status.furthest}</span> : null}
+            </div>
+            <StageBar stages={status.stages} className="mb-3 h-3.5" />
+            <StageLegend stages={status.stages} />
+          </div>
+          <div>
+            <p className="mb-2 text-small text-muted">Meta del mes</p>
+            <GoalMeter sent={status.sentThisMonth} goal={status.goal} expected={status.expectedByNow} />
+          </div>
+        </div>
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4 lg:grid-cols-7">
+          {[
+            { label: "Tasa de respuesta", value: pctLabel(summary.responseRate) },
+            { label: "En proceso", value: summary.inProgress },
+            { label: "Match promedio", value: pctLabel(summary.avgMatch) },
+            { label: "Ingresos", value: totals.logins },
+            { label: "CVs subidos", value: totals.cvUploads },
+            { label: "Informes guardados", value: totals.reports },
+            { label: "Días con búsqueda este mes", value: detail.searchDaysThisMonth },
+          ].map((x) => (
+            <div key={x.label}>
+              <dt className="text-caption text-muted">{x.label}</dt>
+              <dd className="m-0 font-display text-xl font-extrabold tabular-nums">{x.value}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <div className={`${gridTwo} mb-6`}>
@@ -108,14 +148,6 @@ export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
             <p className={smallMuted}>Todavía no envió postulaciones.</p>
           )}
         </section>
-        <section className={panel} aria-labelledby="member-states">
-          <h2 id="member-states" className={sectionTitle}>
-            Estado de sus postulaciones
-          </h2>
-          {summary.states.map((s) => (
-            <BarRow key={s.estado} label={s.estado} pct={s.pct} value={s.count} tone={s.tone} />
-          ))}
-        </section>
         <section className={panel} aria-labelledby="member-interviews">
           <h2 id="member-interviews" className={sectionTitle}>
             Entrevistas por etapa
@@ -144,13 +176,9 @@ export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
             ))}
             <li className="flex items-center justify-between gap-3 text-small">
               Módulos activados
-              <span className="font-mono tabular-nums">
+              <span className="font-semibold tabular-nums">
                 {onboarding.modules} de {onboarding.modulesTotal}
               </span>
-            </li>
-            <li className="flex items-center justify-between gap-3 text-small">
-              Días con búsqueda este mes
-              <span className="font-mono tabular-nums">{detail.searchDaysThisMonth}</span>
             </li>
           </ul>
         </section>
@@ -162,7 +190,7 @@ export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
             {RECORDS.map((r) => (
               <li key={r.key} className="flex items-center justify-between gap-3 text-small">
                 {r.label}
-                <span className="font-mono tabular-nums">{records[r.key]}</span>
+                <span className="font-semibold tabular-nums">{records[r.key]}</span>
               </li>
             ))}
           </ul>

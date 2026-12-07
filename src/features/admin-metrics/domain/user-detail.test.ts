@@ -16,6 +16,33 @@ describe("computeUserDetail", () => {
     expect(d.onboarding).toEqual({ cv: false, headline: false, goal: false, base: false, brand: false, modules: 0, modulesTotal: 8 });
     expect(d.interviews).toEqual([]);
     expect(d.summary.totalApps).toBe(0);
+    expect(d.status).toMatchObject({ health: "inactive", reason: "never_back", daysInactive: null, furthest: null });
+  });
+
+  it("gives the member the same health, stages and pace as the overview", () => {
+    const state: AppState = {
+      ...blank(),
+      goal: 31,
+      apps: [
+        newApp({ id: "a", fecha: "2026-12-08", estado: "Entrevista" }, TODAY),
+        newApp({ id: "b", fecha: "2026-12-02", estado: "Postulado" }, TODAY),
+      ],
+    };
+    const d = computeUserDetail(state, [{ type: "login", createdAt: new Date("2026-12-07T12:00:00") }], NOW, {
+      joinedAt: new Date("2026-11-01T12:00:00"),
+      lastSessionAt: new Date("2026-12-08T12:00:00"),
+    });
+    // Goal 31 on day 9: 9 expected, 2 sent is below half of it.
+    expect(d.status).toEqual({
+      health: "attention",
+      reason: "behind_goal",
+      daysInactive: 1,
+      stages: { draft: 0, waiting: 1, active: 1, offer: 0, rejected: 0 },
+      furthest: "Entrevista",
+      goal: 31,
+      sentThisMonth: 2,
+      expectedByNow: 9,
+    });
   });
 
   it("buckets sent applications and events by week", () => {

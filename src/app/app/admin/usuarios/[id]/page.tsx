@@ -27,7 +27,7 @@ async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <MemberDetailView
       member={{ name: member.name, email: member.email, joinedAt: member.joinedAt.toISOString() }}
-      detail={computeUserDetail(state, events, new Date())}
+      detail={computeUserDetail(state, events, new Date(), member)}
     />
   );
 }

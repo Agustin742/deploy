@@ -52,7 +52,7 @@ export async function readOverviewInput(db: Database, owners: string[]): Promise
 }
 
 export interface MemberData {
-  member: { id: string; name: string; email: string; joinedAt: Date };
+  member: { id: string; name: string; email: string; joinedAt: Date; lastSessionAt: Date | null };
   /** Read server-side to compute counts; never handed to the client as is. */
   state: AppState;
   events: MemberEvent[];
@@ -66,12 +66,13 @@ export async function readMemberData(db: Database, owners: string[], userId: str
     .where(and(eq(user.id, userId), notOwner(owners)))
     .limit(1);
   if (!member) return null;
-  const [state, events] = await Promise.all([
+  const [state, events, [lastSession]] = await Promise.all([
     loadState(db, userId),
     db
       .select({ type: activityEvents.type, createdAt: activityEvents.createdAt })
       .from(activityEvents)
       .where(eq(activityEvents.userId, userId)),
+    db.select({ at: max(session.updatedAt) }).from(session).where(eq(session.userId, userId)),
   ]);
-  return { member, state, events };
+  return { member: { ...member, lastSessionAt: lastSession?.at ? new Date(lastSession.at) : null }, state, events };
 }
