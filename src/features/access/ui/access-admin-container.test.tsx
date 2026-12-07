@@ -65,16 +65,41 @@ describe("AccessAdminContainer", () => {
     ];
     setRole.mockResolvedValue({ ok: true, emails });
     render(<AccessAdminContainer viewer="owner" owners={["owner@example.com"]} initialEmails={emails} />);
-    const admins = screen.getByRole("region", { name: "Admins" });
+    const admins = screen.getByRole("region", { name: "Admins 1" });
     expect(within(admins).getByText("admin@example.com")).toBeTruthy();
     expect(admins.textContent).toContain("1 usuario a cargo");
-    expect(screen.getByRole("heading", { name: "Usuarios (2)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Usuarios 2" })).toBeTruthy();
+    expect(within(admins).getByRole("link", { name: "Ver métricas de los usuarios de admin@example.com" }).getAttribute("href")).toBe(
+      "/app/admin/metricas?mentor=admin%40example.com",
+    );
     expect(screen.getByLabelText("Quién acompaña a ana@example.com").textContent).toContain("admin@example.com");
 
     fireEvent.click(within(admins).getByRole("button", { name: "Quitar rol de admin a admin@example.com" }));
     await waitFor(() => expect(setRole).toHaveBeenCalledWith("admin@example.com", "member"));
-    expect(screen.getByLabelText("Rol")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Owners" }).textContent).toContain("owner@example.com");
+    expect(screen.getByRole("group", { name: "Rol" })).toBeTruthy();
+    expect(screen.getByText("owner@example.com")).toBeTruthy();
+  });
+
+  it("adds an admin when the owner picks the Admin role", async () => {
+    add.mockResolvedValue({ ok: true, emails: [entry("admin@example.com", { role: "admin" })] });
+    render(<AccessAdminContainer viewer="owner" owners={[]} initialEmails={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Admin" }));
+    expect(screen.getByRole("button", { name: "Admin" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Dar acceso a un email"), { target: { value: "admin@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dar acceso" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith("admin@example.com", "admin"));
+    // Back to the safer default after adding.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Usuario" }).getAttribute("aria-pressed")).toBe("true"));
+  });
+
+  it("filters long lists by email", () => {
+    const emails = Array.from({ length: 7 }, (_, i) => entry(`persona${i}@example.com`));
+    render(<AccessAdminContainer viewer="owner" owners={[]} initialEmails={[...emails, entry("zoe@example.com")]} />);
+    fireEvent.change(screen.getByLabelText("Buscar por email"), { target: { value: "ZOE" } });
+    expect(screen.getByText("zoe@example.com")).toBeTruthy();
+    expect(screen.queryByText("persona0@example.com")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Buscar por email"), { target: { value: "nadie" } });
+    expect(screen.getByText("Ningún usuario coincide con la búsqueda.")).toBeTruthy();
   });
 
   it("shows an admin only their members, with no role, mentor or owner controls", () => {
@@ -85,11 +110,11 @@ describe("AccessAdminContainer", () => {
         initialEmails={[entry("ana@example.com", { mentorEmail: "admin@example.com", addedBy: "admin@example.com" })]}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Mis usuarios (1)" })).toBeTruthy();
-    expect(screen.queryByLabelText("Rol")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Admins" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Owners" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Hacer admin" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Mis usuarios 1" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Rol" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /Admins/ })).toBeNull();
+    expect(screen.queryByText(/Owners?:/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hacer admin a ana@example.com" })).toBeNull();
     expect(screen.queryByLabelText("Quién acompaña a ana@example.com")).toBeNull();
     expect(screen.getByRole("button", { name: "Quitar acceso a ana@example.com" })).toBeTruthy();
   });

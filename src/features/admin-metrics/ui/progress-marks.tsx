@@ -36,7 +36,11 @@ export function reasonText(reason: HealthReason, daysInactive: number | null): s
 
 export function HealthBadge({ health }: { health: Health }) {
   const copy = HEALTH_COPY[health];
-  return <Chip tone={copy.tone}>{copy.label}</Chip>;
+  return (
+    <span className="whitespace-nowrap">
+      <Chip tone={copy.tone}>{copy.label}</Chip>
+    </span>
+  );
 }
 
 /** Applications of one member (or the whole group) stacked by stage, left to right in process order. */

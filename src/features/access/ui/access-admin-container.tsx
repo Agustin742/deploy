@@ -16,6 +16,7 @@ export function AccessAdminContainer({ viewer, owners, initialEmails }: AccessAd
   const [emails, setEmails] = useState(initialEmails);
   const [draft, setDraft] = useState("");
   const [draftRole, setDraftRole] = useState<ListedRole>("member");
+  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AdminError | null>(null);
 
@@ -45,6 +46,7 @@ export function AccessAdminContainer({ viewer, owners, initialEmails }: AccessAd
       emails={emails}
       draft={draft}
       draftRole={draftRole}
+      query={query}
       busy={busy}
       error={error}
       onDraftChange={(value) => {
@@ -52,6 +54,7 @@ export function AccessAdminContainer({ viewer, owners, initialEmails }: AccessAd
         setError(null);
       }}
       onDraftRoleChange={setDraftRole}
+      onQueryChange={setQuery}
       onAdd={() => {
         if (draft.trim()) {
           void run(

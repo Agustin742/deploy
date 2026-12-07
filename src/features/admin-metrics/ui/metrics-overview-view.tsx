@@ -5,26 +5,16 @@ import { panel, smallMuted } from "@/shared/ui/styles";
 import type { Health } from "../domain/health";
 import type { MemberSummary, Overview } from "../domain/overview";
 import type { MentorFilter, Team } from "../domain/team";
-import { METRICS_PATH, memberPath } from "./admin-tabs";
+import { METRICS_PATH, memberPath, metricsHref, type RosterFilter } from "./admin-tabs";
 import { dateLabel, lastSeenLabel } from "./format";
 import { GoalMeter, HEALTH_COPY, HealthBadge, reasonText, StageBar, StageLegend } from "./progress-marks";
 
-/** `?ver=` values of the roster filter. */
-export type RosterFilter = "todos" | "atencion" | "inactivos";
+export { metricsHref, type RosterFilter };
 
 const FILTER_HEALTH: Record<Exclude<RosterFilter, "todos">, Health> = { atencion: "attention", inactivos: "inactive" };
 
 export const parseRosterFilter = (raw: unknown): RosterFilter =>
   raw === "atencion" || raw === "inactivos" ? raw : "todos";
-
-/** The Métricas URL for a roster filter and a mentor filter, leaving out the defaults. */
-export function metricsHref(ver: RosterFilter, mentor: MentorFilter = "todos"): string {
-  const params = new URLSearchParams();
-  if (ver !== "todos") params.set("ver", ver);
-  if (mentor !== "todos") params.set("mentor", mentor);
-  const query = params.toString();
-  return query ? `${METRICS_PATH}?${query}` : METRICS_PATH;
-}
 
 /** What the owner sees on top of an admin's view: her team and which part of it is shown. */
 export interface TeamView extends Team {
@@ -248,53 +238,139 @@ function Roster({ overview, filter, team }: { overview: Overview; filter: Roster
   );
 }
 
-/** The owner's team: one card per part of the program, each a filter for everything below it. */
-function TeamSection({ team, filter }: { team: TeamView; filter: RosterFilter }) {
-  const cards: Array<{ key: MentorFilter; title: string; lines: string[] }> = [
-    { key: "todos", title: "Todo el programa", lines: [`${team.ownerPool + team.admins.reduce((n, a) => n + a.members, 0)} postulantes`] },
-    { key: "owner", title: "A tu cargo", lines: [team.ownerPool === 1 ? "1 postulante" : `${team.ownerPool} postulantes`] },
-    ...team.admins.map((a) => ({
-      key: a.email,
-      title: a.name || a.email,
-      lines: [
-        `${a.members === 1 ? "1 postulante" : `${a.members} postulantes`} · ${a.active7} activos esta semana`,
-        a.needAttention || a.inactive
-          ? [a.needAttention ? `${a.needAttention} necesitan atención` : "", a.inactive ? `${a.inactive} inactivos` : ""].filter(Boolean).join(" · ")
-          : "Todos al día",
-        a.daysInactive === null
-          ? "Todavía no entró"
-          : `Entró: ${lastSeenLabel(a.daysInactive).toLowerCase()} · ${a.logins30 === 1 ? "1 ingreso" : `${a.logins30} ingresos`} en 30 días`,
-      ],
-    })),
-  ];
+interface TeamEntry {
+  key: MentorFilter;
+  label: string;
+  count: number;
+  /** Second line: what needs a look, or that all is well. */
+  note: string;
+  warn: boolean;
+}
+
+function teamEntries(team: TeamView): { program: TeamEntry[]; admins: TeamEntry[] } {
+  const total = team.ownerPool + team.admins.reduce((n, a) => n + a.members, 0);
+  return {
+    program: [
+      { key: "todos", label: "Todo el programa", count: total, note: "", warn: false },
+      { key: "owner", label: "A tu cargo", count: team.ownerPool, note: "", warn: false },
+    ],
+    admins: team.admins.map((a) => {
+      const pending = a.needAttention + a.inactive;
+      return {
+        key: a.email,
+        label: a.name || a.email,
+        count: a.members,
+        note:
+          a.daysInactive === null
+            ? "Todavía no entró"
+            : pending
+              ? `${pending} para mirar`
+              : a.members
+                ? "Todos al día"
+                : "Sin postulantes",
+        warn: pending > 0,
+      };
+    }),
+  };
+}
+
+function TeamLink({ entry, filter, active }: { entry: TeamEntry; filter: RosterFilter; active: boolean }) {
   return (
-    <section aria-labelledby="team" className="mb-8">
-      <h2 id="team" className={`${sectionTitle} mb-1`}>
-        Tu equipo
-      </h2>
-      <p className={`${smallMuted} mb-3`}>Elegí a quién mirar: todo lo de abajo se filtra por esa parte del programa.</p>
-      <nav aria-label="Filtrar por quién acompaña" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((c) => {
-          const active = c.key === team.mentor;
-          return (
-            <Link
-              key={c.key}
-              href={metricsHref(filter, c.key)}
-              aria-current={active ? "page" : undefined}
-              className={`block min-w-0 rounded-card border p-4 transition-colors duration-150 ${
-                active ? "border-ink bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]" : "border-line bg-surface hover:border-line-strong"
-              }`}
-            >
-              <span className="block truncate font-semibold text-ink">{c.title}</span>
-              {c.lines.map((line) => (
-                <span key={line} className="mt-0.5 block text-caption text-muted">
-                  {line}
-                </span>
-              ))}
-            </Link>
-          );
-        })}
+    <li>
+      <Link
+        href={metricsHref(filter, entry.key)}
+        aria-current={active ? "page" : undefined}
+        className={`flex items-start gap-3 rounded-control px-3 py-2 transition-colors duration-150 motion-reduce:transition-none ${
+          active ? "bg-[color-mix(in_srgb,var(--ink)_9%,transparent)] text-ink" : "text-muted hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink"
+        }`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-small ${active ? "font-semibold" : "font-medium"}`}>{entry.label}</span>
+          {entry.note ? (
+            <span className={`block truncate text-caption ${entry.warn ? "text-warn" : "text-muted"}`}>{entry.note}</span>
+          ) : null}
+        </span>
+        <span className="pt-px text-small font-semibold tabular-nums">{entry.count}</span>
+      </Link>
+    </li>
+  );
+}
+
+function TeamList({ team, filter }: { team: TeamView; filter: RosterFilter }) {
+  const { program, admins } = teamEntries(team);
+  return (
+    <>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {program.map((e) => (
+          <TeamLink key={e.key} entry={e} filter={filter} active={e.key === team.mentor} />
+        ))}
+      </ul>
+      <p className="mb-1 mt-4 px-3 text-caption font-semibold text-muted">
+        Admins <span className="tabular-nums">{admins.length}</span>
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        {admins.map((e) => (
+          <TeamLink key={e.key} entry={e} filter={filter} active={e.key === team.mentor} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const mentorLabel = (team: TeamView) =>
+  team.mentor === "todos"
+    ? "Todo el programa"
+    : team.mentor === "owner"
+      ? "A tu cargo"
+      : (team.admins.find((a) => a.email === team.mentor)?.name || team.mentor);
+
+/**
+ * The owner's team as a sidebar filter: one row per part of the program, so it stays short with many
+ * admins. On narrow screens it folds into a disclosure above the dashboard.
+ */
+function TeamNav({ team, filter }: { team: TeamView; filter: RosterFilter }) {
+  return (
+    <>
+      <details className="group mb-6 rounded-card border border-line bg-surface lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-small [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 truncate">
+            <span className="text-muted">Viendo: </span>
+            <span className="font-semibold">{mentorLabel(team)}</span>
+          </span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180">
+            <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </summary>
+        <nav aria-label="Elegir a quién mirar" className="border-t border-line p-2">
+          <TeamList team={team} filter={filter} />
+        </nav>
+      </details>
+      <nav
+        aria-label="Filtrar por quién acompaña"
+        className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto border-r border-line pr-3 lg:block"
+      >
+        <p className="mb-2 px-3 font-display text-small font-bold">Tu equipo</p>
+        <TeamList team={team} filter={filter} />
       </nav>
+    </>
+  );
+}
+
+/** What the current part of the program is, and for an admin, how the admin themself is doing. */
+function FocusStrip({ team }: { team: TeamView }) {
+  if (team.mentor === "todos") return null;
+  const admin = team.admins.find((a) => a.email === team.mentor);
+  const facts = admin
+    ? [
+        admin.name ? admin.email : null,
+        admin.daysInactive === null ? "todavía no entró a la app" : `entró ${lastSeenLabel(admin.daysInactive).toLowerCase()}`,
+        `${admin.logins30 === 1 ? "1 ingreso" : `${admin.logins30} ingresos`} en 30 días`,
+      ].filter(Boolean)
+    : ["postulantes sin admin asignado"];
+  return (
+    <section aria-label="Parte del programa elegida" className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line pb-4">
+      <h2 className="font-display text-section font-bold">{mentorLabel(team)}</h2>
+      <p className="text-small text-muted">{facts.join(" · ")}</p>
     </section>
   );
 }
@@ -309,8 +385,6 @@ export function MetricsOverviewView({
   /** Owners only: the team of admins and the current mentor filter. */
   team?: TeamView;
 }) {
-  const { totals, weeks, sources } = overview;
-  const current = weeks.length - 1;
   return (
     <div className="pt-4">
       <h1 className="text-2xl font-extrabold">Métricas</h1>
@@ -318,7 +392,26 @@ export function MetricsOverviewView({
         Cómo avanza cada postulante. Solo ves números: nunca el contenido de sus CVs, postulaciones o notas.
       </p>
 
-      {team && team.admins.length ? <TeamSection team={team} filter={filter} /> : null}
+      {team && team.admins.length ? (
+        <div className="lg:grid lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <TeamNav team={team} filter={filter} />
+          <div className="min-w-0">
+            <FocusStrip team={team} />
+            <Dashboard overview={overview} filter={filter} team={team} />
+          </div>
+        </div>
+      ) : (
+        <Dashboard overview={overview} filter={filter} team={team} />
+      )}
+    </div>
+  );
+}
+
+function Dashboard({ overview, filter, team }: { overview: Overview; filter: RosterFilter; team?: TeamView }) {
+  const { totals, weeks, sources } = overview;
+  const current = weeks.length - 1;
+  return (
+    <>
       <GroupHealth overview={overview} />
       <Roster overview={overview} filter={filter} team={team} />
 
@@ -364,6 +457,6 @@ export function MetricsOverviewView({
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

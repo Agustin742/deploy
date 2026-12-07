@@ -123,7 +123,7 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
             <ThemeToggle variant="menuitem" />
             {canAdmin ? (
               <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
-                Accesos
+                Panel de administración
               </Link>
             ) : null}
             <MenuSeparator />

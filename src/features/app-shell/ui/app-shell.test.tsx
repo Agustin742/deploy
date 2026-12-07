@@ -57,11 +57,11 @@ describe("AppShell", () => {
     it("shows the admin panel link only to owners and admins", () => {
       const { unmount } = render(<AppShell />);
       openAccount();
-      expect(screen.queryByRole("menuitem", { name: "Accesos" })).toBeNull();
+      expect(screen.queryByRole("menuitem", { name: "Panel de administración" })).toBeNull();
       unmount();
       render(<AppShell canAdmin />);
       openAccount();
-      expect(screen.getByRole("menuitem", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
+      expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin");
     });
 
     it("renders the primary navigation with the rest behind \"Más\", and Resumen active by default", () => {

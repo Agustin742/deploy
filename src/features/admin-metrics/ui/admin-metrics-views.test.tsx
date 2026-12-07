@@ -97,10 +97,28 @@ describe("MetricsOverviewView", () => {
     expect(within(nav).getByRole("link", { name: /A tu cargo/ }).getAttribute("href")).toBe("/app/admin/metricas?ver=atencion&mentor=owner");
     const admin = within(nav).getByRole("link", { name: /Admina/ });
     expect(admin.getAttribute("href")).toBe("/app/admin/metricas?ver=atencion&mentor=admin%40example.com");
-    expect(admin.textContent).toContain("1 postulante · 1 activos esta semana");
-    expect(admin.textContent).toContain("Entró: hoy · 1 ingreso en 30 días");
+    expect(admin.textContent).toBe("AdminaTodos al día1");
+    // The same choices, folded, for narrow screens.
+    expect(within(screen.getByRole("navigation", { name: "Elegir a quién mirar" })).getAllByRole("link")).toHaveLength(3);
+    expect(screen.queryByRole("region", { name: "Parte del programa elegida" })).toBeNull();
     // Health links keep the mentor filter.
     expect(screen.getByRole("link", { name: /Inactivos/ }).getAttribute("href")).toBe("/app/admin/metricas?ver=inactivos");
+  });
+
+  it("introduces the chosen admin with their own activity", () => {
+    const overview = computeOverview({ members: [], invitedPending: 0, apps: [], events: [] }, NOW);
+    const team = computeTeam(
+      [{ email: "admin@example.com", userId: "u-admin", name: "Admina", lastSessionAt: NOW }],
+      [],
+      [{ userId: "u-admin", type: "login", createdAt: NOW }],
+      NOW,
+    );
+    render(<MetricsOverviewView overview={overview} team={{ ...team, mentor: "admin@example.com" }} />);
+    const strip = screen.getByRole("region", { name: "Parte del programa elegida" });
+    expect(within(strip).getByRole("heading", { name: "Admina" })).toBeTruthy();
+    expect(strip.textContent).toContain("admin@example.com · entró hoy · 1 ingreso en 30 días");
+    const nav = screen.getByRole("navigation", { name: "Filtrar por quién acompaña" });
+    expect(within(nav).getByRole("link", { name: /Admina/ }).getAttribute("aria-current")).toBe("page");
   });
 
   it("names each member's mentor only when the owner looks at everyone", () => {
@@ -125,6 +143,7 @@ describe("MetricsOverviewView", () => {
     // An admin's view: no team section, no mentor column.
     render(<MetricsOverviewView overview={overview} />);
     expect(screen.queryByRole("navigation", { name: "Filtrar por quién acompaña" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Elegir a quién mirar" })).toBeNull();
     expect(screen.getByRole("row", { name: /Ana/ }).textContent).not.toContain("A cargo");
   });
 
