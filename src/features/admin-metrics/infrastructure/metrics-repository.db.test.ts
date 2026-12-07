@@ -121,4 +121,26 @@ describe("metrics repository", () => {
     expect(await readMemberData(db(), CARLA, "beto")).toBeNull();
     expect(await readMemberData(db(), CARLA, "carla")).toBeNull();
   });
+  it("never shows an admin an owner, another admin or a user without access, even when rows point at the admin", async () => {
+    await db()
+      .insert(schema.user)
+      .values(
+        ["sinfila", "admin2"].map((id) => ({
+          id,
+          name: id,
+          email: `${id}@example.com`,
+          emailVerified: true,
+          createdAt: at("2026-11-10T10:00:00Z"),
+          updatedAt: at("2026-11-10T10:00:00Z"),
+        })),
+      );
+    await db()
+      .insert(schema.allowedEmails)
+      .values([
+        { email: "owner@example.com", mentorEmail: "carla@example.com" },
+        { email: "admin2@example.com", role: "admin", mentorEmail: "carla@example.com" },
+      ]);
+    for (const id of ["owner", "admin2", "sinfila"]) expect(await readMemberData(db(), CARLA, id)).toBeNull();
+    expect((await readOverviewInput(db(), CARLA)).members.map((m) => m.id)).toEqual(["ana"]);
+  });
 });

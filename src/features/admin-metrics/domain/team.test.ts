@@ -90,5 +90,6 @@ describe("team", () => {
     expect(parseMentorFilter("intruso@x.com", emails)).toBe("todos");
     expect(parseMentorFilter(["owner"], emails)).toBe("todos");
     expect(parseMentorFilter(undefined, emails)).toBe("todos");
+    expect(parseMentorFilter(" ADMIN@X.COM ", emails)).toBe("admin@x.com");
   });
 });

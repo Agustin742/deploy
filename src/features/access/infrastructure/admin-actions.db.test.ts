@@ -128,4 +128,35 @@ describe("allowlist admin actions", () => {
 
     expect(await removeAllowedEmail("ana@example.com")).toEqual({ ok: true, emails: [] });
   });
+  it("keeps admins apart: no removing another admin, no taking over a member in another case", async () => {
+    await addAllowed(handle.db, "a@x.com", null, { role: "admin" });
+    await addAllowed(handle.db, "b@x.com", null, { role: "admin" });
+    await addAllowed(handle.db, "m1@x.com", "a@x.com", { mentorEmail: "a@x.com" });
+
+    as("a@x.com", "admin");
+    expect(await removeAllowedEmail("b@x.com")).toEqual({ ok: false, error: "forbidden" });
+    const again = await addAllowedEmail("M1@X.COM");
+    expect(again).toMatchObject({ ok: true });
+    if (again.ok) expect(again.emails.map((e) => e.email)).toEqual(["m1@x.com"]);
+    expect(await setEntryRole("m1@x.com", "admin")).toEqual({ ok: false, error: "forbidden" });
+    expect(await setEntryMentor("m1@x.com", "a@x.com")).toEqual({ ok: false, error: "forbidden" });
+
+    as("b@x.com", "admin");
+    expect(await addAllowedEmail("M1@X.COM")).toEqual({ ok: false, error: "taken" });
+    expect(await findAllowed(handle.db, "m1@x.com")).toMatchObject({ role: "member", mentorEmail: "a@x.com" });
+    expect(await isListed(handle.db, "b@x.com")).toBe(true);
+  });
+
+  it("lets the owner reassign only members, only to admins, and keeps a demoted admin's members in her pool", async () => {
+    await addAllowed(handle.db, "a@x.com", null, { role: "admin" });
+    await addAllowed(handle.db, "b@x.com", null, { role: "admin" });
+    await addAllowed(handle.db, "m1@x.com", "a@x.com", { mentorEmail: "a@x.com" });
+    as("owner@x.com", "owner");
+    expect(await setEntryMentor("m1@x.com", "owner@x.com")).toEqual({ ok: false, error: "invalid_mentor" });
+    expect(await setEntryMentor("b@x.com", "a@x.com")).toEqual({ ok: false, error: "invalid_mentor" });
+
+    await setEntryRole("a@x.com", "member");
+    const list = await listAllowedEmails();
+    expect(list.ok && list.emails.find((e) => e.email === "m1@x.com")).toMatchObject({ mentorEmail: null });
+  });
 });
