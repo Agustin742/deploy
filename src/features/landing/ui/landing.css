@@ -1,6 +1,7 @@
 /*
  * Landing typography, layout rhythm, buttons and motion. Everything is scoped under `.landing` so
- * nothing leaks into the app. Content is visible by default: elements are only hidden once script adds
+ * nothing leaks into the app. The above-the-fold entrance (header, hero) is CSS-only and plays once from
+ * the first paint. Scroll reveals stay visible by default: they are only hidden once script adds
  * `motion-ready` to the root, and never when the visitor prefers reduced motion.
  * Only transform, opacity and color are animated.
  */
@@ -269,14 +270,16 @@
     animation: lp-grain 0.5s steps(6) infinite;
   }
 
-  .landing.motion-ready .lp-header {
+  /* Entrance animations are pure CSS so they start with the first paint; waiting for script
+     (the class LandingMotion adds) would show the page, then restart these and look like a second load. */
+  .landing .lp-header {
     animation: lp-header-drop 1s var(--ease-premium) both;
   }
-  .landing.motion-ready .lp-word > span {
+  .landing .lp-word > span {
     animation: lp-word-rise 0.55s var(--ease-premium) both;
     animation-delay: calc(min(var(--i, 0), 8) * 40ms + 120ms);
   }
-  .landing.motion-ready .lp-hero-in {
+  .landing .lp-hero-in {
     animation: lp-fade-up 0.7s var(--ease-premium) both;
     animation-delay: 0.45s;
   }
