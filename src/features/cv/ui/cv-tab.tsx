@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { recordCvUpload } from "@/features/activity/infrastructure/actions";
 import { recalcAll } from "@/features/applications/domain/edit";
 import { hasCv } from "@/features/matching/domain/engine";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
@@ -43,7 +44,11 @@ export function CvTab({ onNotify }: { onNotify: (message: string) => void }) {
       onCvFile={async (file) => {
         if (isPdf(file)) onNotify(READING_PDF_MESSAGE);
         const result = await readCvFile(file, extractPdfText);
-        if (result.status === "ok") appStore.getState().update((s) => setCvText(s, result.text), { immediate: true });
+        if (result.status === "ok") {
+          appStore.getState().update((s) => setCvText(s, result.text), { immediate: true });
+          // Only counts the upload for the owner's metrics; a failure must not bother the user.
+          void recordCvUpload().catch(() => undefined);
+        }
         onNotify(result.message);
       }}
       onRecalcAll={() => {

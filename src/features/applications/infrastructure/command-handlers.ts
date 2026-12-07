@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { hasReport } from "@/features/activity/domain/activity-event";
+import { recordActivity } from "@/features/activity/infrastructure/activity-repository";
 import { APP_FIELDS, INTERVIEW_FIELDS } from "@/features/sync/domain/field-specs";
 import { coerceFields } from "@/features/sync/infrastructure/coerce-fields";
 import { CommandFailure, requireMatch, type CommandHandlers } from "@/features/sync/infrastructure/command-handler";
@@ -11,6 +13,11 @@ const ownsApp = (userId: string, id: string) => and(eq(applications.userId, user
 async function requireApp(tx: DbTransaction, userId: string, id: string): Promise<void> {
   const [found] = await tx.select({ id: applications.id }).from(applications).where(ownsApp(userId, id));
   if (!found) throw new CommandFailure("not_found");
+}
+
+async function hasStoredReport(tx: DbTransaction, userId: string, id: string): Promise<boolean> {
+  const [found] = await tx.select({ report: applications.report }).from(applications).where(ownsApp(userId, id));
+  return hasReport(found?.report);
 }
 
 const interviewRow = (userId: string, applicationId: string, i: Interview, position: number) => ({
@@ -37,6 +44,7 @@ export const applicationsHandlers = {
     // New applications go first, like `saveDraft` on the client.
     await shiftPositions(tx, applications, eq(applications.userId, userId));
     await tx.insert(applications).values(applicationRow(userId, app, 0) as never);
+    if (hasReport(app.report)) await recordActivity(tx, userId, "report_saved");
     const unique = [...new Map((app.entrevistas ?? []).map((i) => [i.id, i])).values()];
     await insertRows(
       tx,
@@ -60,7 +68,10 @@ export const applicationsHandlers = {
     const set: Record<string, unknown> = { ...fields };
     for (const [key, value] of Object.entries(ficha ?? {})) set[fichaColumn(key)] = value;
     if (match !== undefined) set.match = match;
+    // A report going from empty to filled counts as one saved report; edits to an existing report do not.
+    const savesReport = hasReport(fields?.report) && !(await hasStoredReport(tx, userId, id));
     requireMatch(await tx.update(applications).set(set as never).where(ownsApp(userId, id)));
+    if (savesReport) await recordActivity(tx, userId, "report_saved");
   },
 
   "app.remove": async (tx, userId, { id }) => {

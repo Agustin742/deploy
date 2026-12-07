@@ -10,3 +10,7 @@ vi.mock("@/features/sync/infrastructure/actions", async () => {
     loadMyState: vi.fn(async () => ({ ok: true, state: withSyncedName(blank()) })),
   };
 });
+
+vi.mock("@/features/activity/infrastructure/actions", () => ({
+  recordCvUpload: vi.fn(async () => ({ ok: true })),
+}));

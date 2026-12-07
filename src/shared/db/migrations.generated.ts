@@ -84,5 +84,16 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1795316353541,
     "hash": "c56186aa052bb51cfc10074068dc35fab0397965c25e4051a0c9aca245cfe8e6"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `activity_events` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`type` varchar(32) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `activity_events_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `activity_events` ADD CONSTRAINT `activity_events_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `activity_events_user_idx` ON `activity_events` (`user_id`,`created_at`);",
+      "\nCREATE INDEX `activity_events_type_idx` ON `activity_events` (`type`,`created_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1796663707372,
+    "hash": "bf371fcbd1d72b468faa157b1d51a5e18edf953ef78e5ac06e5f64fe81706d9e"
   }
 ];

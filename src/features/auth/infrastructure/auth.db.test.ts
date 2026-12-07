@@ -68,6 +68,19 @@ describe("Better Auth on MySQL (hand-written schema smoke test)", () => {
     expect(session?.user.email).toBe("ana@example.com");
   });
 
+  it("records a login activity event for every new session", async () => {
+    const auth = makeAuth();
+    await signIn(auth, "ana@example.com");
+    await signIn(auth, "ana@example.com");
+
+    const [ana] = await handle.db.select().from(schema.user);
+    const events = await handle.db.select().from(schema.activityEvents);
+    expect(events.map(({ userId, type }) => ({ userId, type }))).toEqual([
+      { userId: ana.id, type: "login" },
+      { userId: ana.id, type: "login" },
+    ]);
+  });
+
   it("returns no session without a cookie or with a forged one", async () => {
     const auth = makeAuth();
     expect(await auth.api.getSession({ headers: new Headers() })).toBeNull();

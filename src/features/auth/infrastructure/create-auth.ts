@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { EMAIL_NOT_ALLOWED, NO_ACCESS_MESSAGE } from "@/features/access/domain/access-error";
+import { recordActivity } from "@/features/activity/infrastructure/activity-repository";
 import type { Database } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 import type { MagicLinkSender } from "../domain/magic-link-sender";
@@ -31,6 +32,8 @@ const accessDenied = () => new APIError("FORBIDDEN", { code: EMAIL_NOT_ALLOWED, 
  * - any path that creates a user (Google included): `databaseHooks.user.create.before`.
  * - any path that creates a session (existing users, Google or magic link): `databaseHooks.session.create.before`.
  * Errors carry `code: email_not_allowed`; the OAuth callback redirects it to the error URL as `?error=email_not_allowed`.
+ *
+ * Every new session is recorded as a `login` activity event for the owner's metrics; a failure there never blocks sign-in.
  */
 export function createAuth({ db, secret, baseURL, google, sender, isEmailAllowed }: AuthDeps) {
   return betterAuth({
@@ -63,6 +66,13 @@ export function createAuth({ db, secret, baseURL, google, sender, isEmailAllowed
               .where(eq(schema.user.id, session.userId))
               .limit(1);
             if (!owner || !(await isEmailAllowed(owner.email))) throw accessDenied();
+          },
+          after: async (session) => {
+            try {
+              await recordActivity(db, session.userId, "login");
+            } catch (error) {
+              console.error("Recording a login failed", error);
+            }
           },
         },
       },
