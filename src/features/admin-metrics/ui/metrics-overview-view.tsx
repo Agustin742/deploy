@@ -4,6 +4,7 @@ import { BarRow, EmptyState } from "@/shared/ui/primitives";
 import { panel, smallMuted } from "@/shared/ui/styles";
 import type { Health } from "../domain/health";
 import type { MemberSummary, Overview } from "../domain/overview";
+import type { MentorFilter, Team } from "../domain/team";
 import { METRICS_PATH, memberPath } from "./admin-tabs";
 import { dateLabel, lastSeenLabel } from "./format";
 import { GoalMeter, HEALTH_COPY, HealthBadge, reasonText, StageBar, StageLegend } from "./progress-marks";
@@ -15,6 +16,20 @@ const FILTER_HEALTH: Record<Exclude<RosterFilter, "todos">, Health> = { atencion
 
 export const parseRosterFilter = (raw: unknown): RosterFilter =>
   raw === "atencion" || raw === "inactivos" ? raw : "todos";
+
+/** The Métricas URL for a roster filter and a mentor filter, leaving out the defaults. */
+export function metricsHref(ver: RosterFilter, mentor: MentorFilter = "todos"): string {
+  const params = new URLSearchParams();
+  if (ver !== "todos") params.set("ver", ver);
+  if (mentor !== "todos") params.set("mentor", mentor);
+  const query = params.toString();
+  return query ? `${METRICS_PATH}?${query}` : METRICS_PATH;
+}
+
+/** What the owner sees on top of an admin's view: her team and which part of it is shown. */
+export interface TeamView extends Team {
+  mentor: MentorFilter;
+}
 
 const sectionTitle = "font-display text-section font-bold";
 const HEALTH_KEYS: Health[] = ["on_track", "attention", "inactive"];
@@ -62,7 +77,17 @@ function GroupHealth({ overview }: { overview: Overview }) {
   );
 }
 
-function FilterLinks({ filter, health, total }: { filter: RosterFilter; health: Overview["health"]; total: number }) {
+function FilterLinks({
+  filter,
+  health,
+  total,
+  mentor,
+}: {
+  filter: RosterFilter;
+  health: Overview["health"];
+  total: number;
+  mentor: MentorFilter;
+}) {
   const options: Array<{ key: RosterFilter; label: string; count: number }> = [
     { key: "todos", label: "Todos", count: total },
     { key: "atencion", label: "Necesitan atención", count: health.attention },
@@ -75,7 +100,7 @@ function FilterLinks({ filter, health, total }: { filter: RosterFilter; health: 
         return (
           <Link
             key={o.key}
-            href={o.key === "todos" ? METRICS_PATH : `${METRICS_PATH}?ver=${o.key}`}
+            href={metricsHref(o.key, mentor)}
             aria-current={active ? "page" : undefined}
             className={`rounded-full border px-3 py-1 text-small font-semibold transition-colors duration-150 ${
               active ? "border-ink bg-ink text-bg" : "border-line text-muted hover:border-line-strong hover:text-ink"
@@ -111,7 +136,7 @@ function Count({ n, one, many }: { n: number; one: string; many: string }) {
 const th = "px-4 py-2.5 text-left text-caption font-semibold text-muted";
 const td = "px-4 py-3.5 align-middle";
 
-function MemberRow({ m }: { m: MemberSummary }) {
+function MemberRow({ m, showMentor }: { m: MemberSummary; showMentor: boolean }) {
   const reason = reasonText(m.reason, m.daysInactive);
   const total = m.apps;
   return (
@@ -128,6 +153,9 @@ function MemberRow({ m }: { m: MemberSummary }) {
               {m.name || m.email}
             </Link>
             <div className="truncate text-caption text-muted">{m.email}</div>
+            {showMentor ? (
+              <div className="truncate text-caption text-muted">A cargo: {m.mentorEmail ?? "vos"}</div>
+            ) : null}
           </div>
         </div>
       </th>
@@ -160,7 +188,8 @@ function MemberRow({ m }: { m: MemberSummary }) {
   );
 }
 
-function Roster({ overview, filter }: { overview: Overview; filter: RosterFilter }) {
+function Roster({ overview, filter, team }: { overview: Overview; filter: RosterFilter; team?: TeamView }) {
+  const mentor = team?.mentor ?? "todos";
   const members = filter === "todos" ? overview.members : overview.members.filter((m) => m.health === FILTER_HEALTH[filter]);
   return (
     <section aria-labelledby="roster" className="mb-8">
@@ -171,13 +200,13 @@ function Roster({ overview, filter }: { overview: Overview; filter: RosterFilter
           </h2>
           <p className={`${smallMuted} mt-0.5`}>Primero quienes necesitan atención. Tocá una fila para ver el detalle.</p>
         </div>
-        <FilterLinks filter={filter} health={overview.health} total={overview.totals.members} />
+        <FilterLinks filter={filter} health={overview.health} total={overview.totals.members} mentor={mentor} />
       </div>
       {overview.members.length === 0 ? (
         <EmptyState title="Todavía no hay usuarios">Cuando alguien con acceso entre a la app, lo vas a ver acá.</EmptyState>
       ) : members.length === 0 ? (
         <EmptyState title="Nadie en este grupo">
-          <Link href={METRICS_PATH} className="text-accent underline underline-offset-2">
+          <Link href={metricsHref("todos", mentor)} className="text-accent underline underline-offset-2">
             Ver a todos
           </Link>
         </EmptyState>
@@ -209,7 +238,7 @@ function Roster({ overview, filter }: { overview: Overview; filter: RosterFilter
             </thead>
             <tbody>
               {members.map((m) => (
-                <MemberRow key={m.id} m={m} />
+                <MemberRow key={m.id} m={m} showMentor={Boolean(team) && mentor === "todos"} />
               ))}
             </tbody>
           </table>
@@ -219,7 +248,67 @@ function Roster({ overview, filter }: { overview: Overview; filter: RosterFilter
   );
 }
 
-export function MetricsOverviewView({ overview, filter = "todos" }: { overview: Overview; filter?: RosterFilter }) {
+/** The owner's team: one card per part of the program, each a filter for everything below it. */
+function TeamSection({ team, filter }: { team: TeamView; filter: RosterFilter }) {
+  const cards: Array<{ key: MentorFilter; title: string; lines: string[] }> = [
+    { key: "todos", title: "Todo el programa", lines: [`${team.ownerPool + team.admins.reduce((n, a) => n + a.members, 0)} postulantes`] },
+    { key: "owner", title: "A tu cargo", lines: [team.ownerPool === 1 ? "1 postulante" : `${team.ownerPool} postulantes`] },
+    ...team.admins.map((a) => ({
+      key: a.email,
+      title: a.name || a.email,
+      lines: [
+        `${a.members === 1 ? "1 postulante" : `${a.members} postulantes`} · ${a.active7} activos esta semana`,
+        a.needAttention || a.inactive
+          ? [a.needAttention ? `${a.needAttention} necesitan atención` : "", a.inactive ? `${a.inactive} inactivos` : ""].filter(Boolean).join(" · ")
+          : "Todos al día",
+        a.daysInactive === null
+          ? "Todavía no entró"
+          : `Entró: ${lastSeenLabel(a.daysInactive).toLowerCase()} · ${a.logins30 === 1 ? "1 ingreso" : `${a.logins30} ingresos`} en 30 días`,
+      ],
+    })),
+  ];
+  return (
+    <section aria-labelledby="team" className="mb-8">
+      <h2 id="team" className={`${sectionTitle} mb-1`}>
+        Tu equipo
+      </h2>
+      <p className={`${smallMuted} mb-3`}>Elegí a quién mirar: todo lo de abajo se filtra por esa parte del programa.</p>
+      <nav aria-label="Filtrar por quién acompaña" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((c) => {
+          const active = c.key === team.mentor;
+          return (
+            <Link
+              key={c.key}
+              href={metricsHref(filter, c.key)}
+              aria-current={active ? "page" : undefined}
+              className={`block min-w-0 rounded-card border p-4 transition-colors duration-150 ${
+                active ? "border-ink bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]" : "border-line bg-surface hover:border-line-strong"
+              }`}
+            >
+              <span className="block truncate font-semibold text-ink">{c.title}</span>
+              {c.lines.map((line) => (
+                <span key={line} className="mt-0.5 block text-caption text-muted">
+                  {line}
+                </span>
+              ))}
+            </Link>
+          );
+        })}
+      </nav>
+    </section>
+  );
+}
+
+export function MetricsOverviewView({
+  overview,
+  filter = "todos",
+  team,
+}: {
+  overview: Overview;
+  filter?: RosterFilter;
+  /** Owners only: the team of admins and the current mentor filter. */
+  team?: TeamView;
+}) {
   const { totals, weeks, sources } = overview;
   const current = weeks.length - 1;
   return (
@@ -229,8 +318,9 @@ export function MetricsOverviewView({ overview, filter = "todos" }: { overview: 
         Cómo avanza cada postulante. Solo ves números: nunca el contenido de sus CVs, postulaciones o notas.
       </p>
 
+      {team && team.admins.length ? <TeamSection team={team} filter={filter} /> : null}
       <GroupHealth overview={overview} />
-      <Roster overview={overview} filter={filter} />
+      <Roster overview={overview} filter={filter} team={team} />
 
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
         <section className={panel} aria-labelledby="group-weeks">

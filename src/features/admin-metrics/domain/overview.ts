@@ -18,6 +18,8 @@ export interface MemberRow {
   lastSessionAt: Date | null;
   /** Monthly goal of sent applications, 0 when not set. */
   goal: number;
+  /** Admin who follows the member; null or absent means the owner's pool. */
+  mentorEmail?: string | null;
 }
 
 /** Only the category-like columns of an application: never its job description, notes or report. */
@@ -46,6 +48,7 @@ export interface MemberSummary {
   id: string;
   name: string;
   email: string;
+  mentorEmail: string | null;
   joinedAt: string;
   /** ISO timestamp, null when the member never came back after signing up. */
   lastSeenAt: string | null;
@@ -119,6 +122,7 @@ export function computeOverview({ members, invitedPending, apps, events }: Overv
       id: m.id,
       name: m.name,
       email: m.email,
+      mentorEmail: m.mentorEmail ?? null,
       joinedAt: m.joinedAt.toISOString(),
       lastSeenAt: lastSeen === null ? null : new Date(lastSeen).toISOString(),
       daysInactive,

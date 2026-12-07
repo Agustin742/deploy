@@ -8,20 +8,24 @@ import { readMemberData } from "@/features/admin-metrics/infrastructure/metrics-
 import { AdminTabs, METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
 import { MemberDetailView } from "@/features/admin-metrics/ui/member-detail-view";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
-import { requireOwnerSession } from "@/features/auth/infrastructure/session";
+import { requireStaffSession } from "@/features/auth/infrastructure/session";
+import { normalizeEmail } from "@/features/access/domain/email";
 import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
 export const metadata: Metadata = { title: "Usuario · Deploy your Career" };
 
 /**
- * Owners only. The member's whole state is read here to compute counts; only `UserDetail` (counts and
+ * Owners see every member, admins only their own. The member's whole state is read here to compute counts; only `UserDetail` (counts and
  * categories) and the member's name and email reach the page.
  */
 async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await requireOwnerSession())) notFound();
+  const staff = await requireStaffSession();
+  if (!staff) notFound();
   const { id } = await params;
-  const data = await readMemberData(getDb(), readOwnerEmails(), id);
+  const owners = readOwnerEmails();
+  const scope = staff.role === "admin" ? { owners, mentorEmail: normalizeEmail(staff.session.user.email) } : { owners };
+  const data = await readMemberData(getDb(), scope, id);
   if (!data) notFound();
   const { member, state, events } = data;
   return (

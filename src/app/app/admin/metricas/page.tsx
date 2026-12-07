@@ -4,11 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
 import { computeOverview } from "@/features/admin-metrics/domain/overview";
-import { readOverviewInput } from "@/features/admin-metrics/infrastructure/metrics-repository";
+import { filterByMentor, computeTeam, parseMentorFilter } from "@/features/admin-metrics/domain/team";
+import { readAdminRows, readOverviewInput } from "@/features/admin-metrics/infrastructure/metrics-repository";
+import { normalizeEmail } from "@/features/access/domain/email";
 import { AdminTabs, METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
 import { MetricsOverviewView, parseRosterFilter } from "@/features/admin-metrics/ui/metrics-overview-view";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
-import { requireOwnerSession } from "@/features/auth/infrastructure/session";
+import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
@@ -18,10 +20,26 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** Reads the session and the DB per request, so it must stay inside Suspense with cache components. */
 async function MetricsContent({ searchParams }: { searchParams: SearchParams }) {
-  // Owners only; anyone else gets the not-found UI.
-  if (!(await requireOwnerSession())) notFound();
-  const [input, params] = await Promise.all([readOverviewInput(getDb(), readOwnerEmails()), searchParams]);
-  return <MetricsOverviewView overview={computeOverview(input, new Date())} filter={parseRosterFilter(params.ver)} />;
+  // Owners see everyone, admins only their own members; anyone else gets the not-found UI.
+  const staff = await requireStaffSession();
+  if (!staff) notFound();
+  const db = getDb();
+  const owners = readOwnerEmails();
+  const now = new Date();
+  const params = await searchParams;
+  const filter = parseRosterFilter(params.ver);
+
+  if (staff.role === "admin") {
+    const input = await readOverviewInput(db, { owners, mentorEmail: normalizeEmail(staff.session.user.email) });
+    return <MetricsOverviewView overview={computeOverview(input, now)} filter={filter} />;
+  }
+
+  const [input, admins] = await Promise.all([readOverviewInput(db, { owners }), readAdminRows(db)]);
+  const team = computeTeam(admins, computeOverview(input, now).members, input.events, now);
+  const mentor = parseMentorFilter(params.mentor, admins.map((a) => a.email));
+  // Pending invites are not split by mentor in the overview, so a filtered view leaves them out.
+  const shown = mentor === "todos" ? input : { ...input, members: filterByMentor(input.members, mentor), invitedPending: 0 };
+  return <MetricsOverviewView overview={computeOverview(shown, now)} filter={filter} team={{ ...team, mentor }} />;
 }
 
 export default function MetricsPage({ searchParams }: { searchParams: SearchParams }) {

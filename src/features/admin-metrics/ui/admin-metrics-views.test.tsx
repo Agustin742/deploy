@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { newApp } from "@/features/applications/domain/applications";
 import { blank } from "@/features/state/domain/state";
 import { computeOverview } from "../domain/overview";
+import { computeTeam } from "../domain/team";
 import { computeUserDetail } from "../domain/user-detail";
 import { AdminTabs, METRICS_PATH } from "./admin-tabs";
 import { MemberDetailView } from "./member-detail-view";
-import { MetricsOverviewView } from "./metrics-overview-view";
+import { metricsHref, MetricsOverviewView } from "./metrics-overview-view";
 
 const NOW = new Date("2026-12-07T12:00:00");
 
@@ -71,6 +72,65 @@ describe("MetricsOverviewView", () => {
     const filters = screen.getByRole("navigation", { name: "Filtrar postulantes" });
     expect(within(filters).getByRole("link", { name: "Inactivos 1" }).getAttribute("aria-current")).toBe("page");
     expect(within(filters).getByRole("link", { name: "Todos 2" }).getAttribute("href")).toBe("/app/admin/metricas");
+  });
+
+  it("shows the owner her team as filters, and who follows each member", () => {
+    const input = {
+      members: [
+        { id: "u-1", name: "Ana", email: "ana@example.com", joinedAt: NOW, lastSessionAt: NOW, goal: 0, mentorEmail: "admin@example.com" },
+        { id: "u-2", name: "Beto", email: "beto@example.com", joinedAt: NOW, lastSessionAt: NOW, goal: 0, mentorEmail: null },
+      ],
+      invitedPending: 0,
+      apps: [],
+      events: [{ userId: "u-admin", type: "login", createdAt: NOW }],
+    };
+    const overview = computeOverview(input, NOW);
+    const team = computeTeam(
+      [{ email: "admin@example.com", userId: "u-admin", name: "Admina", lastSessionAt: null }],
+      overview.members,
+      input.events,
+      NOW,
+    );
+    render(<MetricsOverviewView overview={overview} filter="atencion" team={{ ...team, mentor: "todos" }} />);
+    const nav = screen.getByRole("navigation", { name: "Filtrar por quién acompaña" });
+    expect(within(nav).getByRole("link", { name: /Todo el programa/ }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: /A tu cargo/ }).getAttribute("href")).toBe("/app/admin/metricas?ver=atencion&mentor=owner");
+    const admin = within(nav).getByRole("link", { name: /Admina/ });
+    expect(admin.getAttribute("href")).toBe("/app/admin/metricas?ver=atencion&mentor=admin%40example.com");
+    expect(admin.textContent).toContain("1 postulante · 1 activos esta semana");
+    expect(admin.textContent).toContain("Entró: hoy · 1 ingreso en 30 días");
+    // Health links keep the mentor filter.
+    expect(screen.getByRole("link", { name: /Inactivos/ }).getAttribute("href")).toBe("/app/admin/metricas?ver=inactivos");
+  });
+
+  it("names each member's mentor only when the owner looks at everyone", () => {
+    const overview = computeOverview(
+      {
+        members: [{ id: "u-1", name: "Ana", email: "ana@example.com", joinedAt: NOW, lastSessionAt: NOW, goal: 0, mentorEmail: "admin@example.com" }],
+        invitedPending: 0,
+        apps: [],
+        events: [],
+      },
+      NOW,
+    );
+    const team = computeTeam([{ email: "admin@example.com", userId: null, name: null, lastSessionAt: null }], overview.members, [], NOW);
+    render(<MetricsOverviewView overview={overview} team={{ ...team, mentor: "todos" }} />);
+    expect(screen.getByRole("row", { name: /Ana/ }).textContent).toContain("A cargo: admin@example.com");
+    cleanup();
+
+    render(<MetricsOverviewView overview={overview} team={{ ...team, mentor: "admin@example.com" }} />);
+    expect(screen.getByRole("row", { name: /Ana/ }).textContent).not.toContain("A cargo");
+    cleanup();
+
+    // An admin's view: no team section, no mentor column.
+    render(<MetricsOverviewView overview={overview} />);
+    expect(screen.queryByRole("navigation", { name: "Filtrar por quién acompaña" })).toBeNull();
+    expect(screen.getByRole("row", { name: /Ana/ }).textContent).not.toContain("A cargo");
+  });
+
+  it("builds Métricas links without default values", () => {
+    expect(metricsHref("todos")).toBe("/app/admin/metricas");
+    expect(metricsHref("inactivos", "owner")).toBe("/app/admin/metricas?ver=inactivos&mentor=owner");
   });
 
   it("explains an empty program", () => {
