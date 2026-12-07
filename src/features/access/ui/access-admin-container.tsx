@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import type { AdminError, AdminResult, AllowedEmailView } from "../domain/allowed-email-view";
-import { addAllowedEmail, removeAllowedEmail } from "../infrastructure/admin-actions";
+import type { ListedRole, StaffRole } from "../domain/role";
+import { addAllowedEmail, removeAllowedEmail, setEntryMentor, setEntryRole } from "../infrastructure/admin-actions";
 import { AccessAdminView } from "./access-admin-view";
 
 export interface AccessAdminContainerProps {
+  viewer: StaffRole;
   owners: string[];
   initialEmails: AllowedEmailView[];
 }
 
-export function AccessAdminContainer({ owners, initialEmails }: AccessAdminContainerProps) {
+export function AccessAdminContainer({ viewer, owners, initialEmails }: AccessAdminContainerProps) {
   const [emails, setEmails] = useState(initialEmails);
   const [draft, setDraft] = useState("");
+  const [draftRole, setDraftRole] = useState<ListedRole>("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AdminError | null>(null);
 
   const run = async (action: () => Promise<AdminResult>, onSuccess?: () => void) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -36,21 +40,32 @@ export function AccessAdminContainer({ owners, initialEmails }: AccessAdminConta
 
   return (
     <AccessAdminView
+      viewer={viewer}
       owners={owners}
       emails={emails}
       draft={draft}
+      draftRole={draftRole}
       busy={busy}
       error={error}
       onDraftChange={(value) => {
         setDraft(value);
         setError(null);
       }}
+      onDraftRoleChange={setDraftRole}
       onAdd={() => {
-        if (draft.trim() && !busy) void run(() => addAllowedEmail(draft), () => setDraft(""));
+        if (draft.trim()) {
+          void run(
+            () => addAllowedEmail(draft, draftRole),
+            () => {
+              setDraft("");
+              setDraftRole("member");
+            },
+          );
+        }
       }}
-      onRemove={(email) => {
-        if (!busy) void run(() => removeAllowedEmail(email));
-      }}
+      onRemove={(email) => void run(() => removeAllowedEmail(email))}
+      onRoleChange={(email, role) => void run(() => setEntryRole(email, role))}
+      onMentorChange={(email, mentor) => void run(() => setEntryMentor(email, mentor))}
     />
   );
 }

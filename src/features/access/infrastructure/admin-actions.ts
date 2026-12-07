@@ -1,43 +1,90 @@
 "use server";
 
-import { requireOwnerSession } from "@/features/auth/infrastructure/session";
+import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
-import type { AdminResult } from "../domain/allowed-email-view";
+import type { AdminError, AdminResult } from "../domain/allowed-email-view";
 import { isValidEmail, normalizeEmail } from "../domain/email";
-import { addAllowed, listAllowed, removeAllowed } from "./allowlist-repository";
+import { canManage, isListedRole, mentorForNew, type Actor, type ListedRole } from "../domain/role";
+import { addAllowed, findAllowed, removeAllowed, setMentor, setRole } from "./allowlist-repository";
+import { visibleEntries } from "./visible-entries";
 
 /**
- * Server actions are public endpoints: every one re-checks that the caller is an owner from the session
- * cookie (never from arguments) and treats its input as untrusted. Each returns the fresh list.
+ * Server actions are public endpoints: every one reads the caller's role from the session cookie (never
+ * from arguments) and treats its input as untrusted. Owners manage everything; an admin manages only the
+ * members assigned to them. Each returns the fresh list the caller may see.
  */
-async function asOwner(run: (db: Database, ownerEmail: string) => Promise<void>): Promise<AdminResult> {
-  const session = await requireOwnerSession();
-  if (!session) return { ok: false, error: "forbidden" };
+async function currentActor(): Promise<Actor | null> {
+  const staff = await requireStaffSession();
+  return staff ? { email: normalizeEmail(staff.session.user.email), role: staff.role } : null;
+}
+
+/** Runs the change, then answers with the caller's list; `run` may refuse with an error code. */
+async function respond(actor: Actor, run: (db: Database) => Promise<AdminError | void>): Promise<AdminResult> {
   try {
     const db = getDb();
-    await run(db, session.user.email);
-    const rows = await listAllowed(db);
-    return { ok: true, emails: rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })) };
+    const error = await run(db);
+    if (error) return { ok: false, error };
+    return { ok: true, emails: await visibleEntries(db, actor) };
   } catch (error) {
     console.error("Allowlist admin action failed", error);
     return { ok: false, error: "failed" };
   }
 }
 
+const forbidden: AdminResult = { ok: false, error: "forbidden" };
+
 export async function listAllowedEmails(): Promise<AdminResult> {
-  return asOwner(async () => {});
+  const actor = await currentActor();
+  return actor ? respond(actor, async () => {}) : forbidden;
 }
 
-export async function addAllowedEmail(email: string): Promise<AdminResult> {
-  // Authorization first: a non-owner learns nothing about validation.
-  if (!(await requireOwnerSession())) return { ok: false, error: "forbidden" };
+export async function addAllowedEmail(email: string, role: ListedRole = "member"): Promise<AdminResult> {
+  // Authorization first: a caller without access learns nothing about validation.
+  const actor = await currentActor();
+  if (!actor) return forbidden;
   if (typeof email !== "string" || !isValidEmail(email)) return { ok: false, error: "invalid_email" };
-  return asOwner((db, owner) => addAllowed(db, normalizeEmail(email), owner));
+  if (!isListedRole(role)) return { ok: false, error: "invalid_role" };
+  if (role === "admin" && actor.role !== "owner") return forbidden;
+  return respond(actor, async (db) => {
+    const existing = await findAllowed(db, email);
+    if (existing) return canManage(actor, existing) ? undefined : "taken";
+    await addAllowed(db, normalizeEmail(email), actor.email, { role, mentorEmail: role === "admin" ? null : mentorForNew(actor) });
+  });
 }
 
 export async function removeAllowedEmail(email: string): Promise<AdminResult> {
-  if (!(await requireOwnerSession())) return { ok: false, error: "forbidden" };
+  const actor = await currentActor();
+  if (!actor) return forbidden;
   if (typeof email !== "string") return { ok: false, error: "invalid_email" };
-  return asOwner((db) => removeAllowed(db, email));
+  return respond(actor, async (db) => {
+    const existing = await findAllowed(db, email);
+    if (!existing) return;
+    if (!canManage(actor, existing)) return "forbidden";
+    await removeAllowed(db, email);
+  });
+}
+
+/** Owners only: makes a member an admin or an admin a member. */
+export async function setEntryRole(email: string, role: ListedRole): Promise<AdminResult> {
+  const actor = await currentActor();
+  if (!actor || actor.role !== "owner") return forbidden;
+  if (typeof email !== "string") return { ok: false, error: "invalid_email" };
+  if (!isListedRole(role)) return { ok: false, error: "invalid_role" };
+  return respond(actor, (db) => setRole(db, email, role));
+}
+
+/** Owners only: assigns a member to an admin, or back to the owner's pool with null. */
+export async function setEntryMentor(email: string, mentorEmail: string | null): Promise<AdminResult> {
+  const actor = await currentActor();
+  if (!actor || actor.role !== "owner") return forbidden;
+  if (typeof email !== "string" || (mentorEmail !== null && typeof mentorEmail !== "string")) {
+    return { ok: false, error: "invalid_email" };
+  }
+  return respond(actor, async (db) => {
+    const entry = await findAllowed(db, email);
+    if (entry?.role !== "member") return "invalid_mentor";
+    if (mentorEmail !== null && (await findAllowed(db, mentorEmail))?.role !== "admin") return "invalid_mentor";
+    await setMentor(db, email, mentorEmail);
+  });
 }

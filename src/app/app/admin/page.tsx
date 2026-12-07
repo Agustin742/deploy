@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listAllowed } from "@/features/access/infrastructure/allowlist-repository";
 import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
+import { visibleEntries } from "@/features/access/infrastructure/visible-entries";
 import { AccessAdminContainer } from "@/features/access/ui/access-admin-container";
 import { ADMIN_PATH, AdminTabs } from "@/features/admin-metrics/ui/admin-tabs";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
-import { requireOwnerSession } from "@/features/auth/infrastructure/session";
+import { requireStaffSession } from "@/features/auth/infrastructure/session";
+import { normalizeEmail } from "@/features/access/domain/email";
 import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
@@ -15,13 +16,15 @@ export const metadata: Metadata = { title: "Accesos · Deploy your Career" };
 
 /** Reads the session and the DB per request, so it must stay inside Suspense with cache components. */
 async function AdminContent() {
-  // Owners only; anyone else gets the not-found UI (the /app layout already required a signed-in, allowed user).
-  if (!(await requireOwnerSession())) notFound();
-  const rows = await listAllowed(getDb());
+  // Owners and admins; anyone else gets the not-found UI (the /app layout already required a signed-in, allowed user).
+  const staff = await requireStaffSession();
+  if (!staff) notFound();
+  const actor = { email: normalizeEmail(staff.session.user.email), role: staff.role };
   return (
     <AccessAdminContainer
-      owners={readOwnerEmails()}
-      initialEmails={rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }))}
+      viewer={staff.role}
+      owners={staff.role === "owner" ? readOwnerEmails() : []}
+      initialEmails={await visibleEntries(getDb(), actor)}
     />
   );
 }
