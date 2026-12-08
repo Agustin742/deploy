@@ -14,3 +14,14 @@ vi.mock("@/features/sync/infrastructure/actions", async () => {
 vi.mock("@/features/activity/infrastructure/actions", () => ({
   recordCvUpload: vi.fn(async () => ({ ok: true })),
 }));
+
+vi.mock("@/features/scheduling/infrastructure/booking-actions", () => ({
+  getMyBooking: vi.fn(async () => ({ ok: true, booking: { mentor: null, ready: false, next: null, slots: [] } })),
+  bookSession: vi.fn(async () => ({ ok: false, error: "failed" })),
+  cancelMySession: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
+vi.mock("@/features/scheduling/infrastructure/agenda-actions", () => ({
+  saveAvailability: vi.fn(async () => ({ ok: false, error: "failed" })),
+  cancelSession: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));

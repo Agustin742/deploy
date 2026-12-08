@@ -15,11 +15,13 @@ const NOW = new Date("2026-12-07T12:00:00");
 afterEach(cleanup);
 
 describe("AdminTabs", () => {
-  it("links both tabs and marks the current one", () => {
+  it("links every tab and marks the current one", () => {
     render(<AdminTabs current={METRICS_PATH} />);
     const nav = screen.getByRole("navigation", { name: "Administración" });
     expect(within(nav).getByRole("link", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
     expect(within(nav).getByRole("link", { name: "Métricas" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
+    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
   });
 });
 

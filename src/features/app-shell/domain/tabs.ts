@@ -11,7 +11,8 @@ export type TabId =
   | "experimentos"
   | "analisis"
   | "cv"
-  | "busqueda";
+  | "busqueda"
+  | "agenda";
 
 export interface TabDef {
   id: TabId;
@@ -42,6 +43,7 @@ export function visibleTabs(mods: Mods): TabDef[] {
     { id: "analisis", label: "Análisis" },
     { id: "cv", label: "Mi CV" },
     { id: "busqueda", label: "Búsqueda diaria" },
+    { id: "agenda", label: "Agenda" },
   );
   return tabs;
 }
@@ -60,7 +62,7 @@ export function primaryTabs(mods: Mods): TabDef[] {
  * which is reached from the global "Cargar postulación" action.
  */
 export function moreTabs(mods: Mods): TabDef[] {
-  const order: TabId[] = ["red", "visibilidad", "busqueda", "empleadores", "experimentos"];
+  const order: TabId[] = ["red", "visibilidad", "busqueda", "agenda", "empleadores", "experimentos"];
   const all = visibleTabs(mods);
   return order.flatMap((id) => all.find((t) => t.id === id) ?? []);
 }

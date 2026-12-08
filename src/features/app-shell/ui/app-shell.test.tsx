@@ -15,7 +15,7 @@ import { pickOption } from "@/shared/ui/select-testing";
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
 const state = () => appStore.getState().state;
-const MORE_TABS = ["Red", "Visibilidad", "Búsqueda diaria", "Empleadores", "Experimentos"];
+const MORE_TABS = ["Red", "Visibilidad", "Búsqueda diaria", "Agenda", "Empleadores", "Experimentos"];
 
 /** The "Más" menu, opened when it is not yet. */
 const openMore = () => {
@@ -81,10 +81,18 @@ describe("AppShell", () => {
         "Red",
         "Visibilidad",
         "Búsqueda diaria",
+        "Agenda",
       ]);
       expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
       expect(screen.getByText(/no garantiza empleo ni resultados/)).toBeTruthy();
+    });
+
+    it("opens the member's Agenda from \"Más\", with its own heading", async () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Agenda"));
+      expect(screen.getByRole("heading", { level: 2, name: "Agenda" })).toBeTruthy();
+      expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda.")).toBeTruthy();
     });
 
     it("keeps the new-application view out of the navigation, behind a global action", () => {

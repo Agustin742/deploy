@@ -17,6 +17,7 @@ describe("visibleTabs", () => {
       "analisis",
       "cv",
       "busqueda",
+      "agenda",
     ]);
   });
 
@@ -41,7 +42,7 @@ describe("navigation split", () => {
 
   it("keeps five primary tabs and moves the rest behind \"Más\"", () => {
     expect(idsOf(primaryTabs(mods()))).toEqual(["resumen", "postulaciones", "analisis", "plan", "cv"]);
-    expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda"]);
+    expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda", "agenda"]);
   });
 
   it("never lists the new-application view in the navigation", () => {
@@ -54,13 +55,14 @@ describe("navigation split", () => {
       "red",
       "visibilidad",
       "busqueda",
+      "agenda",
       "empleadores",
       "experimentos",
     ]);
   });
 
   it("gives the mobile sheet the primary tabs without a bar slot, then the \"Más\" tabs", () => {
-    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["plan", "cv", "red", "visibilidad", "busqueda"]);
+    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["plan", "cv", "red", "visibilidad", "busqueda", "agenda"]);
   });
 });
 
@@ -114,6 +116,7 @@ describe("isTabId", () => {
     expect(isTabId("busqueda")).toBe(true);
     expect(isTabId("empleadores")).toBe(true);
     expect(isTabId("experimentos")).toBe(true);
+    expect(isTabId("agenda")).toBe(true);
   });
 
   it("rejects anything else", () => {

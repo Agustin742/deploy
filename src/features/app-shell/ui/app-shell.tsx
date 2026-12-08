@@ -10,6 +10,7 @@ import { EmployersTab } from "@/features/employers/ui/employers-tab";
 import { ExperimentsTab } from "@/features/experiments/ui/experiments-tab";
 import { NewOfferTab } from "@/features/new-offer/ui/new-offer-tab";
 import { NetworkTab } from "@/features/network/ui/network-tab";
+import { MemberAgendaContainer } from "@/features/scheduling/ui/member-agenda-container";
 import { PlanTab } from "@/features/plan/ui/plan-tab";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { SummaryTab } from "@/features/summary/ui/summary-tab";
@@ -123,6 +124,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <DailySearchTab onNotify={notify} />;
       case "cv":
         return <CvTab onNotify={notify} />;
+      case "agenda":
+        return <MemberAgendaContainer />;
     }
   };
 
