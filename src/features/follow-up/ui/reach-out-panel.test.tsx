@@ -26,17 +26,39 @@ describe("ReachOutPanel", () => {
     );
     render(<ReachOutPanel entries={computeReachOut(members, new Map([["u-2", daysAgo(12)]]), NOW)} />);
     const section = screen.getByRole("region", { name: /Para contactar/ });
-    const ana = within(section).getByRole("link", { name: "Ana" });
+    const ana = within(section).getByRole("link", { name: /Ana/ });
     expect(ana.getAttribute("href")).toBe("/app/admin/usuarios/u-1");
-    const anaRow = ana.closest("li")!;
-    expect(within(anaRow).getByText("Hace 9 días que no entra")).toBeTruthy();
-    expect(within(anaRow).getByText("Sin contactos registrados")).toBeTruthy();
-    const betoRow = within(section).getByRole("link", { name: "beto@example.com" }).closest("li")!;
-    expect(within(betoRow).getByText("Último contacto hace 12 días")).toBeTruthy();
+    expect(within(ana).getByText("9 días sin entrar")).toBeTruthy();
+    expect(ana.getAttribute("title")).toBe("Hace 9 días que no entra. Sin contactos registrados.");
+    const beto = within(section).getByRole("link", { name: /beto@example.com/ });
+    expect(within(beto).getByText("nunca volvió")).toBeTruthy();
+    expect(beto.getAttribute("title")).toBe("No volvió después de registrarse. Último contacto hace 12 días.");
+  });
+
+  it("folds members past the third behind +N", () => {
+    const { members } = computeOverview(
+      {
+        members: Array.from({ length: 6 }, (_, i) => ({
+          id: `u-${i}`,
+          name: `Persona ${i}`,
+          email: `p${i}@example.com`,
+          joinedAt: daysAgo(60),
+          lastSessionAt: null,
+          goal: 0,
+        })),
+        invitedPending: 0,
+        apps: [],
+        events: [],
+      },
+      NOW,
+    );
+    render(<ReachOutPanel entries={computeReachOut(members, new Map(), NOW)} />);
+    expect(screen.getByText("+3")).toBeTruthy();
+    expect(screen.getAllByRole("link")).toHaveLength(6);
   });
 
   it("says when nobody needs a message", () => {
     render(<ReachOutPanel entries={[]} />);
-    expect(screen.getByText(/Nadie para contactar ahora/)).toBeTruthy();
+    expect(screen.getByText(/Nadie por ahora/)).toBeTruthy();
   });
 });
