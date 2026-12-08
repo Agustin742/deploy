@@ -11,6 +11,7 @@ import type { OverviewInput } from "../domain/overview";
 import type { AdminRow } from "../domain/team";
 import type { MemberEvent } from "../domain/user-detail";
 import type { AppState } from "@/features/state/domain/types";
+import type { Actor } from "@/features/access/domain/role";
 
 /**
  * Whose members to read. Owners are never members; with `mentorEmail` (an admin looking at the panel),
@@ -31,6 +32,22 @@ function memberCondition({ owners, mentorEmail }: MemberScope): SQL | undefined 
     or(isNull(allowedEmails.role), ne(allowedEmails.role, "admin")),
     mentorEmail ? eq(allowedEmails.mentorEmail, normalizeEmail(mentorEmail)) : undefined,
   );
+}
+
+/** The members a staff user may see: owners everyone, an admin only the members they follow. */
+export function scopeFor(actor: Actor, owners: string[]): MemberScope {
+  return actor.role === "admin" ? { owners, mentorEmail: normalizeEmail(actor.email) } : { owners };
+}
+
+/** Whether `userId` is a member inside the scope (false for unknown users, owners and admins). */
+export async function isMemberInScope(db: Database, scope: MemberScope, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: user.id })
+    .from(user)
+    .leftJoin(allowedEmails, eq(allowedEmails.email, user.email))
+    .where(and(eq(user.id, userId), memberCondition(scope)))
+    .limit(1);
+  return Boolean(row);
 }
 
 /**

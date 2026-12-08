@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CountChart } from "@/shared/ui/count-chart";
 import { BarRow, Chip } from "@/shared/ui/primitives";
 import { gridTwo, panel, smallMuted } from "@/shared/ui/styles";
@@ -10,6 +11,8 @@ import { GoalMeter, HealthBadge, reasonText, StageBar, StageLegend } from "./pro
 export interface MemberDetailViewProps {
   member: { name: string; email: string; joinedAt: string };
   detail: UserDetail;
+  /** The staff's follow-up notes, shown under the member's status. */
+  followUp?: ReactNode;
 }
 
 const sectionTitle = "mb-4 font-display text-section font-bold";
@@ -39,7 +42,7 @@ function Counts({ items, empty }: { items: NameCount[]; empty: string }) {
   return items.map((i) => <BarRow key={i.name} label={i.name} title={i.name} pct={(i.count / top) * 100} value={i.count} />);
 }
 
-export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
+export function MemberDetailView({ member, detail, followUp }: MemberDetailViewProps) {
   const { summary, weeks, totals, onboarding, records, status } = detail;
   const weekLabels = weeks.map((w) => `Semana del ${dateLabel(w.monday)}`);
   const weekShort = weeks.map((w) => dateLabel(w.monday).slice(0, 5));
@@ -109,6 +112,8 @@ export function MemberDetailView({ member, detail }: MemberDetailViewProps) {
           ))}
         </dl>
       </section>
+
+      {followUp}
 
       <div className={`${gridTwo} mb-6`}>
         <section className={panel} aria-labelledby="member-sent">

@@ -4,12 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
 import { computeUserDetail } from "@/features/admin-metrics/domain/user-detail";
-import { readMemberData } from "@/features/admin-metrics/infrastructure/metrics-repository";
+import { readMemberData, scopeFor } from "@/features/admin-metrics/infrastructure/metrics-repository";
 import { AdminTabs, METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
 import { MemberDetailView } from "@/features/admin-metrics/ui/member-detail-view";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { normalizeEmail } from "@/features/access/domain/email";
+import { notesFor } from "@/features/follow-up/infrastructure/notes-view";
+import { MemberNotesContainer } from "@/features/follow-up/ui/member-notes-container";
 import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
@@ -23,15 +25,18 @@ async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaffSession();
   if (!staff) notFound();
   const { id } = await params;
-  const owners = readOwnerEmails();
-  const scope = staff.role === "admin" ? { owners, mentorEmail: normalizeEmail(staff.session.user.email) } : { owners };
-  const data = await readMemberData(getDb(), scope, id);
+  const actor = { email: normalizeEmail(staff.session.user.email), role: staff.role };
+  const db = getDb();
+  const data = await readMemberData(db, scopeFor(actor, readOwnerEmails()), id);
   if (!data) notFound();
   const { member, state, events } = data;
+  // readMemberData already checked the member is in the viewer's scope.
+  const notes = await notesFor(db, actor, member.id);
   return (
     <MemberDetailView
       member={{ name: member.name, email: member.email, joinedAt: member.joinedAt.toISOString() }}
       detail={computeUserDetail(state, events, new Date(), member)}
+      followUp={<MemberNotesContainer memberId={member.id} initialNotes={notes} />}
     />
   );
 }

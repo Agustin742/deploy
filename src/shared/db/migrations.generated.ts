@@ -99,10 +99,20 @@ export const MIGRATIONS: MigrationMeta[] = [
   {
     "sql": [
       "ALTER TABLE `allowed_emails` ADD `role` varchar(16) DEFAULT 'member' NOT NULL;",
-      "\nALTER TABLE `allowed_emails` ADD `mentor_email` varchar(255);"
+      "\r\nALTER TABLE `allowed_emails` ADD `mentor_email` varchar(255);"
     ],
     "bps": true,
     "folderMillis": 1796680223148,
-    "hash": "3e4600cd51b29ea94021ea8b5baa9eb43150e1077c7e808eed3204abc874a5a3"
+    "hash": "6786e564ca92bfac66c1f33c76cf9aedc122bcedfcd8ffb133524ba264e91ce0"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `member_notes` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`member_id` varchar(36) NOT NULL,\n\t`author_email` varchar(255) NOT NULL,\n\t`kind` varchar(16) NOT NULL DEFAULT 'note',\n\t`body` text NOT NULL DEFAULT (''),\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `member_notes_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `member_notes` ADD CONSTRAINT `member_notes_member_id_user_id_fk` FOREIGN KEY (`member_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `member_notes_member_idx` ON `member_notes` (`member_id`,`created_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1796750960387,
+    "hash": "6406b77b57a2e573f780b16e00cd998fac985a9355c712e8f8d0995a0be9be9a"
   }
 ];
