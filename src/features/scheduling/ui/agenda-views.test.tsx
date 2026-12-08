@@ -13,7 +13,12 @@ vi.mock("../infrastructure/agenda-actions", () => ({
 
 import type { StaffSession } from "../application/booking-types";
 import { emptyAvailability } from "../domain/availability";
+import type { MemberSummary } from "@/features/admin-metrics/domain/overview";
+import { calendarWeeks } from "../domain/calendar-days";
+import { AgendaCalendar } from "./agenda-calendar";
 import { AvailabilityFormContainer } from "./availability-form-container";
+import { hoursSummary } from "./availability-form-view";
+import { OfferSessionList } from "./offer-session-list";
 import { ConnectionRow } from "./connection-row";
 import { SessionsContainer } from "./sessions-container";
 
@@ -70,7 +75,7 @@ describe("SessionsContainer", () => {
 
   it("shows the recruiter to owners, an empty line, and who could not be checked", () => {
     const { rerender } = render(<SessionsContainer sessions={[session(1)]} showRecruiter timeZone="UTC" disconnectedNames={["Carla"]} />);
-    expect(screen.getByText("Carla")).toBeTruthy();
+    expect(screen.getByText("con Carla")).toBeTruthy();
     expect(screen.getByText(/Carla desconectó su calendario/)).toBeTruthy();
     rerender(<SessionsContainer sessions={[]} showRecruiter timeZone="UTC" disconnectedNames={[]} />);
     expect(screen.getByText("No hay sesiones próximas.")).toBeTruthy();
@@ -129,5 +134,68 @@ describe("AvailabilityFormContainer", () => {
   it("lists the saved zone even when it is not one of the common ones", () => {
     render(<AvailabilityFormContainer initial={{ ...emptyAvailability(), timezone: "Asia/Tokyo" }} />);
     expect((screen.getByLabelText("Zona horaria") as HTMLSelectElement).value).toBe("Asia/Tokyo");
+  });
+});
+
+describe("SessionsContainer day groups", () => {
+  it("heads each day with Hoy, Mañana or its date, in the given zone", () => {
+    const sessions = [
+      session(1, { startAt: "2026-12-08T20:00:00.000Z" }),
+      session(2, { startAt: "2026-12-09T13:00:00.000Z" }),
+      session(3, { startAt: "2026-12-10T14:00:00.000Z" }),
+    ];
+    render(
+      <SessionsContainer sessions={sessions} showRecruiter={false} timeZone="America/Argentina/Buenos_Aires" nowIso="2026-12-08T13:00:00.000Z" disconnectedNames={[]} />,
+    );
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Hoy", "Mañana", "jueves 10 de diciembre"]);
+  });
+});
+
+describe("AgendaCalendar", () => {
+  const AR = "America/Argentina/Buenos_Aires";
+  const weekly = { ...emptyAvailability().weekly, 3: [{ start: "10:00", end: "13:00" }] };
+
+  it("places each session on its day in the recruiter's zone, with the open hours and today marked", () => {
+    // 01:30 UTC on the 10th is 22:30 on Wednesday the 9th in Buenos Aires.
+    const late = session(7, { startAt: "2026-12-10T01:30:00.000Z", member: { id: "u-2", name: "Martín Gómez", email: "m@example.com" } });
+    render(
+      <AgendaCalendar weeks={calendarWeeks(new Date("2026-12-08T13:00:00Z"), AR, 14)} sessions={[late]} weekly={weekly} timeZone={AR} showRecruiter={false} />,
+    );
+    const ninth = screen.getByRole("gridcell", { name: "9 dic, 1 sesión" });
+    expect(within(ninth).getByRole("link").getAttribute("href")).toBe("/app/admin/usuarios/u-2");
+    expect(within(ninth).getByText("22:30")).toBeTruthy();
+    expect(within(ninth).getByText("Martín")).toBeTruthy();
+    expect(within(ninth).getByText("10–13")).toBeTruthy();
+    expect(screen.getByRole("gridcell", { name: "8 dic" }).getAttribute("aria-current")).toBe("date");
+    // The 23rd is a Wednesday beyond the booking window, so it shows no open hours.
+    expect(within(screen.getByRole("gridcell", { name: "23 dic" })).queryByText("10–13")).toBeNull();
+  });
+});
+
+const member = (id: string, health: MemberSummary["health"] = "on_track"): MemberSummary =>
+  ({ id, name: `Miembro ${id}`, email: `${id}@example.com`, health, reason: health === "inactive" ? "inactive" : null, daysInactive: 20 }) as MemberSummary;
+
+describe("OfferSessionList", () => {
+  it("links each member with how long since their last session and why they fall behind", () => {
+    render(<OfferSessionList suggestions={[{ member: member("a", "inactive"), daysSinceSession: null }, { member: member("b"), daysSinceSession: 35 }]} />);
+    expect(screen.getByRole("link", { name: /Miembro a/ }).getAttribute("href")).toBe("/app/admin/usuarios/a");
+    expect(screen.getByText("Nunca tuvo una sesión")).toBeTruthy();
+    expect(screen.getByText(/Última sesión hace 5 semanas/)).toBeTruthy();
+  });
+
+  it("folds members past the first five, and says so when nobody is due", () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ member: member(`m${i}`), daysSinceSession: null }));
+    const { rerender } = render(<OfferSessionList suggestions={many} />);
+    expect(screen.getByText("2 más")).toBeTruthy();
+    rerender(<OfferSessionList suggestions={[]} />);
+    expect(screen.getByText("Todos tienen una sesión agendada o reciente.")).toBeTruthy();
+  });
+});
+
+describe("hoursSummary", () => {
+  it("names the open days and the session length, or nudges when nothing is open", () => {
+    expect(hoursSummary(emptyAvailability())).toBe("Sin horarios: nadie puede reservar todavía.");
+    const a = { ...emptyAvailability(), weekly: { ...emptyAvailability().weekly, 1: [{ start: "10:00", end: "12:00" }], 4: [{ start: "15:00", end: "18:00" }] } };
+    expect(hoursSummary(a)).toBe("lun, jue · sesiones de 45 min");
   });
 });

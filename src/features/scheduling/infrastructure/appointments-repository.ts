@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, max } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import type { Database } from "@/shared/db/client";
 import { user } from "@/shared/db/schema/auth-schema";
@@ -110,4 +110,15 @@ export async function updateAppointmentTimes(db: Database, id: number, startAt: 
     if (isDuplicateKey(error)) throw new SlotTakenError();
     throw error;
   }
+}
+
+/** When each member's latest past session started (sessions that already ended), for the "offer a session" list. */
+export async function lastSessionByMember(db: Database, memberIds: string[], now: Date): Promise<Map<string, Date>> {
+  if (!memberIds.length) return new Map();
+  const rows = await db
+    .select({ memberId: appointments.memberId, at: max(appointments.startAt) })
+    .from(appointments)
+    .where(and(inArray(appointments.memberId, memberIds), lte(appointments.endAt, now)))
+    .groupBy(appointments.memberId);
+  return new Map(rows.filter((r) => r.at).map((r) => [r.memberId, new Date(r.at as Date | string)]));
 }

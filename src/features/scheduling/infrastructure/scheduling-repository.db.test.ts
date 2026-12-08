@@ -9,6 +9,7 @@ import {
   insertAppointment,
   listAllUpcoming,
   listUpcomingByMember,
+  lastSessionByMember,
   listUpcomingByStaff,
   SlotTakenError,
   updateAppointmentTimes,
@@ -186,6 +187,17 @@ describe("scheduling repositories", () => {
       await insertAppointment(db(), base);
       await insertAppointment(db(), { ...base, staffUserId: "rec2", memberId: "beto", googleEventId: "evt2" });
       expect(await db().select().from(schema.appointments)).toHaveLength(2);
+    });
+
+    it("gives each member the start of their latest session that already ended", async () => {
+      await insertAppointment(db(), { ...base, startAt: at("2026-11-01T15:00:00Z"), endAt: at("2026-11-01T15:45:00Z"), googleEventId: "old" });
+      await insertAppointment(db(), { ...base, startAt: at("2026-12-01T15:00:00Z"), endAt: at("2026-12-01T15:45:00Z"), googleEventId: "past" });
+      await insertAppointment(db(), base);
+      await insertAppointment(db(), { ...base, memberId: "beto", staffUserId: "rec2", googleEventId: "future" });
+
+      const last = await lastSessionByMember(db(), ["ana", "beto"], now);
+      expect([...last]).toEqual([["ana", at("2026-12-01T15:00:00Z")]]);
+      expect(await lastSessionByMember(db(), [], now)).toEqual(new Map());
     });
 
     it("lists upcoming by member, by staff and all, soonest first, skipping past sessions", async () => {

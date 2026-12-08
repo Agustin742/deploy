@@ -12,10 +12,11 @@ export interface SessionsContainerProps {
   showRecruiter: boolean;
   /** Zone the times are shown in. */
   timeZone: string;
+  nowIso?: string;
   disconnectedNames: string[];
 }
 
-export function SessionsContainer({ sessions, showRecruiter, timeZone, disconnectedNames }: SessionsContainerProps) {
+export function SessionsContainer({ sessions, showRecruiter, timeZone, nowIso, disconnectedNames }: SessionsContainerProps) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export function SessionsContainer({ sessions, showRecruiter, timeZone, disconnec
       sessions={sessions}
       showRecruiter={showRecruiter}
       timeZone={timeZone}
+      nowIso={nowIso}
       disconnectedNames={disconnectedNames}
       busyId={busyId}
       error={error}

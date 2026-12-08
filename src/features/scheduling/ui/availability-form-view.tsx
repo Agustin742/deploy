@@ -15,6 +15,18 @@ const DAYS: { day: Weekday; label: string }[] = [
   { day: 0, label: "Domingo" },
 ];
 
+
+const SHORT_DAY: Record<Weekday, string> = { 0: "dom", 1: "lun", 2: "mar", 3: "mié", 4: "jue", 5: "vie", 6: "sáb" };
+
+const hasAnyHours = (a: Availability) => DAYS.some(({ day }) => a.weekly[day].length > 0);
+
+/** "lun, mar, jue · 45 min" or a nudge when nothing is open yet. */
+export function hoursSummary(a: Availability): string {
+  const open = DAYS.filter(({ day }) => a.weekly[day].length > 0).map(({ day }) => SHORT_DAY[day]);
+  if (!open.length) return "Sin horarios: nadie puede reservar todavía.";
+  return `${open.join(", ")} · sesiones de ${a.slotMinutes} min`;
+}
+
 const COMMON_ZONES = [
   "America/Argentina/Buenos_Aires",
   "America/Montevideo",
@@ -59,10 +71,18 @@ export function AvailabilityFormView({
   const zones = COMMON_ZONES.includes(value.timezone) ? COMMON_ZONES : [value.timezone, ...COMMON_ZONES];
   return (
     <section aria-labelledby="availability" className="rounded-card border border-line bg-surface px-4 py-3">
-      <h2 id="availability" className="m-0 font-display text-base font-bold">
-        Tus horarios
-      </h2>
-      <p className={`${smallMuted} m-0 mt-0.5`}>Los miembros reservan dentro de estos horarios, hasta 14 días adelante.</p>
+      <details className="group" open={!hasAnyHours(value) || undefined}>
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <h2 id="availability" className="m-0 font-display text-base font-bold">
+            Tus horarios
+          </h2>
+          <span className={`${smallMuted} block`}>{hoursSummary(value)}</span>
+        </span>
+        <span className="shrink-0 text-small font-semibold text-accent group-open:hidden">Editar</span>
+        <span className="hidden shrink-0 text-small font-semibold text-accent group-open:inline">Cerrar</span>
+      </summary>
+      <p className={`${smallMuted} m-0 mt-2`}>Los miembros reservan dentro de estos horarios, hasta 14 días adelante.</p>
       <form
         className="mt-3 flex flex-col gap-3"
         onSubmit={(e) => {
@@ -70,7 +90,7 @@ export function AvailabilityFormView({
           if (!busy) onSave();
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <label className={fieldLabel}>
             Zona horaria
             <select className={input} value={value.timezone} onChange={(e) => onTimezone(e.target.value)}>
@@ -149,6 +169,7 @@ export function AvailabilityFormView({
           </Button>
         </div>
       </form>
+      </details>
     </section>
   );
 }
