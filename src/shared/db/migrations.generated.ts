@@ -114,5 +114,20 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1796750960387,
     "hash": "6406b77b57a2e573f780b16e00cd998fac985a9355c712e8f8d0995a0be9be9a"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `appointments` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`member_id` varchar(36) NOT NULL,\n\t`staff_user_id` varchar(36) NOT NULL,\n\t`start_at` timestamp(3) NOT NULL,\n\t`end_at` timestamp(3) NOT NULL,\n\t`google_event_id` varchar(255) NOT NULL,\n\t`meet_url` varchar(512) NOT NULL DEFAULT '',\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `appointments_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `appointments_staff_start_uq` UNIQUE(`staff_user_id`,`start_at`)\n);\n",
+      "\nCREATE TABLE `calendar_connections` (\n\t`user_id` varchar(36) NOT NULL,\n\t`google_email` varchar(255) NOT NULL,\n\t`refresh_token` text NOT NULL,\n\t`scopes` varchar(512) NOT NULL,\n\t`connected_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `calendar_connections_user_id` PRIMARY KEY(`user_id`)\n);\n",
+      "\nCREATE TABLE `scheduling_settings` (\n\t`user_id` varchar(36) NOT NULL,\n\t`availability` json NOT NULL,\n\t`updated_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `scheduling_settings_user_id` PRIMARY KEY(`user_id`)\n);\n",
+      "\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_member_id_user_id_fk` FOREIGN KEY (`member_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_staff_user_id_user_id_fk` FOREIGN KEY (`staff_user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `calendar_connections` ADD CONSTRAINT `calendar_connections_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `scheduling_settings` ADD CONSTRAINT `scheduling_settings_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `appointments_member_start_idx` ON `appointments` (`member_id`,`start_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1796756375631,
+    "hash": "cd9cc17a3eb5b1aa560fb5e9fa0db2bf4e32d57e2091c5e16aeefd0b84ec1600"
   }
 ];

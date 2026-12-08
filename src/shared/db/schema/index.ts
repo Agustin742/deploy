@@ -12,3 +12,4 @@ export * from "../../../features/registries/infrastructure/schema";
 export * from "../../../features/access/infrastructure/schema";
 export * from "../../../features/activity/infrastructure/schema";
 export * from "../../../features/follow-up/infrastructure/schema";
+export * from "../../../features/scheduling/infrastructure/schema";
