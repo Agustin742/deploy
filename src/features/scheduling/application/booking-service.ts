@@ -217,6 +217,13 @@ export async function book(deps: BookingDeps, member: MemberRef, startIso: strin
     throw error;
   }
 
+  // Two bookings of the same member can both pass the check above; the oldest row wins and the others back out.
+  const mine = await listUpcomingByMember(deps.db, member.id, now);
+  if (mine.some((row) => row.id < id)) {
+    await deleteAppointment(deps.db, id);
+    return { ok: false, error: "already_booked" };
+  }
+
   let eventId: string | null = null;
   try {
     const event = await deps.calendar.insertEvent(token, {

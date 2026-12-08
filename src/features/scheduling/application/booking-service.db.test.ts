@@ -177,6 +177,15 @@ describe("booking service", () => {
       expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
     });
 
+    it("keeps one upcoming session when the same member books two slots at once", async () => {
+      await enable("carla");
+      const results = await Promise.all([book(deps(), ana, SLOT), book(deps(), ana, "2026-12-09T14:00:00.000Z")]);
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+      expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "already_booked" }]);
+      expect(await listUpcomingByMember(db(), "ana", NOW)).toHaveLength(1);
+      expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
+    });
+
     it("rejects a start that is not an offered slot, without touching the calendar", async () => {
       await enable("carla");
       busy = [{ start: new Date(SLOT), end: new Date("2026-12-09T11:00:00Z") }];
