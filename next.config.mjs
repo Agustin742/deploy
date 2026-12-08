@@ -2,8 +2,13 @@
 // WebAssembly compiler, which cannot load a TypeScript config. Webpack is used for the same reason
 // (Turbopack needs native bindings); Tailwind runs through PostCSS so it works with either bundler.
 
+import { canonicalHostRedirects } from "./src/shared/config/canonical-host.mjs";
+
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return canonicalHostRedirects();
+  },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
