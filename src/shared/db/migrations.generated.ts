@@ -99,11 +99,11 @@ export const MIGRATIONS: MigrationMeta[] = [
   {
     "sql": [
       "ALTER TABLE `allowed_emails` ADD `role` varchar(16) DEFAULT 'member' NOT NULL;",
-      "\r\nALTER TABLE `allowed_emails` ADD `mentor_email` varchar(255);"
+      "\nALTER TABLE `allowed_emails` ADD `mentor_email` varchar(255);"
     ],
     "bps": true,
     "folderMillis": 1796680223148,
-    "hash": "6786e564ca92bfac66c1f33c76cf9aedc122bcedfcd8ffb133524ba264e91ce0"
+    "hash": "3e4600cd51b29ea94021ea8b5baa9eb43150e1077c7e808eed3204abc874a5a3"
   },
   {
     "sql": [

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
@@ -129,5 +130,23 @@ describe("member note actions", () => {
     expect([...contacts.keys()]).toEqual(["beto"]);
     expect(contacts.get("beto")).toBeInstanceOf(Date);
     expect(await lastContactByMember(db(), [])).toEqual(new Map());
+  });
+
+  it("does not let an admin who lost the member delete their own old note", async () => {
+    as("carla@example.com", "admin");
+    const added = await addMemberNote("ana", "Mía", "note");
+    if (!added.ok) throw new Error("setup failed");
+    await db().update(schema.allowedEmails).set({ mentorEmail: "dario@example.com" }).where(eq(schema.allowedEmails.email, "ana@example.com"));
+    expect(await deleteMemberNote(added.notes[0].id)).toEqual({ ok: false, error: "forbidden" });
+    expect(await listNotes(db(), "ana")).toHaveLength(1);
+  });
+
+  it("rejects non-string and non-integer inputs and writes nothing", async () => {
+    as("owner@example.com", "owner");
+    expect(await addMemberNote(42 as never, "x", "note")).toEqual({ ok: false, error: "forbidden" });
+    expect(await addMemberNote("ana", 5 as never, "note")).toEqual({ ok: false, error: "empty" });
+    expect(await deleteMemberNote("1" as never)).toEqual({ ok: false, error: "forbidden" });
+    expect(await deleteMemberNote(1.5)).toEqual({ ok: false, error: "forbidden" });
+    expect(await listNotes(db(), "ana")).toEqual([]);
   });
 });
