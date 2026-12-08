@@ -14,16 +14,21 @@ export interface MemberNotesViewProps {
   onDelete: (id: number) => void;
 }
 
-/** DD/MM/AA HH:MM in the viewer's time zone. */
-function whenLabel(isoValue: string): string {
-  return new Intl.DateTimeFormat("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(isoValue));
-}
+/**
+ * DD/MM/AA HH:MM in Argentina's time zone. Fixed on purpose: the server renders this first, and a
+ * zone that depends on the machine would differ between the server and the browser.
+ */
+const WHEN = new Intl.DateTimeFormat("es-AR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "America/Argentina/Buenos_Aires",
+});
+
+const whenLabel = (isoValue: string) => WHEN.format(new Date(isoValue)).replace(",", "");
 
 export function MemberNotesView({ notes, draft, contact, busy, error, onDraftChange, onContactChange, onSave, onDelete }: MemberNotesViewProps) {
   const canSave = !busy && (draft.trim() !== "" || contact);
