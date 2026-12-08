@@ -11,6 +11,9 @@ export function AvailabilityFormContainer({ initial }: { initial: Availability }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [open, setOpen] = useState(false);
+  /** The hours as last saved: closing the dialog without saving goes back to them. */
+  const [stored, setStored] = useState(initial);
 
   /** Any edit hides the previous outcome. */
   const edit = (change: (current: Availability) => Availability) => {
@@ -29,7 +32,9 @@ export function AvailabilityFormContainer({ initial }: { initial: Availability }
       const result = await saveAvailability(value);
       if (result.ok) {
         setValue(result.availability);
+        setStored(result.availability);
         setSaved(true);
+        setOpen(false);
       } else {
         setError(AVAILABILITY_ERROR_TEXT[result.error]);
       }
@@ -57,6 +62,18 @@ export function AvailabilityFormContainer({ initial }: { initial: Availability }
         setRanges(day, value.weekly[day].map((r, i) => (i === index ? { ...r, [field]: next } : r)))
       }
       onSave={() => void save()}
+      stored={stored}
+      open={open}
+      onOpen={() => {
+        setSaved(false);
+        setOpen(true);
+      }}
+      onClose={() => {
+        if (busy) return;
+        setValue(stored);
+        setError(null);
+        setOpen(false);
+      }}
     />
   );
 }

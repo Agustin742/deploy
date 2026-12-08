@@ -102,9 +102,12 @@ describe("SessionsContainer", () => {
 });
 
 describe("AvailabilityFormContainer", () => {
-  it("adds and removes ranges and saves the week with the chosen zone and length", async () => {
+  it("adds and removes ranges in the dialog, saves the week, closes and sums it up on the card", async () => {
     saveAvailability.mockImplementation(async (value) => ({ ok: true, availability: value }));
     render(<AvailabilityFormContainer initial={emptyAvailability()} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cargar horarios" }));
+    expect(screen.getByRole("dialog", { name: "Tus horarios" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario el lunes" }));
     fireEvent.change(screen.getByLabelText("Lunes, desde 1"), { target: { value: "09:00" } });
     fireEvent.change(screen.getByLabelText("Lunes, hasta 1"), { target: { value: "13:00" } });
@@ -120,11 +123,30 @@ describe("AvailabilityFormContainer", () => {
     expect(sent.weekly[1]).toEqual([{ start: "09:00", end: "13:00" }]);
     expect(sent.weekly[2]).toEqual([]);
     expect(await screen.findByText("Horarios guardados.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Guardar horarios" })).toBeNull();
+    expect(screen.getByText("lun · sesiones de 60 min")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeTruthy();
+  });
+
+  it("discards the edits when the dialog is closed without saving", () => {
+    const initial = { ...emptyAvailability(), weekly: { ...emptyAvailability().weekly, 1: [{ start: "10:00", end: "12:00" }] } };
+    render(<AvailabilityFormContainer initial={initial} />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar horario el jueves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("lun · sesiones de 45 min")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    expect(screen.queryByLabelText("Jueves, desde 1")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(saveAvailability).not.toHaveBeenCalled();
   });
 
   it("shows the validation error next to the form and keeps the edits", async () => {
     saveAvailability.mockResolvedValue({ ok: false, error: "invalid_range" });
     render(<AvailabilityFormContainer initial={emptyAvailability()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cargar horarios" }));
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario el lunes" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar horarios" }));
     expect((await screen.findByRole("alert")).textContent).toContain("hora de inicio");
@@ -133,6 +155,7 @@ describe("AvailabilityFormContainer", () => {
 
   it("lists the saved zone even when it is not one of the common ones", () => {
     render(<AvailabilityFormContainer initial={{ ...emptyAvailability(), timezone: "Asia/Tokyo" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Cargar horarios" }));
     expect((screen.getByLabelText("Zona horaria") as HTMLSelectElement).value).toBe("Asia/Tokyo");
   });
 });
