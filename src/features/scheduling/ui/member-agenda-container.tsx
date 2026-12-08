@@ -15,6 +15,9 @@ export function MemberAgendaContainer() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<BookingActionError | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  // The tab renders on the client only, so the browser clock is the one the member reads.
+  const [nowIso] = useState(() => new Date().toISOString());
   const [busy, setBusy] = useState(false);
   const [timeZone] = useState(browserTimeZone);
 
@@ -73,9 +76,16 @@ export function MemberAgendaContainer() {
       booking={booking}
       loading={loading}
       error={error}
+      day={day}
       selected={selected}
       busy={busy}
       timeZone={timeZone}
+      nowIso={nowIso}
+      onDay={(next) => {
+        setDay(next);
+        setSelected(null);
+        setError(null);
+      }}
       onSelect={(start) => {
         setSelected(start);
         setError(null);

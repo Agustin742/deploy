@@ -92,7 +92,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Agenda"));
       expect(screen.getByRole("heading", { level: 2, name: "Agenda" })).toBeTruthy();
-      expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda.")).toBeTruthy();
+      expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
     });
 
     it("keeps the new-application view out of the navigation, behind a global action", () => {

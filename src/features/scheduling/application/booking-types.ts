@@ -15,12 +15,21 @@ export interface MemberSession {
   mentorName: string;
 }
 
+/** A session the member already had. */
+export interface PastSession {
+  id: number;
+  startAt: string;
+  mentorName: string;
+}
+
 /** Everything the member's Agenda tab shows. `slots` is only filled when ready and without an upcoming session. */
 export interface MyBooking {
   mentor: { name: string } | null;
   ready: boolean;
   next: MemberSession | null;
   slots: SlotView[];
+  /** Sessions that already ended, newest first. */
+  past: PastSession[];
 }
 
 export interface Person {

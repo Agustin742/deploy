@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
@@ -17,7 +17,8 @@ import { MemberAgendaContainer } from "./member-agenda-container";
 const SLOT_A = { start: "2026-12-09T13:00:00.000Z", end: "2026-12-09T14:00:00.000Z" };
 const SLOT_B = { start: "2026-12-09T15:00:00.000Z", end: "2026-12-09T16:00:00.000Z" };
 const SLOT_C = { start: "2026-12-11T15:00:00.000Z", end: "2026-12-11T16:00:00.000Z" };
-const open = (extra: Partial<MyBooking> = {}): MyBooking => ({ mentor: { name: "Carla" }, ready: true, next: null, slots: [SLOT_A, SLOT_B, SLOT_C], ...extra });
+const open = (extra: Partial<MyBooking> = {}): MyBooking => ({ mentor: { name: "Carla" }, ready: true, next: null, slots: [SLOT_A, SLOT_B, SLOT_C], past: [], ...extra });
+const TIME = { name: /^\d{2}:\d{2}$/ };
 const session = { id: 7, startAt: SLOT_A.start, endAt: SLOT_A.end, meetUrl: "https://meet.google.com/abc", mentorName: "Carla" };
 const ok = (booking: MyBooking) => ({ ok: true, booking });
 
@@ -30,31 +31,53 @@ describe("MemberAgendaContainer", () => {
   afterEach(cleanup);
 
   it("shows a loading state, then says the agenda is not enabled when the mentor is not ready", async () => {
-    get.mockResolvedValue(ok({ mentor: { name: "Carla" }, ready: false, next: null, slots: [] }));
+    get.mockResolvedValue(ok({ mentor: { name: "Carla" }, ready: false, next: null, slots: [], past: [] }));
     render(<MemberAgendaContainer />);
     expect(screen.getByText("Cargando…")).toBeTruthy();
-    expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda.")).toBeTruthy();
+    expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Confirmar" })).toBeNull();
   });
 
-  it("offers the slots grouped by day, and Confirmar stays disabled until one is chosen", async () => {
+  it("offers the days with room, the times of the chosen day, and Confirmar only after picking a time", async () => {
     get.mockResolvedValue(ok(open()));
     render(<MemberAgendaContainer />);
-    const times = await screen.findAllByRole("button", { name: /^\d{2}:\d{2}$/ });
-    expect(times).toHaveLength(3);
-    expect(screen.getAllByRole("heading", { level: 4 })).toHaveLength(2);
+    const days = within(await screen.findByRole("group", { name: "Días con horarios libres" })).getAllByRole("button");
+    expect(days.map((d) => d.getAttribute("aria-label"))).toEqual([expect.stringMatching(/2 horarios$/), expect.stringMatching(/1 horario$/)]);
+    expect(days[0].getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("button", TIME)).toHaveLength(2);
     expect(screen.getByText(/Horarios en tu zona/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Confirmar" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(times[1]);
-    expect(times[1].getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getAllByRole("button", TIME)[1]);
+    expect(screen.getAllByRole("button", TIME)[1].getAttribute("aria-pressed")).toBe("true");
     expect((screen.getByRole("button", { name: "Confirmar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText("con Carla")).toBeTruthy();
+
+    // Another day shows its own times and drops the pick.
+    fireEvent.click(days[1]);
+    expect(screen.getAllByRole("button", TIME)).toHaveLength(1);
+    expect((screen.getByRole("button", { name: "Confirmar" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("lists past sessions, newest first, under the agenda", async () => {
+    const past = [
+      { id: 2, startAt: "2026-12-01T14:00:00.000Z", mentorName: "Carla" },
+      { id: 1, startAt: "2026-11-10T14:00:00.000Z", mentorName: "Carla" },
+    ];
+    get.mockResolvedValue(ok(open({ past })));
+    render(<MemberAgendaContainer />);
+    const section = (await screen.findByRole("heading", { name: /Tus sesiones anteriores/ })).closest("section") as HTMLElement;
+    expect(within(section).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/1 de diciembre/),
+      expect.stringMatching(/10 de noviembre/),
+    ]);
   });
 
   it("books the chosen slot and then shows the session with its Meet link", async () => {
     get.mockResolvedValue(ok(open()));
     bookFn.mockResolvedValue(ok(open({ next: session, slots: [] })));
     render(<MemberAgendaContainer />);
-    const times = await screen.findAllByRole("button", { name: /^\d{2}:\d{2}$/ });
+    const times = await screen.findAllByRole("button", TIME);
     fireEvent.click(times[1]);
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(bookFn).toHaveBeenCalledWith(SLOT_B.start));
@@ -67,10 +90,10 @@ describe("MemberAgendaContainer", () => {
     get.mockResolvedValueOnce(ok(open())).mockResolvedValueOnce(ok(open({ slots: [SLOT_B] })));
     bookFn.mockResolvedValue({ ok: false, error: "slot_taken" });
     render(<MemberAgendaContainer />);
-    fireEvent.click((await screen.findAllByRole("button", { name: /^\d{2}:\d{2}$/ }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", TIME))[0]);
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     expect(await screen.findByText("Ese horario se acaba de ocupar, elegí otro.")).toBeTruthy();
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /^\d{2}:\d{2}$/ })).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole("button", TIME)).toHaveLength(1));
     expect(get).toHaveBeenCalledTimes(2);
   });
 
@@ -82,7 +105,7 @@ describe("MemberAgendaContainer", () => {
     expect(cancelFn).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
     await waitFor(() => expect(cancelFn).toHaveBeenCalledWith(7));
-    expect((await screen.findAllByRole("button", { name: /^\d{2}:\d{2}$/ })).length).toBe(3);
+    expect((await screen.findAllByRole("button", TIME)).length).toBe(2);
   });
 
   it("shows an error with a retry when the booking cannot be loaded", async () => {
@@ -90,6 +113,14 @@ describe("MemberAgendaContainer", () => {
     render(<MemberAgendaContainer />);
     expect((await screen.findByRole("alert")).textContent).toContain("Algo salió mal");
     fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
-    expect((await screen.findAllByRole("button", { name: /^\d{2}:\d{2}$/ })).length).toBe(3);
+    expect((await screen.findAllByRole("button", TIME)).length).toBe(2);
+  });
+
+  it("says how soon the next session is", async () => {
+    const soon = { ...session, startAt: new Date(Date.now() + 2 * 86_400_000).toISOString() };
+    get.mockResolvedValue(ok(open({ next: soon, slots: [] })));
+    render(<MemberAgendaContainer />);
+    expect(await screen.findByText("En 2 días")).toBeTruthy();
+    expect(screen.getByText("Sesión con Carla")).toBeTruthy();
   });
 });

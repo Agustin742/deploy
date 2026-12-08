@@ -3,7 +3,7 @@ import { createDb, type DbHandle } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
 import { emptyAvailability } from "../domain/availability";
-import { listUpcomingByMember } from "../infrastructure/appointments-repository";
+import { insertAppointment, listUpcomingByMember } from "../infrastructure/appointments-repository";
 import { saveSettings } from "../infrastructure/settings-repository";
 import { book, bookingState, cancel, listForStaff, mentorFor, type BookingDeps, type CancelActor, type StaffActor } from "./booking-service";
 
@@ -144,6 +144,24 @@ describe("booking service", () => {
       const state = await bookingState(deps(), ana);
       expect(state.ready).toBe(true);
       expect(state.slots[0]).toEqual({ start: "2026-12-09T01:00:00.000Z", end: "2026-12-09T02:00:00.000Z" });
+    });
+  });
+
+  describe("past sessions", () => {
+    it("lists the member's sessions that already ended, newest first, without upcoming ones or unfinished bookings", async () => {
+      const at = (iso: string) => new Date(iso);
+      const row = (start: string, end: string, eventId: string) => ({ memberId: "ana", staffUserId: "carla", startAt: at(start), endAt: at(end), googleEventId: eventId, meetUrl: "" });
+      await insertAppointment(db(), row("2026-11-10T14:00:00Z", "2026-11-10T14:45:00Z", "old"));
+      await insertAppointment(db(), row("2026-12-01T14:00:00Z", "2026-12-01T14:45:00Z", "recent"));
+      await insertAppointment(db(), row("2026-11-20T14:00:00Z", "2026-11-20T14:45:00Z", ""));
+      await insertAppointment(db(), row("2026-12-10T14:00:00Z", "2026-12-10T14:45:00Z", "coming"));
+      await insertAppointment(db(), { ...row("2026-12-02T14:00:00Z", "2026-12-02T14:45:00Z", "other"), memberId: "eva" });
+
+      const state = await bookingState(deps(), ana);
+      expect(state.past).toEqual([
+        { id: expect.any(Number), startAt: "2026-12-01T14:00:00.000Z", mentorName: "carla" },
+        { id: expect.any(Number), startAt: "2026-11-10T14:00:00.000Z", mentorName: "carla" },
+      ]);
     });
   });
 

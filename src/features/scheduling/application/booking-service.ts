@@ -13,6 +13,7 @@ import {
   findAppointment,
   insertAppointment,
   listAllUpcoming,
+  listPastByMember,
   listUpcomingByMember,
   listUpcomingByStaff,
   SlotTakenError,
@@ -147,25 +148,30 @@ export async function reconcile(
 /** The member's Agenda tab: their mentor, whether booking is open, their next session and the free slots. */
 export async function bookingState(deps: BookingDeps, member: MemberRef): Promise<MyBooking> {
   const now = deps.now();
-  const mentor = await mentorFor(deps, member);
-  const upcoming = await reconcile(deps, await listUpcomingByMember(deps.db, member.id, now));
+  const [mentor, upcoming, pastRows] = await Promise.all([
+    mentorFor(deps, member),
+    listUpcomingByMember(deps.db, member.id, now).then((rows) => reconcile(deps, rows)),
+    listPastByMember(deps.db, member.id, now),
+  ]);
   const next = upcoming.rows[0] ? toMemberSession(upcoming.rows[0]) : null;
-  if (!mentor) return { mentor: null, ready: false, next, slots: [] };
+  const past = pastRows.map((r) => ({ id: r.id, startAt: r.startAt.toISOString(), mentorName: r.staffName || r.staffEmail }));
+  if (!mentor) return { mentor: null, ready: false, next, slots: [], past };
 
   const availability = await availabilityOf(deps.db, mentor.id);
   const connected = Boolean(await findConnectionStatus(deps.db, mentor.id));
   const ready = connected && availability !== null && hasHours(availability);
   const view = { name: mentor.name || mentor.email };
-  if (!ready || !availability || next) return { mentor: view, ready, next, slots: [] };
+  if (!ready || !availability || next) return { mentor: view, ready, next, slots: [], past };
 
   const token = await deps.accessToken(mentor.id);
-  if (!token) return { mentor: view, ready: false, next, slots: [] };
+  if (!token) return { mentor: view, ready: false, next, slots: [], past };
   const slots = freeSlots(availability, await busyFrom(deps, token, now), now);
   return {
     mentor: view,
     ready: true,
     next,
     slots: slots.map((s) => ({ start: s.start.toISOString(), end: s.end.toISOString() })),
+    past,
   };
 }
 

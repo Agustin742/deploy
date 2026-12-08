@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, inArray, lte, max } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, max, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/mysql-core";
 import type { Database } from "@/shared/db/client";
 import { user } from "@/shared/db/schema/auth-schema";
@@ -121,4 +121,25 @@ export async function lastSessionByMember(db: Database, memberIds: string[], now
     .where(and(inArray(appointments.memberId, memberIds), lte(appointments.endAt, now)))
     .groupBy(appointments.memberId);
   return new Map(rows.filter((r) => r.at).map((r) => [r.memberId, new Date(r.at as Date | string)]));
+}
+
+/** How many past sessions a member's Agenda lists. */
+export const PAST_SESSIONS_SHOWN = 12;
+
+export interface PastAppointment {
+  id: number;
+  startAt: Date;
+  staffName: string;
+  staffEmail: string;
+}
+
+/** A member's sessions that already ended, newest first; bookings Google never confirmed are left out. */
+export async function listPastByMember(db: Database, memberId: string, now: Date): Promise<PastAppointment[]> {
+  return db
+    .select({ id: appointments.id, startAt: appointments.startAt, staffName: staffUser.name, staffEmail: staffUser.email })
+    .from(appointments)
+    .innerJoin(staffUser, eq(staffUser.id, appointments.staffUserId))
+    .where(and(eq(appointments.memberId, memberId), lte(appointments.endAt, now), ne(appointments.googleEventId, "")))
+    .orderBy(desc(appointments.startAt))
+    .limit(PAST_SESSIONS_SHOWN);
 }
