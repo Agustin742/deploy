@@ -114,7 +114,9 @@ describe("AvailabilityFormContainer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agregar horario el martes" }));
     fireEvent.click(screen.getByRole("button", { name: "Quitar horario 1 del martes" }));
     expect(screen.queryByLabelText("Martes, desde 1")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Duración de cada sesión"), { target: { value: "60" } });
+    fireEvent.click(screen.getByRole("radio", { name: "60 min" }));
+    expect(screen.getByRole("radio", { name: "60 min" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "45 min" }).getAttribute("aria-checked")).toBe("false");
     fireEvent.change(screen.getByLabelText("Zona horaria"), { target: { value: "America/Santiago" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar horarios" }));
     await waitFor(() => expect(saveAvailability).toHaveBeenCalledTimes(1));
