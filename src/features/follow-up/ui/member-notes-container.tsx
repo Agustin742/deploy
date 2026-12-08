@@ -16,6 +16,8 @@ export function MemberNotesContainer({ memberId, initialNotes }: MemberNotesCont
   const [contact, setContact] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<NoteError | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [focusDraft, setFocusDraft] = useState(false);
 
   const run = async (action: () => Promise<NoteResult>, onSuccess?: () => void) => {
     if (busy) return;
@@ -43,6 +45,16 @@ export function MemberNotesContainer({ memberId, initialNotes }: MemberNotesCont
       contact={contact}
       busy={busy}
       error={error}
+      expanded={expanded}
+      focusDraft={focusDraft}
+      onExpandedChange={(value) => {
+        setExpanded(value);
+        setFocusDraft(false);
+      }}
+      onCompose={() => {
+        setExpanded(true);
+        setFocusDraft(true);
+      }}
       onDraftChange={(value) => {
         setDraft(value);
         setError(null);

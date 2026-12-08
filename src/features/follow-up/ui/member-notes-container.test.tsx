@@ -30,15 +30,37 @@ describe("MemberNotesContainer", () => {
   });
   afterEach(cleanup);
 
-  it("says the member never sees the notes and shows an empty state", () => {
+  it("starts as one line with a summary, and opens to add a note", () => {
     render(<MemberNotesContainer memberId="ana" initialNotes={[]} />);
+    expect(screen.getByText("Sin notas todavía")).toBeTruthy();
+    expect(screen.queryByLabelText("Nueva nota")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ver notas" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Agregar nota" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Nueva nota"));
     expect(screen.getByText(/nunca las ve/)).toBeTruthy();
     expect(screen.getByText("Todavía no hay notas")).toBeTruthy();
+  });
+
+  it("summarizes the notes and the last contact, and toggles the list", () => {
+    render(
+      <MemberNotesContainer
+        memberId="ana"
+        initialNotes={[note(2), note(1, { kind: "contact", createdAt: "2026-12-05T13:30:00.000Z" })]}
+      />,
+    );
+    expect(screen.getByText("2 notas · último contacto 05/12/26")).toBeTruthy();
+    expect(screen.queryByText("Nota 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver notas" }));
+    expect(screen.getByText("Nota 2")).toBeTruthy();
+    expect(document.activeElement).not.toBe(screen.getByLabelText("Nueva nota"));
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar" }));
+    expect(screen.queryByText("Nota 2")).toBeNull();
   });
 
   it("saves a note marked as a contact and shows the list returned by the server", async () => {
     add.mockResolvedValue({ ok: true, notes: [note(2, { kind: "contact", body: "Le escribí" })] });
     render(<MemberNotesContainer memberId="ana" initialNotes={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar nota" }));
     fireEvent.change(screen.getByLabelText("Nueva nota"), { target: { value: "Le escribí" } });
     fireEvent.click(screen.getByLabelText("Lo contacté"));
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
@@ -53,6 +75,7 @@ describe("MemberNotesContainer", () => {
 
   it("does not send an empty plain note", () => {
     render(<MemberNotesContainer memberId="ana" initialNotes={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Agregar nota" }));
     expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Lo contacté"));
     expect((screen.getByRole("button", { name: "Guardar" }) as HTMLButtonElement).disabled).toBe(false);
@@ -63,6 +86,7 @@ describe("MemberNotesContainer", () => {
     render(
       <MemberNotesContainer memberId="ana" initialNotes={[note(1), note(2, { canDelete: false, authorName: null, authorEmail: "owner@example.com" })]} />,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Ver notas" }));
     const mine = screen.getByText("Nota 1").closest("li")!;
     const theirs = screen.getByText("Nota 2").closest("li")!;
     expect(within(theirs).queryByRole("button", { name: /Borrar/ })).toBeNull();
