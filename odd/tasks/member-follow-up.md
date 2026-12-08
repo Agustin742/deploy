@@ -29,3 +29,4 @@ Branch: feat/member-follow-up. Delivery: ask-on-risk. Test runner: pnpm vitest (
 - L2 (2026-12-08) Note times are formatted in America/Argentina/Buenos_Aires: the server renders first, a machine zone would differ from the browser (d9eeb25).
 - L3 (2026-12-08) Local check as admin: a contact note removed Diego Torres from "Para contactar"; no horizontal overflow at the narrowest window.
 - L4 (2026-12-08) Verifier: S1 PASS; S2 blocker was migration 0004 re-embedded with CRLF by db:generate on Windows (B10). Fixed in d9ed7e0; production unaffected (migrator compares dates, not hashes). Not pushed: deploying is the owner's call.
+- L5 (2026-12-08) User: "No me terminan de convencer estéticamente ni en el lugar... roban demasiado lugar a las métricas en sí." Chose "Franja compacta" for Para contactar (e13490d, 3 chips then +N) and "Colapsado" for Seguimiento (one-line summary, opens on demand).
