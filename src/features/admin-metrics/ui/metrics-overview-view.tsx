@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CountChart } from "@/shared/ui/count-chart";
 import { BarRow, EmptyState } from "@/shared/ui/primitives";
 import { panel, smallMuted } from "@/shared/ui/styles";
@@ -379,11 +380,14 @@ export function MetricsOverviewView({
   overview,
   filter = "todos",
   team,
+  reachOut,
 }: {
   overview: Overview;
   filter?: RosterFilter;
   /** Owners only: the team of admins and the current mentor filter. */
   team?: TeamView;
+  /** Who to contact now, shown above the numbers. */
+  reachOut?: ReactNode;
 }) {
   return (
     <div className="pt-4">
@@ -397,21 +401,22 @@ export function MetricsOverviewView({
           <TeamNav team={team} filter={filter} />
           <div className="min-w-0">
             <FocusStrip team={team} />
-            <Dashboard overview={overview} filter={filter} team={team} />
+            <Dashboard overview={overview} filter={filter} team={team} reachOut={reachOut} />
           </div>
         </div>
       ) : (
-        <Dashboard overview={overview} filter={filter} team={team} />
+        <Dashboard overview={overview} filter={filter} team={team} reachOut={reachOut} />
       )}
     </div>
   );
 }
 
-function Dashboard({ overview, filter, team }: { overview: Overview; filter: RosterFilter; team?: TeamView }) {
+function Dashboard({ overview, filter, team, reachOut }: { overview: Overview; filter: RosterFilter; team?: TeamView; reachOut?: ReactNode }) {
   const { totals, weeks, sources } = overview;
   const current = weeks.length - 1;
   return (
     <>
+      {reachOut}
       <GroupHealth overview={overview} />
       <Roster overview={overview} filter={filter} team={team} />
 
