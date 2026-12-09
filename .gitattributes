@@ -1,0 +1,2 @@
+# Migrations are hashed byte for byte (see scripts/embed-migrations.mjs): keep LF on every OS.
+drizzle/*.sql text eol=lf
