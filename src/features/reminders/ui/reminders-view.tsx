@@ -18,6 +18,11 @@ export interface HandledReminder {
 }
 
 export interface RemindersViewProps {
+  /** Closed, the card is one bar: the count and the most urgent question. */
+  open: boolean;
+  onToggleOpen: () => void;
+  /** The most urgent question, shown in the closed bar. */
+  next: Reminder | null;
   pending: Reminder[];
   /** Pending reminders beyond the visible ones. */
   hiddenCount: number;
@@ -155,7 +160,7 @@ function Handled({ item, onCopy, onSaveNote, onDismiss }: { item: HandledReminde
 }
 
 /** "Pendientes": questions about the member's applications, answered with one tap, at the top of Resumen. */
-export function RemindersView({ pending, hiddenCount, expanded, handled, onAnswer, onToggleAll, onCopy, onSaveNote, onDismiss }: RemindersViewProps) {
+export function RemindersView({ open, onToggleOpen, next, pending, hiddenCount, expanded, handled, onAnswer, onToggleAll, onCopy, onSaveNote, onDismiss }: RemindersViewProps) {
   if (!pending.length && !handled.length) {
     return (
       <p className="mb-6 flex items-center gap-2 text-small text-muted">
@@ -168,34 +173,53 @@ export function RemindersView({ pending, hiddenCount, expanded, handled, onAnswe
   }
   const total = pending.length + hiddenCount;
   return (
-    <Card level="hero" className="mb-8" role="region" aria-labelledby="reminders-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 id="reminders-title" className="font-display text-section font-bold">
-          Pendientes{" "}
-          {total ? (
-            <span className="ml-1 rounded-full bg-accent/15 px-2 py-0.5 align-middle font-sans text-caption font-semibold text-accent">
-              {total}
-            </span>
-          ) : null}
-        </h4>
-        <p className="text-small text-muted">Respondé con un toque y tu tablero queda al día.</p>
-      </div>
-      <ul className="mt-3 divide-y divide-line">
-        {handled.map((item) => (
-          <Handled key={item.key} item={item} onCopy={onCopy} onSaveNote={onSaveNote} onDismiss={onDismiss} />
-        ))}
-        {pending.map((r) => (
-          <Question key={`${r.appId}:${r.kind}`} reminder={r} onAnswer={onAnswer} />
-        ))}
-      </ul>
-      {hiddenCount > 0 || expanded ? (
-        <button
-          type="button"
-          className="mt-2 cursor-pointer rounded-control text-small font-semibold text-accent underline-offset-4 hover:underline"
-          onClick={onToggleAll}
+    <Card level="standard" className="mb-8 !p-0" role="region" aria-labelledby="reminders-title">
+      <h4 id="reminders-title" className="sr-only">
+        Pendientes
+      </h4>
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+        <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-accent/15 px-3 py-1 text-small font-semibold text-accent sm:self-auto">
+          <span aria-hidden="true" className="reminders-dot size-2 rounded-full bg-accent" />
+          {total ? `${total} ${total === 1 ? "pendiente" : "pendientes"}` : "Listo por ahora"}
+        </span>
+        <p className="min-w-0 flex-1 truncate text-body font-semibold text-ink">
+          {open || !next ? (
+            <span className="font-normal text-muted">Respondé con un toque y tu tablero queda al día.</span>
+          ) : (
+            questionFor(next)
+          )}
+        </p>
+        <Button
+          size="sm"
+          variant={open ? "ghost" : "primary"}
+          className="w-full shrink-0 sm:w-auto"
+          aria-expanded={open}
+          aria-controls="reminders-list"
+          onClick={onToggleOpen}
         >
-          {expanded ? "Ver menos" : `Ver todas (${total})`}
-        </button>
+          {open ? "Cerrar" : "Responder"}
+        </Button>
+      </div>
+      {open ? (
+        <div id="reminders-list" className="border-t border-line px-4 pb-4 pt-3 sm:px-5">
+          <ul className="divide-y divide-line">
+            {handled.map((item) => (
+              <Handled key={item.key} item={item} onCopy={onCopy} onSaveNote={onSaveNote} onDismiss={onDismiss} />
+            ))}
+            {pending.map((r) => (
+              <Question key={`${r.appId}:${r.kind}`} reminder={r} onAnswer={onAnswer} />
+            ))}
+          </ul>
+          {hiddenCount > 0 || expanded ? (
+            <button
+              type="button"
+              className="mt-2 cursor-pointer rounded-control text-small font-semibold text-accent underline-offset-4 hover:underline"
+              onClick={onToggleAll}
+            >
+              {expanded ? "Ver menos" : `Ver todas (${total})`}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </Card>
   );

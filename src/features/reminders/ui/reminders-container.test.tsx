@@ -19,6 +19,11 @@ const app = (id: string, estado: string, days: number, patch: Partial<Applicatio
 const seed = (apps: Application[]) => resetAppStore({ ...blank(), apps });
 const appById = (id: string) => appStore.getState().state.apps.find((a) => a.id === id)!;
 const card = () => screen.getByRole("region", { name: /Pendientes/ });
+/** Renders the card and opens it, as a member does with "Responder". */
+const renderOpen = () => {
+  render(<RemindersContainer />);
+  fireEvent.click(within(card()).getByRole("button", { name: "Responder" }));
+};
 
 describe("RemindersContainer", () => {
   beforeEach(() => {
@@ -28,9 +33,23 @@ describe("RemindersContainer", () => {
   });
   afterEach(cleanup);
 
+  it("starts closed: the count and the most urgent question, with a button to answer", () => {
+    seed([app("a", "Postulado", 8), app("b", "Oferta", 3)]);
+    render(<RemindersContainer />);
+    const toggle = within(card()).getByRole("button", { name: "Responder" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(card()).getByText("2 pendientes")).toBeTruthy();
+    expect(within(card()).getByText("¿Qué decidiste con la oferta de Empresa b?")).toBeTruthy();
+    expect(within(card()).queryAllByRole("heading", { level: 5 })).toHaveLength(0);
+    expect(within(card()).queryByRole("button", { name: "¡La acepté!" })).toBeNull();
+    fireEvent.click(toggle);
+    expect(within(card()).getByRole("button", { name: "Cerrar" }).getAttribute("aria-expanded")).toBe("true");
+    expect(within(card()).getAllByRole("heading", { level: 5 })).toHaveLength(2);
+  });
+
   it("asks up to three questions and folds the rest behind 'Ver todas'", () => {
     seed([app("a", "Postulado", 8), app("b", "Postulado", 9), app("c", "Postulado", 10), app("d", "Postulado", 11)]);
-    render(<RemindersContainer />);
+    renderOpen();
     expect(within(card()).getAllByRole("heading", { level: 5 })).toHaveLength(3);
     expect(within(card()).getByText("¿Te respondieron de Empresa d?")).toBeTruthy();
     expect(within(card()).getByText("Frontend Dev · Te postulaste hace 11 días")).toBeTruthy();
@@ -40,7 +59,7 @@ describe("RemindersContainer", () => {
 
   it("a status answer updates the application, records the answer and says so in place", () => {
     seed([app("a", "Postulado", 8)]);
-    render(<RemindersContainer />);
+    renderOpen();
     fireEvent.click(within(card()).getByRole("button", { name: "Me contactaron" }));
     expect(appById("a")).toMatchObject({ estado: "En revisión", estadoDesde: TODAY });
     expect(recordReminderAnswer).toHaveBeenCalledTimes(1);
@@ -49,7 +68,7 @@ describe("RemindersContainer", () => {
 
   it("answers once when the same answer is tapped twice quickly", () => {
     seed([app("a", "Postulado", 8)]);
-    render(<RemindersContainer />);
+    renderOpen();
     const button = within(card()).getByRole("button", { name: "Me contactaron" });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -59,7 +78,7 @@ describe("RemindersContainer", () => {
 
   it("a follow-up nudge hands back a ready message to copy", () => {
     seed([app("a", "Postulado", 15, { reclutador: "Laura" })]);
-    render(<RemindersContainer />);
+    renderOpen();
     fireEvent.click(within(card()).getByRole("button", { name: "Escribirles" }));
     const message = within(card()).getByText(/Hola Laura/);
     expect(message.textContent).toContain("Frontend Dev en Empresa a");
@@ -70,7 +89,7 @@ describe("RemindersContainer", () => {
 
   it("a bad interview asks for a note and saves it in that interview", () => {
     seed([app("a", "Entrevista", 4, { entrevistas: [{ id: "i1", fecha: addDays(TODAY, -1) }] })]);
-    render(<RemindersContainer />);
+    renderOpen();
     expect(within(card()).getByText("¿Cómo te fue en la entrevista con Empresa a?")).toBeTruthy();
     fireEvent.click(within(card()).getByRole("button", { name: "No tan bien" }));
     fireEvent.change(within(card()).getByRole("textbox", { name: /Qué pasó/ }), { target: { value: "Me trabé con SQL" } });
@@ -82,7 +101,7 @@ describe("RemindersContainer", () => {
 
   it("celebrates an accepted offer", () => {
     seed([app("a", "Oferta", 3)]);
-    render(<RemindersContainer />);
+    renderOpen();
     fireEvent.click(within(card()).getByRole("button", { name: "¡La acepté!" }));
     expect(within(card()).getByText(/Felicitaciones/)).toBeTruthy();
   });

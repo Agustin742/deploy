@@ -64,6 +64,13 @@ describe("answerReminder", () => {
     expect(giveBack?.kind === "message" && giveBack.text).toContain("equipo de Globant");
   });
 
+  it("writes a usable message when neither the company nor the recruiter was saved", () => {
+    const s = stateWith({ estado: "Postulado", estadoDesde: addDays(TODAY, -15), empresa: "", reclutador: "" });
+    const { giveBack } = answer(s, "write");
+    const text = giveBack?.kind === "message" ? giveBack.text : "";
+    expect(text.startsWith("Hola, ¿cómo estás? Hace unos días me postulé para Frontend Dev y quería")).toBe(true);
+  });
+
   it("'Ya no me interesa' moves it to Rechazado and keeps it", () => {
     const s = stateWith({ estado: "Por postular", estadoDesde: addDays(TODAY, -4) });
     const { state } = answer(s, "dropped");

@@ -568,3 +568,14 @@ html:has(dialog[open]) {
     animation: reminder-in 280ms var(--ease-premium) both;
   }
 }
+@keyframes reminders-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A slow pulse on the closed "Pendientes" bar: something waits, without shouting. */
+  .reminders-dot {
+    animation: reminders-dot 2.4s ease-in-out infinite;
+  }
+}

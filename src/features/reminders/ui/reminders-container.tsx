@@ -25,6 +25,7 @@ function doneText(r: Reminder, answerId: string): string {
 export function RemindersContainer() {
   const apps = useAppStore((s) => s.state.apps);
   const [today] = useState(todayIso);
+  const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [handled, setHandled] = useState<HandledReminder[]>([]);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -65,6 +66,9 @@ export function RemindersContainer() {
 
   return (
     <RemindersView
+      open={open}
+      onToggleOpen={() => setOpen((o) => !o)}
+      next={all[0] ?? null}
       pending={pending}
       hiddenCount={all.length - pending.length}
       expanded={expanded}

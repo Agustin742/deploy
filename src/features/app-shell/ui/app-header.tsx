@@ -15,8 +15,10 @@ export interface HeaderTab {
 }
 
 /** Small count next to a tab label; screen readers hear "(N pendientes)" as part of the name. */
-export function TabBadge({ count }: { count?: number }) {
+export function TabBadge({ count, part = "both" }: { count?: number; part?: "both" | "dot" | "label" }) {
   if (!count) return null;
+  const label = <span className="sr-only">{` (${count} ${count === 1 ? "pendiente" : "pendientes"})`}</span>;
+  if (part === "label") return label;
   return (
     <>
       <span
@@ -25,7 +27,7 @@ export function TabBadge({ count }: { count?: number }) {
       >
         {count}
       </span>
-      <span className="sr-only">{` (${count} ${count === 1 ? "pendiente" : "pendientes"})`}</span>
+      {part === "both" ? label : null}
     </>
   );
 }

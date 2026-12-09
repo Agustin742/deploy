@@ -58,11 +58,12 @@ export function MobileNav({ items, more, active, onSelect, onNewApplication }: M
             <Icon>{ICONS[t.id]}</Icon>
             {t.badge ? (
               <span className="absolute -right-2.5 -top-1.5">
-                <TabBadge count={t.badge} />
+                <TabBadge count={t.badge} part="dot" />
               </span>
             ) : null}
           </span>
           {t.label}
+          <TabBadge count={t.badge} part="label" />
         </button>
       </li>
     ) : null;
