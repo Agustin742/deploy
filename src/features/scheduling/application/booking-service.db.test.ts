@@ -5,7 +5,21 @@ import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db"
 import { emptyAvailability } from "../domain/availability";
 import { insertAppointment, listUpcomingByMember } from "../infrastructure/appointments-repository";
 import { saveSettings } from "../infrastructure/settings-repository";
-import { book, bookingState, cancel, listForStaff, mentorFor, type BookingDeps, type CancelActor, type StaffActor } from "./booking-service";
+import { listRequestsByMember } from "../infrastructure/requests-repository";
+import {
+  bookingState,
+  cancel,
+  cancelRequest,
+  confirmRequest,
+  declineRequest,
+  listForStaff,
+  mentorFor,
+  requestSession,
+  type BookingDeps,
+  type CancelActor,
+  type MemberRef,
+  type StaffActor,
+} from "./booking-service";
 
 const NOW = new Date("2026-12-08T12:00:00Z");
 const SLOT = "2026-12-09T10:00:00.000Z";
@@ -42,6 +56,7 @@ describe("booking service", () => {
     newId: () => "request-1",
   });
   const ana = { id: "ana", email: "ana@example.com", name: "Ana Pérez" };
+  const eva = { id: "eva", email: "eva@example.com", name: "eva" };
 
   beforeAll(() => {
     handle = createDb(testDatabaseUrl());
@@ -112,6 +127,19 @@ describe("booking service", () => {
     role,
   });
 
+  /** The member's pending request id. */
+  const pendingId = async (memberId: string) => {
+    const row = (await listRequestsByMember(db(), memberId, NOW)).find((r) => r.status === "pending");
+    if (!row) throw new Error(`no pending request for ${memberId}`);
+    return row.id;
+  };
+
+  /** A confirmed session: the member asks, an owner confirms the payment. */
+  const bookNow = async (who: MemberRef, start: string) => {
+    expect(await requestSession(deps(), who, start)).toEqual({ ok: true });
+    expect(await confirmRequest(deps(), staff("owner1", "owner"), await pendingId(who.id))).toEqual({ ok: true });
+  };
+
   describe("mentorFor", () => {
     it("is the admin named by the allowlist", async () => {
       expect(await mentorFor(deps(), ana)).toMatchObject({ id: "carla" });
@@ -165,11 +193,67 @@ describe("booking service", () => {
     });
   });
 
-  describe("book", () => {
-    it("creates the row first, then the event with the member as attendee, and returns the next session", async () => {
+  describe("requestSession", () => {
+    it("creates a pending request without touching Google Calendar, and stops offering slots to that member", async () => {
       await enable("carla");
-      const result = await book(deps(), ana, SLOT);
-      expect(result).toMatchObject({ ok: true });
+      expect(await requestSession(deps(), ana, SLOT)).toEqual({ ok: true });
+      expect(calendar.insertEvent).not.toHaveBeenCalled();
+      expect(await listUpcomingByMember(db(), "ana", NOW)).toEqual([]);
+      const state = await bookingState(deps(), ana);
+      expect(state.next).toBeNull();
+      expect(state.request).toEqual({ id: expect.any(Number), startAt: SLOT, endAt: "2026-12-09T11:00:00.000Z", status: "pending", mentorName: "carla" });
+      expect(state.slots).toEqual([]);
+    });
+
+    it("does not block the time: another member still sees it and can ask for it too", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      const evaState = await bookingState(deps(), eva);
+      expect(evaState.slots.map((s) => s.start)).toContain(SLOT);
+      expect(await requestSession(deps(), eva, SLOT)).toEqual({ ok: true });
+    });
+
+    it("allows one pending request and one upcoming session per member", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      expect(await requestSession(deps(), ana, "2026-12-09T14:00:00.000Z")).toEqual({ ok: false, error: "already_requested" });
+      await confirmRequest(deps(), staff("owner1", "owner"), await pendingId("ana"));
+      expect(await requestSession(deps(), ana, "2026-12-09T14:00:00.000Z")).toEqual({ ok: false, error: "already_booked" });
+    });
+
+    it("keeps one pending request when the same member asks for two slots at once", async () => {
+      await enable("carla");
+      const results = await Promise.all([requestSession(deps(), ana, SLOT), requestSession(deps(), ana, "2026-12-09T14:00:00.000Z")]);
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+      expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "already_requested" }]);
+      expect((await listRequestsByMember(db(), "ana", NOW)).filter((r) => r.status === "pending")).toHaveLength(1);
+    });
+
+    it("rejects a start that is not an offered slot, and answers not_ready without calendar or hours", async () => {
+      expect(await requestSession(deps(), ana, SLOT)).toEqual({ ok: false, error: "not_ready" });
+      await enable("carla");
+      busy = [{ start: new Date(SLOT), end: new Date("2026-12-09T11:00:00Z") }];
+      expect(await requestSession(deps(), ana, SLOT)).toEqual({ ok: false, error: "slot_taken" });
+      expect(await requestSession(deps(), ana, "2026-12-09T10:30:00.000Z")).toEqual({ ok: false, error: "slot_taken" });
+      expect(await requestSession(deps(), ana, "not a date")).toEqual({ ok: false, error: "invalid_start" });
+      expect(await listRequestsByMember(db(), "ana", NOW)).toEqual([]);
+    });
+
+    it("replaces the member's answered requests with the new one", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      await declineRequest(deps(), staff("carla", "admin"), await pendingId("ana"));
+      expect((await bookingState(deps(), ana)).request?.status).toBe("declined");
+      await requestSession(deps(), ana, "2026-12-09T14:00:00.000Z");
+      expect((await listRequestsByMember(db(), "ana", NOW)).map((r) => r.status)).toEqual(["pending"]);
+    });
+  });
+
+  describe("confirmRequest", () => {
+    it("books the session as before: the row, then the event with the member as attendee, and drops the request", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      expect(await confirmRequest(deps(), staff("carla", "admin"), await pendingId("ana"))).toEqual({ ok: true });
       expect(calendar.insertEvent).toHaveBeenCalledWith(
         "token-carla",
         expect.objectContaining({
@@ -185,62 +269,99 @@ describe("booking service", () => {
       expect(rows[0]).toMatchObject({ googleEventId: "ev-1", meetUrl: "https://meet.google.com/abc-defg-hij" });
       const state = await bookingState(deps(), ana);
       expect(state.next).toMatchObject({ meetUrl: "https://meet.google.com/abc-defg-hij", mentorName: "carla" });
-      expect(state.slots).toEqual([]);
+      expect(state.request).toBeNull();
+      expect(await listRequestsByMember(db(), "ana", NOW)).toEqual([]);
     });
 
-    it("allows one upcoming session per member", async () => {
+    it("closes the other pending requests for that time as unavailable; the member sees it and gets the slots back", async () => {
       await enable("carla");
-      await book(deps(), ana, SLOT);
-      expect(await book(deps(), ana, "2026-12-09T14:00:00.000Z")).toEqual({ ok: false, error: "already_booked" });
-      expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it("keeps one upcoming session when the same member books two slots at once", async () => {
-      await enable("carla");
-      const results = await Promise.all([book(deps(), ana, SLOT), book(deps(), ana, "2026-12-09T14:00:00.000Z")]);
-      expect(results.filter((r) => r.ok)).toHaveLength(1);
-      expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "already_booked" }]);
-      expect(await listUpcomingByMember(db(), "ana", NOW)).toHaveLength(1);
-      expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it("rejects a start that is not an offered slot, without touching the calendar", async () => {
-      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      await requestSession(deps(), eva, SLOT);
+      await confirmRequest(deps(), staff("carla", "admin"), await pendingId("ana"));
+      const evaState = await bookingState(deps(), eva);
+      expect(evaState.request).toMatchObject({ startAt: SLOT, status: "unavailable" });
       busy = [{ start: new Date(SLOT), end: new Date("2026-12-09T11:00:00Z") }];
-      expect(await book(deps(), ana, SLOT)).toEqual({ ok: false, error: "slot_taken" });
-      expect(await book(deps(), ana, "2026-12-09T10:30:00.000Z")).toEqual({ ok: false, error: "slot_taken" });
-      expect(await book(deps(), ana, "not a date")).toEqual({ ok: false, error: "invalid_start" });
-      expect(calendar.insertEvent).not.toHaveBeenCalled();
-      expect(await listUpcomingByMember(db(), "ana", NOW)).toEqual([]);
+      expect((await bookingState(deps(), eva)).slots.length).toBeGreaterThan(0);
+      expect((await listForStaff(deps(), staff("carla", "admin"))).requests).toEqual([]);
     });
 
-    it("answers not_ready when the mentor has no calendar or hours", async () => {
-      expect(await book(deps(), ana, SLOT)).toEqual({ ok: false, error: "not_ready" });
-    });
-
-    it("lets only one of two members who race for the same slot win", async () => {
+    it("closes the request as unavailable when Google shows the time busy, without creating an event", async () => {
       await enable("carla");
-      const eva = { id: "eva", email: "eva@example.com", name: "eva" };
-      const results = await Promise.all([book(deps(), ana, SLOT), book(deps(), eva, SLOT)]);
+      await requestSession(deps(), ana, SLOT);
+      busy = [{ start: new Date("2026-12-09T10:30:00Z"), end: new Date("2026-12-09T11:30:00Z") }];
+      expect(await confirmRequest(deps(), staff("carla", "admin"), await pendingId("ana"))).toEqual({ ok: false, error: "slot_taken" });
+      expect(calendar.insertEvent).not.toHaveBeenCalled();
+      expect((await bookingState(deps(), ana)).request?.status).toBe("unavailable");
+    });
+
+    it("lets only one of two requests for the same time win when both are confirmed at once", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      await requestSession(deps(), eva, SLOT);
+      const ids = [await pendingId("ana"), await pendingId("eva")];
+      const results = await Promise.all(ids.map((id) => confirmRequest(deps(), staff("carla", "admin"), id)));
       expect(results.filter((r) => r.ok)).toHaveLength(1);
       expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: "slot_taken" }]);
       expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
     });
 
-    it("rolls the row back when Google fails", async () => {
+    it("keeps the request pending and no row when Google fails, so it can be confirmed again", async () => {
       await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      const id = await pendingId("ana");
       calendar.insertEvent.mockRejectedValueOnce(new Error("boom"));
-      expect(await book(deps(), ana, SLOT)).toEqual({ ok: false, error: "calendar_error" });
+      expect(await confirmRequest(deps(), staff("carla", "admin"), id)).toEqual({ ok: false, error: "calendar_error" });
       expect(await listUpcomingByMember(db(), "ana", NOW)).toEqual([]);
-      // The slot is free again.
-      expect(await book(deps(), ana, SLOT)).toMatchObject({ ok: true });
+      expect((await bookingState(deps(), ana)).request?.status).toBe("pending");
+      expect(await confirmRequest(deps(), staff("carla", "admin"), id)).toEqual({ ok: true });
+    });
+
+    it("answers calendar_error when the recruiter's calendar is not connected", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      connected.delete("carla");
+      expect(await confirmRequest(deps(), staff("carla", "admin"), await pendingId("ana"))).toEqual({ ok: false, error: "calendar_error" });
+    });
+
+    it("refuses staff who may not manage the member, and unknown ids; answers gone once answered", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      const id = await pendingId("ana");
+      expect(await confirmRequest(deps(), staff("dario", "admin"), id)).toEqual({ ok: false, error: "forbidden" });
+      expect(await confirmRequest(deps(), staff("carla", "admin"), 9999)).toEqual({ ok: false, error: "forbidden" });
+      expect(await declineRequest(deps(), staff("dario", "admin"), id)).toEqual({ ok: false, error: "forbidden" });
+      expect(await declineRequest(deps(), staff("owner2", "owner"), id)).toEqual({ ok: true });
+      expect(await confirmRequest(deps(), staff("carla", "admin"), id)).toEqual({ ok: false, error: "gone" });
+      expect(await declineRequest(deps(), staff("carla", "admin"), id)).toEqual({ ok: false, error: "gone" });
+      expect(calendar.insertEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("declineRequest and cancelRequest", () => {
+    it("declining shows the member the answer and offers the slots again", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      expect(await declineRequest(deps(), staff("carla", "admin"), await pendingId("ana"))).toEqual({ ok: true });
+      const state = await bookingState(deps(), ana);
+      expect(state.request).toMatchObject({ startAt: SLOT, status: "declined" });
+      expect(state.slots.length).toBeGreaterThan(0);
+    });
+
+    it("lets a member withdraw only their own pending request", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      const id = await pendingId("ana");
+      expect(await cancelRequest(deps(), "eva", id)).toEqual({ ok: false, error: "forbidden" });
+      expect(await cancelRequest(deps(), "ana", id)).toEqual({ ok: true });
+      expect(await listRequestsByMember(db(), "ana", NOW)).toEqual([]);
+      expect(await cancelRequest(deps(), "ana", id)).toEqual({ ok: false, error: "forbidden" });
     });
   });
 
   describe("cancel", () => {
     const booked = async () => {
       await enable("carla");
-      await book(deps(), ana, SLOT);
+      await bookNow(ana, SLOT);
       const [row] = await listUpcomingByMember(db(), "ana", NOW);
       return row.id;
     };
@@ -295,7 +416,7 @@ describe("booking service", () => {
   describe("reconcile (when listing)", () => {
     it("drops a session deleted in Google and follows one moved there", async () => {
       await enable("carla");
-      await book(deps(), ana, SLOT);
+      await bookNow(ana, SLOT);
       events.set("ev-1", { start: new Date("2026-12-09T15:00:00Z"), end: new Date("2026-12-09T16:00:00Z") });
       const moved = await bookingState(deps(), ana);
       expect(moved.next).toMatchObject({ startAt: "2026-12-09T15:00:00.000Z", endAt: "2026-12-09T16:00:00.000Z" });
@@ -310,7 +431,7 @@ describe("booking service", () => {
 
     it("keeps the sessions and flags the recruiter when their calendar is no longer connected", async () => {
       await enable("carla");
-      await book(deps(), ana, SLOT);
+      await bookNow(ana, SLOT);
       connected.delete("carla");
       const listed = await listForStaff(deps(), staff("owner1", "owner"));
       expect(listed.sessions).toHaveLength(1);
@@ -320,7 +441,7 @@ describe("booking service", () => {
 
     it("keeps a session when Google cannot be reached", async () => {
       await enable("carla");
-      await book(deps(), ana, SLOT);
+      await bookNow(ana, SLOT);
       calendar.getEvent.mockRejectedValueOnce(new Error("offline"));
       expect((await listForStaff(deps(), staff("owner1", "owner"))).sessions).toHaveLength(1);
     });
@@ -330,8 +451,8 @@ describe("booking service", () => {
     it("shows an owner every upcoming session and an admin only the ones they hold", async () => {
       await enable("carla");
       await enable("owner1");
-      await book(deps(), ana, SLOT);
-      await book(deps(), { id: "beto", email: "beto@example.com", name: "beto" }, "2026-12-09T12:00:00.000Z");
+      await bookNow(ana, SLOT);
+      await bookNow({ id: "beto", email: "beto@example.com", name: "beto" }, "2026-12-09T12:00:00.000Z");
       const all = await listForStaff(deps(), staff("owner2", "owner"));
       expect(all.sessions.map((s) => [s.member.id, s.recruiter.id])).toEqual([
         ["ana", "carla"],
@@ -340,6 +461,22 @@ describe("booking service", () => {
       const mine = await listForStaff(deps(), staff("carla", "admin"));
       expect(mine.sessions.map((s) => s.member.id)).toEqual(["ana"]);
       expect((await listForStaff(deps(), staff("dario", "admin"))).sessions).toEqual([]);
+    });
+
+    it("lists pending requests, soonest first: all for an owner, an admin only the ones held with them", async () => {
+      await enable("carla");
+      await enable("owner1");
+      await requestSession(deps(), eva, "2026-12-10T10:00:00.000Z");
+      await requestSession(deps(), ana, SLOT);
+      await requestSession(deps(), { id: "beto", email: "beto@example.com", name: "beto" }, "2026-12-09T12:00:00.000Z");
+      const all = await listForStaff(deps(), staff("owner2", "owner"));
+      expect(all.requests.map((r) => [r.member.id, r.recruiter.id, r.startAt])).toEqual([
+        ["ana", "carla", SLOT],
+        ["beto", "owner1", "2026-12-09T12:00:00.000Z"],
+        ["eva", "carla", "2026-12-10T10:00:00.000Z"],
+      ]);
+      expect((await listForStaff(deps(), staff("carla", "admin"))).requests.map((r) => r.member.id)).toEqual(["ana", "eva"]);
+      expect((await listForStaff(deps(), staff("dario", "admin"))).requests).toEqual([]);
     });
   });
 });

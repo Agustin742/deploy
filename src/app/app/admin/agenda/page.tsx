@@ -22,6 +22,7 @@ import { AgendaCalendar } from "@/features/scheduling/ui/agenda-calendar";
 import { AvailabilityFormContainer } from "@/features/scheduling/ui/availability-form-container";
 import { OfferSessionList } from "@/features/scheduling/ui/offer-session-list";
 import { ConnectionRow } from "@/features/scheduling/ui/connection-row";
+import { RequestsContainer } from "@/features/scheduling/ui/requests-container";
 import { SessionsContainer } from "@/features/scheduling/ui/sessions-container";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
@@ -84,6 +85,7 @@ async function AgendaContent({ searchParams }: { searchParams: SearchParams }) {
           showRecruiter={showRecruiter}
         />
         <div className="flex flex-col gap-4">
+          {agenda ? <RequestsContainer requests={agenda.requests} showRecruiter={showRecruiter} timeZone={availability.timezone} /> : null}
           {agenda ? (
             <SessionsContainer
               sessions={sessions}

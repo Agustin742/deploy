@@ -11,8 +11,9 @@ const live = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/auth/infrastructure/session", () => ({ getAccess: async () => access.current }));
 vi.mock("../application/booking-deps", () => ({ liveDeps: () => live.current }));
 
-import { listUpcomingByMember } from "./appointments-repository";
-import { bookSession, cancelMySession, getMyBooking } from "./booking-actions";
+import { insertAppointment, listUpcomingByMember } from "./appointments-repository";
+import { bookSession, cancelMyRequest, cancelMySession, getMyBooking } from "./booking-actions";
+import { listRequestsByMember } from "./requests-repository";
 import { saveSettings } from "./settings-repository";
 
 const NOW = new Date("2026-12-08T12:00:00Z");
@@ -73,18 +74,22 @@ describe("member booking actions", () => {
     signIn("carla", "admin");
     expect(await bookSession(SLOT)).toEqual({ ok: false, error: "forbidden" });
     expect(await cancelMySession(1)).toEqual({ ok: false, error: "forbidden" });
+    expect(await cancelMyRequest(1)).toEqual({ ok: false, error: "forbidden" });
     expect(calendar.insertEvent).not.toHaveBeenCalled();
     expect(await db().select().from(schema.appointments)).toEqual([]);
+    expect(await db().select().from(schema.sessionRequests)).toEqual([]);
   });
 
-  it("books for the signed-in member and answers with their fresh booking", async () => {
+  it("sends a pending request for the signed-in member and answers with their fresh booking; nothing is booked yet", async () => {
     signIn("ana");
     const before = await getMyBooking();
     expect(before.ok && before.booking.slots.length > 0).toBe(true);
     const result = await bookSession(SLOT);
-    expect(result.ok && result.booking.next?.startAt).toBe(SLOT);
+    expect(result.ok && result.booking.request).toMatchObject({ startAt: SLOT, status: "pending" });
+    expect(result.ok && result.booking.next).toBeNull();
     expect(result.ok && result.booking.slots).toEqual([]);
-    expect(await listUpcomingByMember(db(), "ana", NOW)).toHaveLength(1);
+    expect(await listUpcomingByMember(db(), "ana", NOW)).toEqual([]);
+    expect(calendar.insertEvent).not.toHaveBeenCalled();
   });
 
   it("treats the start as untrusted input", async () => {
@@ -96,17 +101,32 @@ describe("member booking actions", () => {
     expect(calendar.insertEvent).not.toHaveBeenCalled();
   });
 
-  it("reports a taken slot, with the booking the member should see now", async () => {
+  it("lets two members ask for the same time, and reports a time Google shows busy", async () => {
     signIn("ana");
     await bookSession(SLOT);
     signIn("beto");
-    const result = await bookSession(SLOT);
-    expect(result).toMatchObject({ ok: false, error: "slot_taken" });
+    expect(await bookSession(SLOT)).toMatchObject({ ok: true });
+    calendar.queryBusy.mockResolvedValue([{ start: new Date("2026-12-09T14:00:00Z"), end: new Date("2026-12-09T15:00:00Z") }]);
+    signIn("ana");
+    await cancelMyRequest((await listRequestsByMember(db(), "ana", NOW))[0].id);
+    expect(await bookSession("2026-12-09T14:00:00.000Z")).toMatchObject({ ok: false, error: "slot_taken" });
+  });
+
+  it("withdraws only the caller's own request", async () => {
+    signIn("ana");
+    await bookSession(SLOT);
+    const [request] = await listRequestsByMember(db(), "ana", NOW);
+    signIn("beto");
+    expect(await cancelMyRequest(request.id)).toEqual({ ok: false, error: "forbidden" });
+    signIn("ana");
+    const result = await cancelMyRequest(request.id);
+    expect(result.ok && result.booking.request).toBeNull();
+    expect(result.ok && result.booking.slots.length).toBeGreaterThan(0);
   });
 
   it("cancels only the caller's own session", async () => {
     signIn("ana");
-    await bookSession(SLOT);
+    await insertAppointment(db(), { memberId: "ana", staffUserId: "carla", startAt: new Date(SLOT), endAt: new Date("2026-12-09T11:00:00Z"), googleEventId: "ev-1", meetUrl: "" });
     const [row] = await listUpcomingByMember(db(), "ana", NOW);
     signIn("beto");
     expect(await cancelMySession(row.id)).toEqual({ ok: false, error: "forbidden" });

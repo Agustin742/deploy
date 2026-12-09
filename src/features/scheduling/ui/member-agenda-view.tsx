@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, PageHead } from "@/shared/ui/primitives";
 import { btnPrimary, smallMuted } from "@/shared/ui/styles";
-import type { MemberSession, MyBooking, PastSession, SlotView } from "../application/booking-types";
+import type { MemberRequest, MemberSession, MyBooking, PastSession, SlotView } from "../application/booking-types";
 import { BOOKING_WINDOW_DAYS } from "../domain/slots";
 import type { BookingActionError } from "../infrastructure/booking-actions";
 import { BOOKING_ERROR_TEXT } from "./booking-copy";
@@ -26,6 +26,7 @@ export interface MemberAgendaViewProps {
   onSelect: (start: string) => void;
   onConfirm: () => void;
   onCancel: (id: number) => void;
+  onCancelRequest: (id: number) => void;
   onRetry: () => void;
 }
 
@@ -124,6 +125,59 @@ function NextSession({ session, busy, timeZone, nowIso, onCancel }: { session: M
   );
 }
 
+function PendingRequest({ request, busy, timeZone, nowIso, onCancel }: { request: MemberRequest; busy: boolean; timeZone: string; nowIso: string; onCancel: (id: number) => void }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <section aria-labelledby="pending-request" className="card mb-5 p-4 sm:p-5">
+      <div className="flex gap-4">
+        <DateLeaf iso={request.startAt} timeZone={timeZone} />
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-small font-semibold text-[var(--warn)]">Esperando confirmación · {untilLabel(request.startAt, nowIso, timeZone).toLowerCase()}</p>
+          <h3 id="pending-request" className="m-0 font-display text-xl font-bold first-letter:uppercase">
+            {dayHeading(request.startAt, timeZone).replace(",", "")}
+          </h3>
+          <p className="m-0 mt-0.5 font-semibold tabular-nums">
+            {timeLabel(request.startAt, timeZone)} a {timeLabel(request.endAt, timeZone)}
+            <span className="font-normal text-muted"> · hora de {zoneLabel(timeZone)}</span>
+          </p>
+          <p className={`${smallMuted} m-0 mt-0.5`}>Solicitud enviada a {request.mentorName}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-4">
+        <p className={`${smallMuted} m-0 min-w-0 flex-1`}>
+          La sesión se confirma cuando {request.mentorName} reciba el pago. Hasta entonces el horario no queda reservado. Cuando se confirme te llega la invitación por mail.
+        </p>
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {confirming ? (
+            <>
+              <span className="text-small text-muted">¿Cancelar la solicitud?</span>
+              <Button variant="danger" size="sm" busy={busy} onClick={() => onCancel(request.id)}>
+                Sí, cancelar
+              </Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+                No
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
+              Cancelar solicitud
+            </Button>
+          )}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** Why the member's last request did not become a session. */
+function closedRequestText(request: MemberRequest, timeZone: string): string {
+  const when = `${dayHeading(request.startAt, timeZone).replace(",", "")} a las ${timeLabel(request.startAt, timeZone)}`;
+  return request.status === "declined"
+    ? `${request.mentorName} no confirmó tu solicitud para el ${when}. Elegí otro horario.`
+    : `El horario del ${when} ya no está disponible. Elegí otro.`;
+}
+
 function Quiet({ title, children }: { title: string; children: string }) {
   return (
     <section className="mb-5 rounded-card border border-dashed border-line-strong px-4 py-5 text-center">
@@ -179,7 +233,7 @@ function Booking({
           Reservá tu próxima sesión
         </h3>
         <p className={`${smallMuted} m-0 mt-0.5`}>
-          Elegí un día y después un horario. Horarios en tu zona: {zoneLabel(timeZone)}.
+          Elegí un día y después un horario. Horarios en tu zona: {zoneLabel(timeZone)}. {mentor} confirma la sesión cuando recibe el pago.
         </p>
       </div>
 
@@ -246,11 +300,11 @@ function Booking({
               <span className="text-muted"> con {mentor}</span>
             </>
           ) : (
-            <span className="text-muted">Elegí un horario para confirmar.</span>
+            <span className="text-muted">Elegí un horario para enviar la solicitud.</span>
           )}
         </p>
         <Button variant="primary" busy={busy} disabled={!selected} onClick={onConfirm}>
-          Confirmar
+          Solicitar
         </Button>
       </div>
     </section>
@@ -258,7 +312,8 @@ function Booking({
 }
 
 export function MemberAgendaView(props: MemberAgendaViewProps) {
-  const { booking, loading, error, busy, timeZone, nowIso, onCancel, onRetry } = props;
+  const { booking, loading, error, busy, timeZone, nowIso, onCancel, onCancelRequest, onRetry } = props;
+  const request = booking?.next ? null : booking?.request;
   const header = <PageHead title="Agenda">{booking?.mentor ? `Tus sesiones con ${booking.mentor.name}.` : "Reservá una sesión con tu mentor/a."}</PageHead>;
 
   if (!booking) {
@@ -290,8 +345,16 @@ export function MemberAgendaView(props: MemberAgendaViewProps) {
         </div>
       ) : null}
 
+      {request && request.status !== "pending" ? (
+        <p role="status" className="m-0 mb-3 rounded-card border border-line bg-surface px-3 py-2.5 text-small">
+          {closedRequestText(request, timeZone)}
+        </p>
+      ) : null}
+
       {booking.next ? (
         <NextSession key={booking.next.id} session={booking.next} busy={busy} timeZone={timeZone} nowIso={nowIso} onCancel={onCancel} />
+      ) : request?.status === "pending" ? (
+        <PendingRequest key={request.id} request={request} busy={busy} timeZone={timeZone} nowIso={nowIso} onCancel={onCancelRequest} />
       ) : !booking.ready ? (
         <Quiet title="Tu mentor/a todavía no habilitó la agenda">Cuando cargue sus horarios vas a poder reservar tu sesión desde acá.</Quiet>
       ) : booking.slots.length === 0 ? (

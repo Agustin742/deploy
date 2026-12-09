@@ -6,9 +6,13 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 const cancelSession = vi.fn();
 const saveAvailability = vi.fn();
+const confirmSessionRequest = vi.fn();
+const declineSessionRequest = vi.fn();
 vi.mock("../infrastructure/agenda-actions", () => ({
   cancelSession: (...args: unknown[]) => cancelSession(...args),
   saveAvailability: (...args: unknown[]) => saveAvailability(...args),
+  confirmSessionRequest: (...args: unknown[]) => confirmSessionRequest(...args),
+  declineSessionRequest: (...args: unknown[]) => declineSessionRequest(...args),
 }));
 
 import type { StaffSession } from "../application/booking-types";
@@ -20,6 +24,7 @@ import { AvailabilityFormContainer } from "./availability-form-container";
 import { hoursSummary } from "./availability-form-view";
 import { OfferSessionList } from "./offer-session-list";
 import { ConnectionRow } from "./connection-row";
+import { RequestsContainer } from "./requests-container";
 import { SessionsContainer } from "./sessions-container";
 
 afterEach(cleanup);
@@ -27,6 +32,8 @@ beforeEach(() => {
   refresh.mockReset();
   cancelSession.mockReset();
   saveAvailability.mockReset();
+  confirmSessionRequest.mockReset();
+  declineSessionRequest.mockReset();
 });
 
 describe("ConnectionRow", () => {
@@ -61,6 +68,43 @@ const session = (id: number, extra: Partial<StaffSession> = {}): StaffSession =>
   member: { id: "u-1", name: "Ana Pérez", email: "ana@example.com" },
   recruiter: { id: "r-1", name: "Carla", email: "carla@example.com" },
   ...extra,
+});
+
+describe("RequestsContainer", () => {
+  const request = { id: 3, startAt: "2026-12-09T13:00:00.000Z", endAt: "2026-12-09T14:00:00.000Z", member: session(0).member, recruiter: session(0).recruiter };
+
+  it("renders nothing without pending requests", () => {
+    const { container } = render(<RequestsContainer requests={[]} showRecruiter={false} timeZone="UTC" />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("lists each request with the member, and confirms the payment, then refreshes", async () => {
+    confirmSessionRequest.mockResolvedValue({ ok: true });
+    render(<RequestsContainer requests={[request]} showRecruiter timeZone="UTC" />);
+    expect(screen.getByRole("heading", { name: /Solicitudes por confirmar/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ana Pérez" })).toBeTruthy();
+    expect(screen.getByText("con Carla")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar pago" }));
+    await waitFor(() => expect(confirmSessionRequest).toHaveBeenCalledWith(3));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("rejects a request", async () => {
+    declineSessionRequest.mockResolvedValue({ ok: true });
+    render(<RequestsContainer requests={[request]} showRecruiter={false} timeZone="UTC" />);
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(declineSessionRequest).toHaveBeenCalledWith(3));
+    expect(confirmSessionRequest).not.toHaveBeenCalled();
+  });
+
+  it("says when the time is no longer free, and refreshes so the closed request leaves the list", async () => {
+    confirmSessionRequest.mockResolvedValue({ ok: false, error: "slot_taken" });
+    render(<RequestsContainer requests={[request]} showRecruiter={false} timeZone="UTC" />);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar pago" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Ese horario ya no está libre en tu Google Calendar. La solicitud quedó como no disponible.");
+    expect(refresh).toHaveBeenCalled();
+  });
 });
 
 describe("SessionsContainer", () => {

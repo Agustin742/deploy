@@ -138,5 +138,17 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1796829302568,
     "hash": "441c10f88480d671c21b499578aa0517704c0a0a98ec2b27e295d534b9ca54bd"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `session_requests` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`member_id` varchar(36) NOT NULL,\n\t`staff_user_id` varchar(36) NOT NULL,\n\t`start_at` timestamp(3) NOT NULL,\n\t`end_at` timestamp(3) NOT NULL,\n\t`status` varchar(16) NOT NULL DEFAULT 'pending',\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `session_requests_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `session_requests` ADD CONSTRAINT `session_requests_member_id_user_id_fk` FOREIGN KEY (`member_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `session_requests` ADD CONSTRAINT `session_requests_staff_user_id_user_id_fk` FOREIGN KEY (`staff_user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `session_requests_member_idx` ON `session_requests` (`member_id`,`start_at`);",
+      "\nCREATE INDEX `session_requests_staff_start_idx` ON `session_requests` (`staff_user_id`,`start_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1796841317543,
+    "hash": "090a04ededc24e42adba020cbc9ef024989c429132a55f513ae1f5bc1478b078"
   }
 ];

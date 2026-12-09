@@ -45,3 +45,26 @@ export const appointments = mysqlTable(
     index("appointments_member_start_idx").on(t.memberId, t.startAt),
   ],
 );
+
+/**
+ * A member's request for a time, waiting for the recruiter to confirm the payment. It does not block
+ * the time: several members may ask for the same one. Confirming turns it into an appointment.
+ * `status` is pending, declined (the recruiter rejected it) or unavailable (the time was given to someone else).
+ */
+export const sessionRequests = mysqlTable(
+  "session_requests",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    memberId: varchar("member_id", { length: 36 })
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    staffUserId: varchar("staff_user_id", { length: 36 })
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    startAt: timestamp("start_at", { fsp: 3 }).notNull(),
+    endAt: timestamp("end_at", { fsp: 3 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (t) => [index("session_requests_member_idx").on(t.memberId, t.startAt), index("session_requests_staff_start_idx").on(t.staffUserId, t.startAt)],
+);

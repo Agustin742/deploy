@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { MyBooking } from "../application/booking-types";
-import { bookSession, cancelMySession, getMyBooking, type BookingActionError, type BookingResult } from "../infrastructure/booking-actions";
+import { bookSession, cancelMyRequest, cancelMySession, getMyBooking, type BookingActionError, type BookingResult } from "../infrastructure/booking-actions";
 import { browserTimeZone } from "./format";
 import { MemberAgendaView } from "./member-agenda-view";
 
 /** After these the member's view of the offer is stale: reload it. */
-const STALE: BookingActionError[] = ["slot_taken", "already_booked", "not_ready"];
+const STALE: BookingActionError[] = ["slot_taken", "already_booked", "already_requested", "not_ready"];
 
 /** The member's Agenda tab. Loads when opened; every action answers with the fresh booking. */
 export function MemberAgendaContainer() {
@@ -92,6 +92,7 @@ export function MemberAgendaContainer() {
       }}
       onConfirm={() => selected && void run(() => bookSession(selected))}
       onCancel={(id) => void run(() => cancelMySession(id))}
+      onCancelRequest={(id) => void run(() => cancelMyRequest(id))}
       onRetry={() => void load()}
     />
   );
