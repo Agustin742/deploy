@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AnalysisTab } from "@/features/analysis/ui/analysis-tab";
 import { ApplicationsTab } from "@/features/applications/ui/applications-tab";
 import { applicationsUi } from "@/features/applications/store/applications-ui";
@@ -12,9 +12,11 @@ import { NewOfferTab } from "@/features/new-offer/ui/new-offer-tab";
 import { NetworkTab } from "@/features/network/ui/network-tab";
 import { MemberAgendaContainer } from "@/features/scheduling/ui/member-agenda-container";
 import { PlanTab } from "@/features/plan/ui/plan-tab";
+import { computeReminders } from "@/features/reminders/domain/rules";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { SummaryTab } from "@/features/summary/ui/summary-tab";
 import { VisibilityTab } from "@/features/visibility/ui/visibility-tab";
+import { todayIso } from "@/shared/lib/dates";
 import { SiteFooter } from "@/shared/ui/site-footer";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 import { btn } from "@/shared/ui/styles";
@@ -39,6 +41,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   const loaded = useAppStore((s) => s.loaded);
   const status = useAppStore((s) => s.status);
   const mods = useAppStore((s) => s.state.mods);
+  const apps = useAppStore((s) => s.state.apps);
+  const [today] = useState(todayIso);
   const profile = useAppStore((s) => s.state.profile);
   const storedTab = useShellUi((s) => s.tab);
   const planWeek = useShellUi((s) => s.planWeek);
@@ -68,7 +72,10 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   }, []);
 
   const wide = useMediaQuery("(min-width: 768px)");
-  const nav: HeaderNav | null = loaded ? { primary: primaryTabs(mods), more: moreTabs(mods) } : null;
+  const pendingCount = loaded ? computeReminders(apps, today).length : 0;
+  const nav: HeaderNav | null = loaded
+    ? { primary: primaryTabs(mods).map((t) => (t.id === "resumen" ? { ...t, badge: pendingCount } : t)), more: moreTabs(mods) }
+    : null;
   const mobileItems = nav ? nav.primary.filter((t) => MOBILE_TAB_IDS.includes(t.id)) : [];
   const active = resolveTab(storedTab, mods);
 

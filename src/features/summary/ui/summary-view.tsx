@@ -12,6 +12,8 @@ export interface SummaryViewProps {
   hasCv: boolean;
   onNavigate: (tab: "nueva" | "postulaciones" | "cv" | "busqueda") => void;
   onGoalChange: (raw: string) => void;
+  /** "Pendientes": the reminders card, shown first because it is the only part that asks for an action. */
+  reminders?: ReactNode;
 }
 
 const sectionCaption = "app-label mb-3";
@@ -19,7 +21,7 @@ const panelTitle = "font-display text-section font-bold";
 const textLink =
   "cursor-pointer rounded-control text-small font-semibold text-accent underline-offset-4 hover:underline";
 
-export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: SummaryViewProps) {
+export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange, reminders }: SummaryViewProps) {
   return (
     <>
       <PageHead title="Resumen">
@@ -28,6 +30,7 @@ export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange }: Sum
 
       {s.totalApps ? (
         <>
+          {reminders}
           <h3 className={`${sectionCaption} mt-2`}>Tu mes</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <GoalKpi summary={s} onGoalChange={onGoalChange} />

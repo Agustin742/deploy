@@ -555,3 +555,16 @@ html {
 html:has(dialog[open]) {
   overflow: hidden;
 }
+
+/* ---- Reminders: an answered row settles in place (its give-back or the confirmation), off for reduced motion ---- */
+@keyframes reminder-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reminder-handled {
+    animation: reminder-in 280ms var(--ease-premium) both;
+  }
+}

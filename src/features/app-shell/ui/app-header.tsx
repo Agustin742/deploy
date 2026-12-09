@@ -10,6 +10,24 @@ import type { TabId } from "../domain/tabs";
 export interface HeaderTab {
   id: TabId;
   label: string;
+  /** Things waiting in that tab (the reminders on Resumen); shown as a small count. */
+  badge?: number;
+}
+
+/** Small count next to a tab label; screen readers hear "(N pendientes)" as part of the name. */
+export function TabBadge({ count }: { count?: number }) {
+  if (!count) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="inline-grid min-w-[1.125rem] place-items-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold leading-[1.125rem] text-bg"
+      >
+        {count}
+      </span>
+      <span className="sr-only">{` (${count} ${count === 1 ? "pendiente" : "pendientes"})`}</span>
+    </>
+  );
 }
 
 export interface HeaderNav {
@@ -57,6 +75,7 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
             {nav.primary.map((t) => (
               <NavButton key={t.id} active={t.id === active} onClick={() => onSelect(t.id)}>
                 {t.label}
+                <TabBadge count={t.badge} />
               </NavButton>
             ))}
             {nav.more.length ? (

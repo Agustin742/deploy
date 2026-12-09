@@ -238,6 +238,18 @@ describe("AppShell", () => {
   });
 
   describe("Resumen", () => {
+    it("asks the pending reminders first and counts them on the Resumen tab", () => {
+      const eightDaysAgo = new Date();
+      eightDaysAgo.setDate(eightDaysAgo.getDate() - 8);
+      const since = `${eightDaysAgo.getFullYear()}-${String(eightDaysAgo.getMonth() + 1).padStart(2, "0")}-${String(eightDaysAgo.getDate()).padStart(2, "0")}`;
+      stored({ apps: [newApp({ empresa: "Acme", estado: "Postulado", estadoDesde: since }, since)] });
+      render(<AppShell />);
+      expect(screen.getByRole("button", { name: /^Resumen\s*\(1 pendiente\)$/ })).toBeTruthy();
+      const card = screen.getByRole("region", { name: /Pendientes/ });
+      expect(within(card).getByText("¿Te respondieron de Acme?")).toBeTruthy();
+      expect(card.compareDocumentPosition(screen.getByText("Tu mes")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it("shows the empty state, then the figures once there are applications", () => {
       const { unmount } = render(<AppShell />);
       expect(screen.getByText("Todavía no cargaste postulaciones")).toBeTruthy();

@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recordReminderAnswer } from "@/features/activity/infrastructure/actions";
+import { newApp } from "@/features/applications/domain/applications";
+import { blank } from "@/features/state/domain/state";
+import type { Application } from "@/features/state/domain/types";
+import { resetAppStore } from "@/features/state/store/testing";
+import { appStore } from "@/features/state/store/use-app-store";
+import { copyToClipboard } from "@/shared/lib/clipboard";
+import { addDays, todayIso } from "@/shared/lib/dates";
+import { RemindersContainer } from "./reminders-container";
+
+vi.mock("@/shared/lib/clipboard", () => ({ copyToClipboard: vi.fn(async () => true) }));
+
+const TODAY = todayIso();
+const app = (id: string, estado: string, days: number, patch: Partial<Application> = {}) =>
+  newApp({ id, empresa: `Empresa ${id}`, puesto: "Frontend Dev", estado, estadoDesde: addDays(TODAY, -days), ...patch }, addDays(TODAY, -60));
+const seed = (apps: Application[]) => resetAppStore({ ...blank(), apps });
+const appById = (id: string) => appStore.getState().state.apps.find((a) => a.id === id)!;
+const card = () => screen.getByRole("region", { name: /Pendientes/ });
+
+describe("RemindersContainer", () => {
+  beforeEach(() => {
+    resetAppStore();
+    vi.mocked(recordReminderAnswer).mockClear();
+    vi.mocked(copyToClipboard).mockClear();
+  });
+  afterEach(cleanup);
+
+  it("asks up to three questions and folds the rest behind 'Ver todas'", () => {
+    seed([app("a", "Postulado", 8), app("b", "Postulado", 9), app("c", "Postulado", 10), app("d", "Postulado", 11)]);
+    render(<RemindersContainer />);
+    expect(within(card()).getAllByRole("heading", { level: 5 })).toHaveLength(3);
+    expect(within(card()).getByText("¿Te respondieron de Empresa d?")).toBeTruthy();
+    expect(within(card()).getByText("Frontend Dev · Te postulaste hace 11 días")).toBeTruthy();
+    fireEvent.click(within(card()).getByRole("button", { name: "Ver todas (4)" }));
+    expect(within(card()).getAllByRole("heading", { level: 5 })).toHaveLength(4);
+  });
+
+  it("a status answer updates the application, records the answer and says so in place", () => {
+    seed([app("a", "Postulado", 8)]);
+    render(<RemindersContainer />);
+    fireEvent.click(within(card()).getByRole("button", { name: "Me contactaron" }));
+    expect(appById("a")).toMatchObject({ estado: "En revisión", estadoDesde: TODAY });
+    expect(recordReminderAnswer).toHaveBeenCalledTimes(1);
+    expect(within(card()).getByText("Listo, Empresa a pasó a En revisión.")).toBeTruthy();
+  });
+
+  it("answers once when the same answer is tapped twice quickly", () => {
+    seed([app("a", "Postulado", 8)]);
+    render(<RemindersContainer />);
+    const button = within(card()).getByRole("button", { name: "Me contactaron" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(recordReminderAnswer).toHaveBeenCalledTimes(1);
+    expect(within(card()).getAllByText("Listo, Empresa a pasó a En revisión.")).toHaveLength(1);
+  });
+
+  it("a follow-up nudge hands back a ready message to copy", () => {
+    seed([app("a", "Postulado", 15, { reclutador: "Laura" })]);
+    render(<RemindersContainer />);
+    fireEvent.click(within(card()).getByRole("button", { name: "Escribirles" }));
+    const message = within(card()).getByText(/Hola Laura/);
+    expect(message.textContent).toContain("Frontend Dev en Empresa a");
+    fireEvent.click(within(card()).getByRole("button", { name: "Copiar mensaje" }));
+    expect(copyToClipboard).toHaveBeenCalledWith(message.textContent);
+    expect(appById("a").recordarDesde).toBe(addDays(TODAY, 7));
+  });
+
+  it("a bad interview asks for a note and saves it in that interview", () => {
+    seed([app("a", "Entrevista", 4, { entrevistas: [{ id: "i1", fecha: addDays(TODAY, -1) }] })]);
+    render(<RemindersContainer />);
+    expect(within(card()).getByText("¿Cómo te fue en la entrevista con Empresa a?")).toBeTruthy();
+    fireEvent.click(within(card()).getByRole("button", { name: "No tan bien" }));
+    fireEvent.change(within(card()).getByRole("textbox", { name: /Qué pasó/ }), { target: { value: "Me trabé con SQL" } });
+    fireEvent.click(within(card()).getByRole("button", { name: "Guardar nota" }));
+    expect(appById("a").entrevistas[0].feedback).toBe("Me trabé con SQL");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("Estás al día con tus postulaciones.")).toBeTruthy();
+  });
+
+  it("celebrates an accepted offer", () => {
+    seed([app("a", "Oferta", 3)]);
+    render(<RemindersContainer />);
+    fireEvent.click(within(card()).getByRole("button", { name: "¡La acepté!" }));
+    expect(within(card()).getByText(/Felicitaciones/)).toBeTruthy();
+  });
+
+  it("says the member is up to date when nothing is pending", () => {
+    seed([app("a", "Postulado", 2)]);
+    render(<RemindersContainer />);
+    expect(screen.queryByRole("region", { name: /Pendientes/ })).toBeNull();
+    expect(screen.getByText("Estás al día con tus postulaciones.")).toBeTruthy();
+  });
+});

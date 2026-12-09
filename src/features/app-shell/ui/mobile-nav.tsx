@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Menu, MenuItem } from "@/shared/ui/menu";
 import type { TabId } from "../domain/tabs";
-import type { HeaderTab } from "./app-header";
+import { TabBadge, type HeaderTab } from "./app-header";
 
 export interface MobileNavProps {
   /** Tabs with their own slot in the bar. */
@@ -54,7 +54,14 @@ export function MobileNav({ items, more, active, onSelect, onNewApplication }: M
           onClick={() => onSelect(t.id)}
           className={`${cell} ${tone(t.id === active)}`}
         >
-          <Icon>{ICONS[t.id]}</Icon>
+          <span className="relative">
+            <Icon>{ICONS[t.id]}</Icon>
+            {t.badge ? (
+              <span className="absolute -right-2.5 -top-1.5">
+                <TabBadge count={t.badge} />
+              </span>
+            ) : null}
+          </span>
           {t.label}
         </button>
       </li>
