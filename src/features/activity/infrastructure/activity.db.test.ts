@@ -10,7 +10,7 @@ const database = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/auth/infrastructure/session", () => ({ requireAllowedSession: async () => session.current }));
 vi.mock("@/shared/db/get-db", () => ({ getDb: () => database.current }));
 
-import { recordCvUpload } from "./actions";
+import { recordCvUpload, recordReminderAnswer } from "./actions";
 
 const TODAY = "2026-12-07";
 const now = new Date();
@@ -84,6 +84,19 @@ describe("activity events", () => {
 
     it("rejects a request without an allowed session and records nothing", async () => {
       expect(await recordCvUpload()).toEqual({ ok: false, error: "unauthorized" });
+      expect(await events()).toEqual([]);
+    });
+  });
+
+  describe("recordReminderAnswer", () => {
+    it("records a reminder_answered for the signed-in user", async () => {
+      session.current = { user: { id: "u1" } };
+      expect(await recordReminderAnswer()).toEqual({ ok: true });
+      expect(await events()).toEqual([{ userId: "u1", type: "reminder_answered" }]);
+    });
+
+    it("rejects a request without an allowed session and records nothing", async () => {
+      expect(await recordReminderAnswer()).toEqual({ ok: false, error: "unauthorized" });
       expect(await events()).toEqual([]);
     });
   });

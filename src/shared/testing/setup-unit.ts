@@ -13,6 +13,7 @@ vi.mock("@/features/sync/infrastructure/actions", async () => {
 
 vi.mock("@/features/activity/infrastructure/actions", () => ({
   recordCvUpload: vi.fn(async () => ({ ok: true })),
+  recordReminderAnswer: vi.fn(async () => ({ ok: true })),
 }));
 
 vi.mock("@/features/scheduling/infrastructure/booking-actions", () => ({
