@@ -6,6 +6,7 @@ import { coerceFields } from "@/features/sync/infrastructure/coerce-fields";
 import { CommandFailure, requireMatch, type CommandHandlers } from "@/features/sync/infrastructure/command-handler";
 import type { Application, Interview } from "@/features/state/domain/types";
 import { flag, insertRows, shiftPositions, str, type DbTransaction } from "@/shared/db/rows";
+import { todayIso } from "@/shared/lib/dates";
 import { applicationChecklist, applications, interviews } from "./schema";
 
 const ownsApp = (userId: string, id: string) => and(eq(applications.userId, userId), eq(applications.id, id));
@@ -66,6 +67,8 @@ export const applicationsHandlers = {
 
   "app.setFields": async (tx, userId, { id, fields, ficha, match }) => {
     const set: Record<string, unknown> = { ...fields };
+    // Tabs opened before the status date existed send the status alone; stamp it here so reminders still count from the change.
+    if (fields?.estado !== undefined && fields.estadoDesde === undefined) set.estadoDesde = todayIso();
     for (const [key, value] of Object.entries(ficha ?? {})) set[fichaColumn(key)] = value;
     if (match !== undefined) set.match = match;
     // A report going from empty to filled counts as one saved report; edits to an existing report do not.

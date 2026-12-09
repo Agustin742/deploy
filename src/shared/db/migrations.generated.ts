@@ -129,5 +129,14 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1796756375631,
     "hash": "cd9cc17a3eb5b1aa560fb5e9fa0db2bf4e32d57e2091c5e16aeefd0b84ec1600"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `applications` ADD `estado_desde` varchar(32) DEFAULT '' NOT NULL;",
+      "\nALTER TABLE `applications` ADD `recordar_desde` varchar(32) DEFAULT '' NOT NULL;"
+    ],
+    "bps": true,
+    "folderMillis": 1796829302568,
+    "hash": "441c10f88480d671c21b499578aa0517704c0a0a98ec2b27e295d534b9ca54bd"
   }
 ];

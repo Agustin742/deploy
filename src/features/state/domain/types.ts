@@ -98,6 +98,10 @@ export interface Application {
   hallazgos: string;
   ficha: CompanyProfile;
   pre?: Record<string, { ok?: boolean; txt?: string }>;
+  /** Day the current status was set (YYYY-MM-DD); '' on rows saved before it existed, where `fecha` stands in. */
+  estadoDesde?: string;
+  /** Reminders about this application wait until this day (YYYY-MM-DD); '' means no snooze. */
+  recordarDesde?: string;
 }
 
 export interface Draft {

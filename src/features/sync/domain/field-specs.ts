@@ -47,6 +47,8 @@ export const APP_FIELDS = {
     "link",
     "fuente",
     "estado",
+    "estadoDesde",
+    "recordarDesde",
     "respuesta",
     "reclutador",
     "contacto",

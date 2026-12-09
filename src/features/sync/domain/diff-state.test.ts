@@ -74,8 +74,8 @@ const cases: Case[] = [
   },
   {
     name: "app status edit",
-    recipe: (s) => applyAppEdit(s, firstApp(s).id, "estado", "Oferta"),
-    expected: (s) => [{ type: "app.setFields", id: firstApp(s).id, fields: { estado: "Oferta" } }],
+    recipe: (s) => applyAppEdit(s, firstApp(s).id, "estado", "Oferta", "2026-12-09"),
+    expected: (s) => [{ type: "app.setFields", id: firstApp(s).id, fields: { estado: "Oferta", estadoDesde: "2026-12-09", recordarDesde: "" } }],
   },
   {
     name: "app company-profile (ficha) edit",

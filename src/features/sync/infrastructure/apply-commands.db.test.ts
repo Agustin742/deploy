@@ -17,6 +17,7 @@ import { parseGoal } from "@/features/summary/domain/goal";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
+import { todayIso } from "@/shared/lib/dates";
 import type { Command } from "../domain/commands";
 import { REGISTRY_KEYS } from "../domain/field-specs";
 import { applyCommandBatch } from "./apply-commands";
@@ -214,6 +215,23 @@ describe("applyCommandBatch against a real MySQL", () => {
       const app = next.apps.find((a) => a.id === "a1")!;
       expect(app.fuente).toBe("LinkedIn");
       await expectEquivalent([{ type: "app.setFields", id: "a1", fields: { link: app.link, fuente: app.fuente } }], next);
+    });
+
+    it("app.setFields: a status change carries its date and a snooze round-trips", async () => {
+      const next = applyAppEdit(fixture, "a1", "estado", "Entrevista", "2026-11-10");
+      const snoozed = { ...next, apps: next.apps.map((a) => (a.id === "a1" ? { ...a, recordarDesde: "2026-11-20" } : a)) };
+      await expectEquivalent(
+        [{ type: "app.setFields", id: "a1", fields: { estado: "Entrevista", estadoDesde: "2026-11-10", recordarDesde: "2026-11-20" } }],
+        snoozed,
+      );
+    });
+
+    it("app.setFields: a status sent without its date is stamped with today by the server", async () => {
+      await seed();
+      expect(await applyCommandBatch(db(), "u1", [{ type: "app.setFields", id: "a1", fields: { estado: "Oferta" } }])).toEqual({
+        ok: true,
+      });
+      expect((await load()).apps.find((a) => a.id === "a1")).toMatchObject({ estado: "Oferta", estadoDesde: todayIso() });
     });
 
     it("app.setFields: a recalculated match", async () => {

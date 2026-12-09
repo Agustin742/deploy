@@ -1,4 +1,5 @@
 import type { AppState, Application } from "@/features/state/domain/types";
+import { todayIso } from "@/shared/lib/dates";
 import { uid } from "@/shared/lib/ids";
 import { recalcMatch, guessSource } from "./applications";
 
@@ -13,8 +14,9 @@ type EditValue = string | boolean;
 /**
  * Sets one field of an application. `path` is the data key of the legacy form:
  * `field`, `ficha.field`, `pre:<item>:<ok|txt>` or `ent:<interviewId>:<field>`.
+ * A status change also records `today` as the day the status was set (the reminders count from it) and lifts any reminder snooze.
  */
-export function applyAppEdit(state: AppState, id: string, path: string, value: EditValue): AppState {
+export function applyAppEdit(state: AppState, id: string, path: string, value: EditValue, today: string = todayIso()): AppState {
   return mapApp(state, id, (a) => {
     if (path.startsWith("pre:")) {
       const [, key, field] = path.split(":");
@@ -29,6 +31,11 @@ export function applyAppEdit(state: AppState, id: string, path: string, value: E
       return { ...a, ficha: { ...a.ficha, [path.slice(6)]: value } };
     }
     const next = { ...a, [path]: value } as Application;
+    if (path === "estado" && value !== a.estado) {
+      next.estadoDesde = today;
+      // A new status starts its own questions: a snooze set for the old one no longer applies.
+      next.recordarDesde = "";
+    }
     if (path === "link" && !a.fuente) {
       const guessed = guessSource(String(value), state.platforms);
       if (guessed) next.fuente = guessed;

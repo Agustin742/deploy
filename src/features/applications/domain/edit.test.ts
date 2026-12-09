@@ -59,6 +59,31 @@ describe("applyAppEdit", () => {
     const s = withApp();
     expect(applyAppEdit(s, "nope", "empresa", "Z")).toEqual(s);
   });
+
+  it("stamps the status date when the status changes", () => {
+    const next = applyAppEdit(withApp(), "x", "estado", "Entrevista", "2026-11-10");
+    expect(first(next)).toMatchObject({ estado: "Entrevista", estadoDesde: "2026-11-10" });
+  });
+
+  it("lifts a reminder snooze when the status changes by hand", () => {
+    const next = applyAppEdit(withApp({ recordarDesde: "2026-11-20" }), "x", "estado", "Entrevista", "2026-11-10");
+    expect(first(next).recordarDesde).toBe("");
+  });
+
+  it("keeps the status date when the status is set to the same value", () => {
+    const next = applyAppEdit(withApp(), "x", "estado", "Postulado", "2026-11-10");
+    expect(first(next).estadoDesde).toBe(TODAY);
+  });
+
+  it("leaves the status date alone on other edits", () => {
+    expect(first(applyAppEdit(withApp(), "x", "empresa", "Acme", "2026-11-10")).estadoDesde).toBe(TODAY);
+  });
+});
+
+describe("newApp", () => {
+  it("starts the status date on the creation day, with no snooze", () => {
+    expect(newApp({ id: "z" }, TODAY)).toMatchObject({ fecha: TODAY, estadoDesde: TODAY, recordarDesde: "" });
+  });
 });
 
 describe("interviews", () => {

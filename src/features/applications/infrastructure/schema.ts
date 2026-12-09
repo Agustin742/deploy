@@ -12,6 +12,10 @@ export const applications = mysqlTable(
     link: long("link"),
     fuente: short("fuente"),
     estado: short("estado"),
+    /** Day the current status was set; '' on rows from before the column (reminders fall back to `fecha`). */
+    estadoDesde: dateText("estado_desde"),
+    /** Reminders about this application wait until this day; '' means no snooze. */
+    recordarDesde: dateText("recordar_desde"),
     respuesta: short("respuesta"),
     reclutador: short("reclutador"),
     contacto: short("contacto"),

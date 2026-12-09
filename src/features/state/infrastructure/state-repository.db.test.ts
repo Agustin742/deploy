@@ -31,7 +31,9 @@ function expectedLoad(input: AppState): AppState {
       (checks[month] ??= {})[pid] = [...new Set(days)].sort((a, b) => a - b);
     }
   }
-  const full = hydrate({ ...state, contactos: [], checks });
+  // Applications saved before the reminder dates existed come back with them empty, like any missing text column.
+  const apps = state.apps.map((a) => ({ ...a, estadoDesde: a.estadoDesde ?? "", recordarDesde: a.recordarDesde ?? "" }));
+  const full = hydrate({ ...state, apps, contactos: [], checks });
   // Keys that are not part of AppState (old backups) are not persisted.
   const known = Object.keys(blank());
   const kept = Object.fromEntries(Object.entries(full).filter(([k]) => known.includes(k)));

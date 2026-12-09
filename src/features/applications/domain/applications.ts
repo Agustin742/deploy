@@ -54,6 +54,8 @@ export function newApp(overrides: Partial<Application>, today: string): Applicat
   return {
     id: uid(),
     fecha: today,
+    estadoDesde: today,
+    recordarDesde: "",
     empresa: "",
     puesto: "",
     link: "",
