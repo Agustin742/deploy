@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOTE_MAX_LENGTH } from "./note";
+import { NOTE_MAX_LENGTH, validateNote } from "./note";
 import { HELP_LABEL_MAX, validateHelpRequest } from "./help";
 
 describe("validateHelpRequest", () => {
@@ -32,5 +32,13 @@ describe("validateHelpRequest", () => {
     expect(validateHelpRequest("test", 3, "", "")).toBe("invalid");
     expect(validateHelpRequest("test", "Globant", "", null)).toBe("invalid");
     expect(validateHelpRequest("interview", "Globant", "", "x".repeat(NOTE_MAX_LENGTH + 1))).toBe("invalid");
+  });
+
+  it("accepts a note right at the limit", () => {
+    expect(validateHelpRequest("interview", "Globant", "", "x".repeat(NOTE_MAX_LENGTH))).toContain("En sus palabras: ");
+  });
+
+  it("is never a kind the staff can write", () => {
+    expect(validateNote("Hola", "help")).toBe("invalid_kind");
   });
 });

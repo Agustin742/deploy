@@ -58,6 +58,11 @@ describe("computeReachOut", () => {
     ]);
   });
 
+  it("a request for help made inside the contact snooze still lists the member", () => {
+    const list = computeReachOut(members, new Map([["gone", daysAgo(2)]]), NOW, new Map([["gone", daysAgo(1)]]));
+    expect(list[0]).toMatchObject({ member: { id: "gone" }, askedForHelp: true, daysSinceContact: 2 });
+  });
+
   it("keeps a request for help listed while nobody has logged a contact", () => {
     const list = computeReachOut(members, new Map(), NOW, new Map([["gone", daysAgo(10)]]));
     expect(list[0]).toMatchObject({ member: { id: "gone" }, askedForHelp: true, daysSinceContact: null });
