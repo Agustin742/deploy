@@ -7,7 +7,7 @@ import { isMemberInScope, scopeFor } from "@/features/admin-metrics/infrastructu
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
-import { canDeleteNote, validateNote, type NoteError, type NoteKind, type NoteResult } from "../domain/note";
+import { canDeleteNote, validateNote, type NoteError, type NoteResult, type StaffNoteKind } from "../domain/note";
 import { deleteNote, findNote, insertNote } from "./notes-repository";
 import { notesFor } from "./notes-view";
 
@@ -36,7 +36,7 @@ async function respond(actor: Actor, memberId: string, run: (db: Database) => Pr
   }
 }
 
-export async function addMemberNote(memberId: string, body: string, kind: NoteKind): Promise<NoteResult> {
+export async function addMemberNote(memberId: string, body: string, kind: StaffNoteKind): Promise<NoteResult> {
   // Authorization first: a caller without access learns nothing about validation.
   const actor = await currentActor();
   if (!actor || typeof memberId !== "string") return forbidden;

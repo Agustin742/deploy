@@ -1,7 +1,10 @@
 import type { Actor } from "@/features/access/domain/role";
 
-/** A plain note, or a record that the recruiter reached out to the member. */
-export type NoteKind = "note" | "contact";
+/** What the staff writes: a plain note, or a record that the recruiter reached out to the member. */
+export type StaffNoteKind = "note" | "contact";
+
+/** Every kind in Seguimiento: the staff's, plus `help`, a request the member sent from a reminder answer. */
+export type NoteKind = StaffNoteKind | "help";
 
 export const NOTE_MAX_LENGTH = 2000;
 
@@ -29,10 +32,10 @@ export const NOTE_ERROR_TEXT: Record<NoteError, string> = {
   failed: "No pudimos guardar el cambio. Probá de nuevo.",
 };
 
-const isKind = (value: unknown): value is NoteKind => value === "note" || value === "contact";
+const isKind = (value: unknown): value is StaffNoteKind => value === "note" || value === "contact";
 
 /** Trims the text and checks it; a contact may go without text, a plain note may not. */
-export function validateNote(body: unknown, kind: unknown): { body: string; kind: NoteKind } | NoteError {
+export function validateNote(body: unknown, kind: unknown): { body: string; kind: StaffNoteKind } | NoteError {
   if (!isKind(kind)) return "invalid_kind";
   if (typeof body !== "string") return "empty";
   const text = body.trim();

@@ -16,6 +16,10 @@ vi.mock("@/features/activity/infrastructure/actions", () => ({
   recordReminderAnswer: vi.fn(async () => ({ ok: true })),
 }));
 
+vi.mock("@/features/follow-up/infrastructure/help-actions", () => ({
+  requestHelp: vi.fn(async () => ({ ok: true })),
+}));
+
 vi.mock("@/features/scheduling/infrastructure/booking-actions", () => ({
   getMyBooking: vi.fn(async () => ({ ok: true, booking: { mentor: null, ready: false, next: null, slots: [], past: [] } })),
   bookSession: vi.fn(async () => ({ ok: false, error: "failed" })),

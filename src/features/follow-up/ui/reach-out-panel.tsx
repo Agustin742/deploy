@@ -30,14 +30,15 @@ function contactLabel(days: number | null): string {
   return `Último contacto hace ${days} días`;
 }
 
-function ReachOutChip({ entry: { member: m, daysSinceContact } }: { entry: ReachOutEntry }) {
+function ReachOutChip({ entry: { member: m, daysSinceContact, askedForHelp } }: { entry: ReachOutEntry }) {
   const name = m.name || m.email;
-  const reason = shortReason(m.reason, m.daysInactive);
+  const reason = askedForHelp ? "pidió ayuda" : shortReason(m.reason, m.daysInactive);
+  const why = askedForHelp ? "Pidió ayuda: mirá su Seguimiento" : reasonText(m.reason, m.daysInactive);
   return (
     <li>
       <Link
         href={memberPath(m.id)}
-        title={`${reasonText(m.reason, m.daysInactive)}. ${contactLabel(daysSinceContact)}.`}
+        title={`${why}. ${contactLabel(daysSinceContact)}.`}
         className="flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-0.5 pr-2.5 text-small transition-colors duration-150 hover:border-line-strong hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)]"
       >
         <span
@@ -51,7 +52,7 @@ function ReachOutChip({ entry: { member: m, daysSinceContact } }: { entry: Reach
           {(name.trim()[0] ?? "?").toUpperCase()}
         </span>
         <span className="max-w-[14rem] truncate font-semibold">{name}</span>
-        {reason ? <span className="whitespace-nowrap text-muted">{reason}</span> : null}
+        {reason ? <span className={`whitespace-nowrap ${askedForHelp ? "font-semibold text-warn" : "text-muted"}`}>{reason}</span> : null}
       </Link>
     </li>
   );

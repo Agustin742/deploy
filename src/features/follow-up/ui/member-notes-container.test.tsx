@@ -57,6 +57,22 @@ describe("MemberNotesContainer", () => {
     expect(screen.queryByText("Nota 2")).toBeNull();
   });
 
+  it("marks a request for help the member sent, under the member's name", () => {
+    const help = note(3, {
+      kind: "help",
+      body: "Pidió ayuda con la prueba técnica de Globant (Frontend Dev).",
+      authorEmail: "ana@example.com",
+      authorName: "Ana",
+      canDelete: false,
+    });
+    render(<MemberNotesContainer memberId="ana" initialNotes={[help]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver notas" }));
+    const item = screen.getByText(/prueba técnica de Globant/).closest("li")!;
+    expect(within(item).getByText("Pidió ayuda")).toBeTruthy();
+    expect(within(item).getByText(/^Ana · /)).toBeTruthy();
+    expect(within(item).queryByRole("button", { name: /Borrar/ })).toBeNull();
+  });
+
   it("saves a note marked as a contact and shows the list returned by the server", async () => {
     add.mockResolvedValue({ ok: true, notes: [note(2, { kind: "contact", body: "Le escribí" })] });
     render(<MemberNotesContainer memberId="ana" initialNotes={[]} />);

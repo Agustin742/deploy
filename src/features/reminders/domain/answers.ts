@@ -1,4 +1,5 @@
 import { applyAppEdit } from "@/features/applications/domain/edit";
+import type { HelpTopic } from "@/features/follow-up/domain/help";
 import type { AppState, Application } from "@/features/state/domain/types";
 import { addDays } from "@/shared/lib/dates";
 import type { Reminder, ReminderKind } from "./rules";
@@ -22,13 +23,16 @@ export interface ReminderAnswer {
   /** Written in the interview the question is about, so it is not asked again. */
   feedback?: string;
   giveBack?: GiveBackKind;
+  /** Tells the member's mentor they asked for help with this. */
+  help?: HelpTopic;
 }
 
 /** What an answer hands back to the member, shown in place of the question. */
 export type GiveBack =
   | { kind: "message"; purpose: "followUp" | "feedbackRequest"; text: string }
   | { kind: "note"; appId: string; interviewId: string }
-  | { kind: "celebrate"; empresa: string };
+  | { kind: "celebrate"; empresa: string }
+  | { kind: "help"; topic: HelpTopic };
 
 const rejected: ReminderAnswer = { id: "rejected", label: "Me rechazaron", estado: "Rechazado", giveBack: "feedbackRequest" };
 const nothingYet: ReminderAnswer = { id: "nothing", label: "Nada todavía", primary: true, snoozeDays: 7 };
@@ -67,6 +71,7 @@ const ANSWERS: Record<ReminderKind, ReminderAnswer[]> = {
   test: [
     { id: "delivered", label: "Sí, la entregué", primary: true, snoozeDays: 7 },
     { id: "notYet", label: "Todavía no", snoozeDays: 2 },
+    { id: "help", label: "Necesito ayuda", snoozeDays: 2, help: "test" },
   ],
   testResult: [
     nothingYet,
@@ -77,6 +82,7 @@ const ANSWERS: Record<ReminderKind, ReminderAnswer[]> = {
   offer: [
     { id: "accepted", label: "¡La acepté!", primary: true, never: true, giveBack: "celebrate" },
     { id: "negotiating", label: "Estoy negociando", snoozeDays: 3 },
+    { id: "negotiate", label: "Ayudame a negociar", snoozeDays: 3, help: "offer" },
     { id: "declined", label: "La rechacé", never: true },
   ],
 };
@@ -116,7 +122,8 @@ function giveBackFor(kind: GiveBackKind, a: Application, reminder: Reminder): Gi
 
 /**
  * Applies one answer: moves the status (applyAppEdit stamps its day and lifts any snooze), snoozes the question,
- * or writes the interview's feedback. Returns what to hand back to the member. An unknown answer changes nothing.
+ * or writes the interview's feedback. Returns what to hand back to the member; a help answer hands back `help`, and the
+ * caller tells the mentor. An unknown answer changes nothing.
  */
 export function answerReminder(
   state: AppState,
@@ -136,6 +143,10 @@ export function answerReminder(
   if (answer.feedback && reminder.interviewId) {
     next = applyAppEdit(next, id, `ent:${reminder.interviewId}:feedback`, answer.feedback, today);
   }
-  const giveBack = answer.giveBack ? giveBackFor(answer.giveBack, app, reminder) : undefined;
+  const giveBack: GiveBack | undefined = answer.help
+    ? { kind: "help", topic: answer.help }
+    : answer.giveBack
+      ? giveBackFor(answer.giveBack, app, reminder)
+      : undefined;
   return giveBack ? { state: next, giveBack } : { state: next };
 }

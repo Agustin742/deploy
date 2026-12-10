@@ -12,7 +12,7 @@ import { MetricsOverviewView, parseRosterFilter } from "@/features/admin-metrics
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { computeReachOut } from "@/features/follow-up/domain/reach-out";
-import { lastContactByMember } from "@/features/follow-up/infrastructure/notes-repository";
+import { lastContactByMember, lastHelpByMember } from "@/features/follow-up/infrastructure/notes-repository";
 import { ReachOutPanel } from "@/features/follow-up/ui/reach-out-panel";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
@@ -22,8 +22,9 @@ export const metadata: Metadata = { title: "Métricas · Deploy your Career" };
 
 /** The "Para contactar" list for the members this overview shows. */
 async function reachOutFor(db: Database, overview: Overview, now: Date) {
-  const contacts = await lastContactByMember(db, overview.members.map((m) => m.id));
-  return <ReachOutPanel entries={computeReachOut(overview.members, contacts, now)} />;
+  const ids = overview.members.map((m) => m.id);
+  const [contacts, helps] = await Promise.all([lastContactByMember(db, ids), lastHelpByMember(db, ids)]);
+  return <ReachOutPanel entries={computeReachOut(overview.members, contacts, now, helps)} />;
 }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

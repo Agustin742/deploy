@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { recordReminderAnswer } from "@/features/activity/infrastructure/actions";
 import { applyAppEdit } from "@/features/applications/domain/edit";
+import type { HelpTopic } from "@/features/follow-up/domain/help";
+import { requestHelp } from "@/features/follow-up/infrastructure/help-actions";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { todayIso } from "@/shared/lib/dates";
@@ -44,6 +46,16 @@ export function RemindersContainer() {
   const all = computeReminders(apps, today);
   const pending = expanded ? all : all.slice(0, VISIBLE_REMINDERS);
 
+  /** Tells the mentor; if that fails, the row says so instead of promising they know. */
+  const askForHelp = (key: string, topic: HelpTopic, reminder: Reminder, note: string) => {
+    const failed = () => setHandled((list) => list.map((h) => (h.key === key ? { ...h, helpFailed: true } : h)));
+    void requestHelp(topic, reminder.empresa, reminder.puesto, note)
+      .then((result) => {
+        if (!result.ok) failed();
+      })
+      .catch(failed);
+  };
+
   const answer = (reminder: Reminder, answerId: string) => {
     // A second tap before the list re-renders would answer twice; the first one wins.
     const live = computeReminders(appStore.getState().state.apps, today);
@@ -54,14 +66,18 @@ export function RemindersContainer() {
     const key = `${reminder.appId}:${reminder.kind}:${Date.now()}`;
     setHandled((list) => [...list, { key, reminder, done: doneText(reminder, answerId), giveBack: result.giveBack ?? null }]);
     if (!result.giveBack) timers.current.set(key, setTimeout(() => dismiss(key), DONE_FADE_MS));
+    if (result.giveBack?.kind === "help") askForHelp(key, result.giveBack.topic, reminder, "");
   };
 
-  const saveNote = (item: HandledReminder, note: string) => {
-    if (item.giveBack?.kind === "note") {
+  /** Saves the note in the interview; with `askHelp` it also goes to the mentor, and the row says so in place. */
+  const saveNote = (item: HandledReminder, note: string, askHelp: boolean) => {
+    if (item.giveBack?.kind === "note" && note) {
       const { appId, interviewId } = item.giveBack;
       appStore.getState().update((s) => applyAppEdit(s, appId, `ent:${interviewId}:feedback`, note, today));
     }
-    dismiss(item.key);
+    if (!askHelp) return dismiss(item.key);
+    setHandled((list) => list.map((h) => (h.key === item.key ? { ...h, giveBack: { kind: "help", topic: "interview" } } : h)));
+    askForHelp(item.key, "interview", item.reminder, note);
   };
 
   return (

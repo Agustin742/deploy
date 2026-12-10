@@ -41,6 +41,28 @@ describe("computeReachOut", () => {
     expect(computeReachOut(members, contacts, NOW).map((e) => e.member.id)).toEqual(["never", "gone"]);
   });
 
+  it("lists first, even on track, a member who asked for help after their last contact", () => {
+    const contacts = new Map([
+      ["ok", daysAgo(3)],
+      ["gone", daysAgo(1)],
+    ]);
+    const helps = new Map([
+      ["ok", daysAgo(1)],
+      ["gone", daysAgo(2)],
+    ]);
+    const list = computeReachOut(members, contacts, NOW, helps);
+    expect(list.map((e) => [e.member.id, e.askedForHelp])).toEqual([
+      ["ok", true],
+      ["away", false],
+      ["never", false],
+    ]);
+  });
+
+  it("keeps a request for help listed while nobody has logged a contact", () => {
+    const list = computeReachOut(members, new Map(), NOW, new Map([["gone", daysAgo(10)]]));
+    expect(list[0]).toMatchObject({ member: { id: "gone" }, askedForHelp: true, daysSinceContact: null });
+  });
+
   it("is empty when everyone is on track", () => {
     expect(computeReachOut(members.filter((m) => m.health === "on_track"), new Map(), NOW)).toEqual([]);
   });

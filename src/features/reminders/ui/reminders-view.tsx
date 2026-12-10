@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { ECOLOR } from "@/features/applications/domain/applications";
 import { Button, Card } from "@/shared/ui/primitives";
 import { input } from "@/shared/ui/styles";
+import type { HelpTopic } from "@/features/follow-up/domain/help";
 import { answersFor, type GiveBack } from "../domain/answers";
 import type { Reminder } from "../domain/rules";
 import { contextFor, questionFor } from "./reminder-copy";
@@ -15,6 +16,8 @@ export interface HandledReminder {
   /** What the answer changed, in one sentence; shown when there is nothing to hand back. */
   done: string;
   giveBack: GiveBack | null;
+  /** A help request that did not reach the mentor. */
+  helpFailed?: boolean;
 }
 
 export interface RemindersViewProps {
@@ -31,7 +34,8 @@ export interface RemindersViewProps {
   onAnswer: (reminder: Reminder, answerId: string) => void;
   onToggleAll: () => void;
   onCopy: (text: string) => Promise<boolean>;
-  onSaveNote: (handled: HandledReminder, note: string) => void;
+  /** `askHelp` also sends the note to the mentor as a request for help. */
+  onSaveNote: (handled: HandledReminder, note: string, askHelp: boolean) => void;
   onDismiss: (key: string) => void;
 }
 
@@ -98,7 +102,7 @@ function MessageBack({ text, onCopy, onDone }: { text: string; onCopy: Reminders
   );
 }
 
-function NoteBack({ onSave, onSkip }: { onSave: (note: string) => void; onSkip: () => void }) {
+function NoteBack({ onSave, onSkip }: { onSave: (note: string, askHelp: boolean) => void; onSkip: () => void }) {
   const [note, setNote] = useState("");
   return (
     <>
@@ -112,13 +116,45 @@ function NoteBack({ onSave, onSkip }: { onSave: (note: string) => void; onSkip: 
         />
       </label>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <Button size="sm" variant="primary" className="w-full sm:w-auto" disabled={!note.trim()} onClick={() => onSave(note.trim())}>
+        <Button size="sm" variant="primary" className="w-full sm:w-auto" disabled={!note.trim()} onClick={() => onSave(note.trim(), false)}>
           Guardar nota
+        </Button>
+        <Button size="sm" variant="secondary" className="w-full sm:w-auto" onClick={() => onSave(note.trim(), true)}>
+          Guardar y pedir ayuda
         </Button>
         <Button size="sm" variant="ghost" className="w-full sm:w-auto" onClick={onSkip}>
           Ahora no
         </Button>
       </div>
+    </>
+  );
+}
+
+/** What the mentor will help with, to finish "Te va a escribir para ayudarte con…". */
+const HELP_WITH: Record<HelpTopic, string> = {
+  test: "la prueba técnica",
+  offer: "la negociación",
+  interview: "la próxima entrevista",
+};
+
+function HelpBack({ topic, failed, onDone }: { topic: HelpTopic; failed: boolean; onDone: () => void }) {
+  return (
+    <>
+      {failed ? (
+        <p className="text-small text-ink" role="status">
+          No pudimos avisarle a tu mentor. Escribile directamente, así te ayuda con {HELP_WITH[topic]}.
+        </p>
+      ) : (
+        <>
+          <p className="font-display text-body font-bold text-ink" role="status">
+            Le avisamos a tu mentor.
+          </p>
+          <p className="mt-0.5 text-small text-muted">Te va a escribir para ayudarte con {HELP_WITH[topic]}.</p>
+        </>
+      )}
+      <Button size="sm" variant="ghost" className="mt-3 w-full sm:w-auto" onClick={onDone}>
+        Listo
+      </Button>
     </>
   );
 }
@@ -142,7 +178,9 @@ function Handled({ item, onCopy, onSaveNote, onDismiss }: { item: HandledReminde
         ) : giveBack.kind === "message" ? (
           <MessageBack text={giveBack.text} onCopy={onCopy} onDone={dismiss} />
         ) : giveBack.kind === "note" ? (
-          <NoteBack onSave={(note) => onSaveNote(item, note)} onSkip={dismiss} />
+          <NoteBack onSave={(note, askHelp) => onSaveNote(item, note, askHelp)} onSkip={dismiss} />
+        ) : giveBack.kind === "help" ? (
+          <HelpBack topic={giveBack.topic} failed={item.helpFailed ?? false} onDone={dismiss} />
         ) : (
           <>
             <p className="font-display text-body font-bold text-ink">

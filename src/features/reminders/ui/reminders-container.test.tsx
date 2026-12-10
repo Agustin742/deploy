@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { recordReminderAnswer } from "@/features/activity/infrastructure/actions";
 import { newApp } from "@/features/applications/domain/applications";
+import { requestHelp } from "@/features/follow-up/infrastructure/help-actions";
 import { blank } from "@/features/state/domain/state";
 import type { Application } from "@/features/state/domain/types";
 import { resetAppStore } from "@/features/state/store/testing";
@@ -30,6 +31,7 @@ describe("RemindersContainer", () => {
     resetAppStore();
     vi.mocked(recordReminderAnswer).mockClear();
     vi.mocked(copyToClipboard).mockClear();
+    vi.mocked(requestHelp).mockClear();
   });
   afterEach(cleanup);
 
@@ -97,6 +99,45 @@ describe("RemindersContainer", () => {
     expect(appById("a").entrevistas[0].feedback).toBe("Me trabé con SQL");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByText("Estás al día con tus postulaciones.")).toBeTruthy();
+  });
+
+  it("'Necesito ayuda' with a technical test tells the mentor and says so in place", async () => {
+    seed([app("a", "Prueba técnica", 5)]);
+    renderOpen();
+    fireEvent.click(within(card()).getByRole("button", { name: "Necesito ayuda" }));
+    expect(requestHelp).toHaveBeenCalledWith("test", "Empresa a", "Frontend Dev", "");
+    expect(recordReminderAnswer).toHaveBeenCalledTimes(1);
+    expect(await within(card()).findByText(/Le avisamos a tu mentor/)).toBeTruthy();
+    expect(appById("a").recordarDesde).toBe(addDays(TODAY, 2));
+  });
+
+  it("says so when the mentor could not be told", async () => {
+    vi.mocked(requestHelp).mockResolvedValueOnce({ ok: false, error: "failed" });
+    seed([app("a", "Oferta", 3)]);
+    renderOpen();
+    fireEvent.click(within(card()).getByRole("button", { name: "Ayudame a negociar" }));
+    expect(requestHelp).toHaveBeenCalledWith("offer", "Empresa a", "Frontend Dev", "");
+    expect(await within(card()).findByText(/No pudimos avisarle a tu mentor/)).toBeTruthy();
+  });
+
+  it("after a bad interview the note can go to the mentor as a request for help", async () => {
+    seed([app("a", "Entrevista", 4, { entrevistas: [{ id: "i1", fecha: addDays(TODAY, -1) }] })]);
+    renderOpen();
+    fireEvent.click(within(card()).getByRole("button", { name: "No tan bien" }));
+    fireEvent.change(within(card()).getByRole("textbox", { name: /Qué pasó/ }), { target: { value: "Me trabé con SQL" } });
+    fireEvent.click(within(card()).getByRole("button", { name: "Guardar y pedir ayuda" }));
+    expect(appById("a").entrevistas[0].feedback).toBe("Me trabé con SQL");
+    expect(requestHelp).toHaveBeenCalledWith("interview", "Empresa a", "Frontend Dev", "Me trabé con SQL");
+    expect(await within(card()).findByText(/Le avisamos a tu mentor/)).toBeTruthy();
+  });
+
+  it("saving a plain note after a bad interview does not ask for help", () => {
+    seed([app("a", "Entrevista", 4, { entrevistas: [{ id: "i1", fecha: addDays(TODAY, -1) }] })]);
+    renderOpen();
+    fireEvent.click(within(card()).getByRole("button", { name: "No tan bien" }));
+    fireEvent.change(within(card()).getByRole("textbox", { name: /Qué pasó/ }), { target: { value: "Me trabé con SQL" } });
+    fireEvent.click(within(card()).getByRole("button", { name: "Guardar nota" }));
+    expect(requestHelp).not.toHaveBeenCalled();
   });
 
   it("celebrates an accepted offer", () => {

@@ -4,7 +4,8 @@ import { long } from "../../../shared/db/schema/columns";
 
 /**
  * Private notes the staff (owners and admins) write about a member. Members never read them.
- * `kind` is `note` or `contact` (the recruiter reached out); rows disappear with the member.
+ * `kind` is `note`, `contact` (the recruiter reached out) or `help` (the member asked for help from a
+ * reminder answer; written by the member, `authorEmail` is theirs); rows disappear with the member.
  */
 export const memberNotes = mysqlTable(
   "member_notes",

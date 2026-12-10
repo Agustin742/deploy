@@ -7,11 +7,16 @@ import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db"
 type Staff = { session: { user: { email: string } }; role: "owner" | "admin" };
 const staff = vi.hoisted(() => ({ current: null as null | Staff }));
 const database = vi.hoisted(() => ({ current: null as unknown }));
-vi.mock("@/features/auth/infrastructure/session", () => ({ requireStaffSession: async () => staff.current }));
+const member = vi.hoisted(() => ({ current: null as null | { user: { id: string; email: string } } }));
+vi.mock("@/features/auth/infrastructure/session", () => ({
+  requireStaffSession: async () => staff.current,
+  requireAllowedSession: async () => member.current,
+}));
 vi.mock("@/shared/db/get-db", () => ({ getDb: () => database.current }));
 
+import { requestHelp } from "./help-actions";
 import { addMemberNote, deleteMemberNote } from "./note-actions";
-import { lastContactByMember, listNotes } from "./notes-repository";
+import { lastContactByMember, lastHelpByMember, listNotes } from "./notes-repository";
 
 const as = (email: string, role: Staff["role"]) => {
   staff.current = { session: { user: { email } }, role };
@@ -33,6 +38,7 @@ describe("member note actions", () => {
   });
   beforeEach(async () => {
     staff.current = null;
+    member.current = null;
     await truncateAllTables(db());
     await db()
       .insert(schema.user)
@@ -130,6 +136,35 @@ describe("member note actions", () => {
     expect([...contacts.keys()]).toEqual(["beto"]);
     expect(contacts.get("beto")).toBeInstanceOf(Date);
     expect(await lastContactByMember(db(), [])).toEqual(new Map());
+  });
+
+  it("a member's request for help lands in their own Seguimiento, written by them", async () => {
+    member.current = { user: { id: "ana", email: "Ana@Example.com" } };
+    expect(await requestHelp("test", "Globant", "Frontend Dev", "")).toEqual({ ok: true });
+    const [row] = await listNotes(db(), "ana");
+    expect(row).toMatchObject({
+      kind: "help",
+      authorEmail: "ana@example.com",
+      body: "Pidió ayuda con la prueba técnica de Globant (Frontend Dev).",
+    });
+    expect([...(await lastHelpByMember(db(), ["ana", "beto"])).keys()]).toEqual(["ana"]);
+    expect([...(await lastContactByMember(db(), ["ana"])).keys()]).toEqual([]);
+    as("carla@example.com", "admin");
+    const seen = await addMemberNote("ana", "Hablamos", "note");
+    expect(seen.ok && seen.notes.find((n) => n.kind === "help")).toMatchObject({ authorName: "ana", canDelete: false });
+  });
+
+  it("does not record a request for help without a session or with an unknown topic", async () => {
+    expect(await requestHelp("test", "Globant", "", "")).toEqual({ ok: false, error: "unauthorized" });
+    member.current = { user: { id: "ana", email: "ana@example.com" } };
+    expect(await requestHelp("salary", "Globant", "", "")).toEqual({ ok: false, error: "invalid" });
+    expect(await listNotes(db(), "ana")).toEqual([]);
+  });
+
+  it("does not let the staff write a note as a request for help", async () => {
+    as("owner@example.com", "owner");
+    expect(await addMemberNote("ana", "Hola", "help" as never)).toEqual({ ok: false, error: "invalid_kind" });
+    expect(await listNotes(db(), "ana")).toEqual([]);
   });
 
   it("does not let an admin who lost the member delete their own old note", async () => {

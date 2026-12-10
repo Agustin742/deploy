@@ -100,6 +100,20 @@ describe("answerReminder", () => {
     expect(computeReminders(state.apps, addDays(TODAY, 400))).toEqual([]);
   });
 
+  it("asking for help with a technical test tells the mentor and asks again in two days", () => {
+    const s = stateWith({ estado: "Prueba técnica", estadoDesde: addDays(TODAY, -5) });
+    const { state, giveBack } = answer(s, "help");
+    expect(giveBack).toEqual({ kind: "help", topic: "test" });
+    expect(appOf(state)).toMatchObject({ estado: "Prueba técnica", recordarDesde: addDays(TODAY, 2) });
+  });
+
+  it("asking for help negotiating an offer tells the mentor and keeps the offer open", () => {
+    const s = stateWith({ estado: "Oferta", estadoDesde: addDays(TODAY, -3) });
+    const { state, giveBack } = answer(s, "negotiate");
+    expect(giveBack).toEqual({ kind: "help", topic: "offer" });
+    expect(appOf(state)).toMatchObject({ estado: "Oferta", recordarDesde: addDays(TODAY, 3) });
+  });
+
   it("closing a silent application marks it Sin respuesta", () => {
     const s = stateWith({ estado: "Postulado", estadoDesde: addDays(TODAY, -22) });
     expect(appOf(answer(s, "noAnswer").state).estado).toBe("Sin respuesta");

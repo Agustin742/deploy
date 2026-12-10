@@ -146,6 +146,7 @@ export function MemberNotesView({
                   <div className="min-w-0">
                     <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
                       {n.kind === "contact" ? <Chip tone="ok">Contacto</Chip> : null}
+                      {n.kind === "help" ? <Chip tone="warn">Pidió ayuda</Chip> : null}
                       <span>
                         {n.authorName || n.authorEmail} · {whenLabel(n.createdAt)}
                       </span>

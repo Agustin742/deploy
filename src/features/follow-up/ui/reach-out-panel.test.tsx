@@ -35,6 +35,22 @@ describe("ReachOutPanel", () => {
     expect(beto.getAttribute("title")).toBe("No volvió después de registrarse. Último contacto hace 12 días.");
   });
 
+  it("says who asked for help, ahead of the reason they would be listed for", () => {
+    const { members } = computeOverview(
+      {
+        members: [{ id: "u-1", name: "Ana", email: "ana@example.com", joinedAt: daysAgo(60), lastSessionAt: NOW, goal: 0 }],
+        invitedPending: 0,
+        apps: [],
+        events: [],
+      },
+      NOW,
+    );
+    render(<ReachOutPanel entries={computeReachOut(members, new Map(), NOW, new Map([["u-1", daysAgo(1)]]))} />);
+    const ana = within(screen.getByRole("region", { name: /Para contactar/ })).getByRole("link", { name: /Ana/ });
+    expect(within(ana).getByText("pidió ayuda")).toBeTruthy();
+    expect(ana.getAttribute("title")).toMatch(/^Pidió ayuda: mirá su Seguimiento\. /);
+  });
+
   it("folds members past the third behind +N", () => {
     const { members } = computeOverview(
       {
