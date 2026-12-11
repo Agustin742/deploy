@@ -24,10 +24,14 @@ export const metadata: Metadata = { title: "Usuario · Deploy your Career" };
  * Owners see every member, admins only their own. The member's whole state is read here to compute counts; only `UserDetail` (counts and
  * categories) and the member's name and email reach the page.
  */
-async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function MemberContent({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const staff = await requireStaffSession();
   if (!staff) notFound();
   const { id } = await params;
+  // Coming from "Darle una tarea" on the Tareas list opens the new-task form at once.
+  const startNew = (await searchParams)["nueva-tarea"] === "1";
   const actor = { email: normalizeEmail(staff.session.user.email), role: staff.role };
   const db = getDb();
   const data = await readMemberData(db, scopeFor(actor, readOwnerEmails()), id);
@@ -39,13 +43,13 @@ async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
     <MemberDetailView
       member={{ name: member.name, email: member.email, joinedAt: member.joinedAt.toISOString() }}
       detail={computeUserDetail(state, events, new Date(), member)}
-      tasks={<StaffTasksContainer memberId={member.id} memberName={member.name || member.email} initialTasks={tasks} />}
+      tasks={<StaffTasksContainer memberId={member.id} memberName={member.name || member.email} initialTasks={tasks} startNew={startNew} />}
       followUp={<MemberNotesContainer memberId={member.id} initialNotes={notes} />}
     />
   );
 }
 
-export default function MemberPage({ params }: { params: Promise<{ id: string }> }) {
+export default function MemberPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   return (
     <>
       <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app">
@@ -56,7 +60,7 @@ export default function MemberPage({ params }: { params: Promise<{ id: string }>
       <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
         <AdminNav current={METRICS_PATH} />
         <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
-          <MemberContent params={params} />
+          <MemberContent params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </>

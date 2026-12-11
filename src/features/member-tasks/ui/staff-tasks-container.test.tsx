@@ -58,6 +58,12 @@ describe("StaffTasksContainer", () => {
     expect(card().getByRole("link", { name: "https://linkedin.com/in/ana" }).getAttribute("href")).toBe("https://linkedin.com/in/ana");
   });
 
+  it("opens the new-task form right away when coming from the Tareas list", () => {
+    render(<StaffTasksContainer memberId="ana" memberName="Ana" initialTasks={[]} startNew />);
+    expect(screen.getByLabelText("Título")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Crear tarea" })).toBeTruthy();
+  });
+
   it("creates a task with its checklist", async () => {
     create.mockResolvedValue({ ok: true, tasks: [task()] });
     render(<StaffTasksContainer memberId="ana" memberName="Ana" initialTasks={[]} />);

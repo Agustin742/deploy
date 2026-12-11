@@ -10,7 +10,11 @@ export interface StaffTasksContainerProps {
   /** Name (or email) used in the copy: "Ana hizo este paso". */
   memberName: string;
   initialTasks: TaskView[];
+  /** Opens the new-task form at once, when the companion came from the Tareas list to give one. */
+  startNew?: boolean;
 }
+
+const emptyDraft = (): TaskDraft => ({ taskId: null, title: "", description: "", wantsDeliverable: false, steps: [] });
 
 const toInput = (draft: TaskDraft): TaskInput => ({
   title: draft.title,
@@ -19,9 +23,9 @@ const toInput = (draft: TaskDraft): TaskInput => ({
   steps: draft.steps.map((s) => (s.id === undefined ? { text: s.text } : { id: s.id, text: s.text })),
 });
 
-export function StaffTasksContainer({ memberId, memberName, initialTasks }: StaffTasksContainerProps) {
+export function StaffTasksContainer({ memberId, memberName, initialTasks, startNew = false }: StaffTasksContainerProps) {
   const [tasks, setTasks] = useState(initialTasks);
-  const [draft, setDraft] = useState<TaskDraft | null>(null);
+  const [draft, setDraft] = useState<TaskDraft | null>(startNew ? emptyDraft() : null);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TaskError | null>(null);
@@ -59,7 +63,7 @@ export function StaffTasksContainer({ memberId, memberName, initialTasks }: Staf
       onNew={() => {
         setError(null);
         setConfirmDelete(null);
-        setDraft({ taskId: null, title: "", description: "", wantsDeliverable: false, steps: [] });
+        setDraft(emptyDraft());
       }}
       onEdit={(task) => {
         setError(null);

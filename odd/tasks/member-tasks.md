@@ -22,9 +22,9 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 - T2 [S3 S4 S6] Member side: pending tasks always visible on Resumen; tick steps, send the deliverable, mark done (and reopen). Route: inline. Status: done (unit: member-tasks + summary + app-shell 94/94, member-task-actions db 4/4, tsc + eslint clean). Risk: item 2 (member actions check task ownership from the session).
 - T3 [S7] Reminders: new and stalled tasks in the member's daily email, each told once. Route: inline. Status: done (unit reminders + member-tasks 92/92, digest-service db 5/5, tsc + eslint clean). Risk: none beyond the digest it extends (existing digest tests still pass).
 
-- T4 [S9] Suggestions owner-only (tab and page). Route: inline. Status: pending.
-- T5 [S6] Member "Tareas" tab with pending badge; remove the tasks from Resumen. Route: inline. Status: pending.
-- T6 [S8] Admin "Tareas" tab listing members with counts and "Darle una tarea". Route: inline. Status: pending.
+- T4 [S9] Suggestions owner-only (tab and page). Route: inline. Status: done b4ed13a (admin-tabs unit, suggestions unit 19/19 + db 2/2). Risk: item 2 (who can read suggestions); owner-only checked on the server page.
+- T5 [S6] Member "Tareas" tab with pending badge; remove the tasks from Resumen. Route: inline. Status: done ec37db1 + 44fdabe (app-shell + member-tasks unit 87/87). Resumen is back to the production version.
+- T6 [S8] Admin "Tareas" tab listing members with counts and "Darle una tarea". Route: inline. Status: done (unit 57/57, staff-task-actions db 6/6). Risk: item 2 (scope reuses memberCondition via listMembers).
 
 ## Log
 
@@ -36,3 +36,4 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 - L6 2026-12-11 owner: "No, tenés razón, no hay que repetirlo. Sí, el recordatorio debe ser para solamente el miembro barra cliente con un mail correcto. Exacto, exactamente como vos lo planteas está bien. Y que no se repita y los envíos de mail." T2 commit: 0d37aec.
 - L7 2026-12-11 T3 done: taskAlerts gives each pending task the key task:<id>, plus task:<id>:stalled:<day it last moved> after 5 days without changes (STALL_DAYS, assumption to confirm with the owner); planDigest takes those keys, so a new task and a new stall are told once and moving again is not news. buildDigestMail lists the tasks (subject counts questions and tasks). Feature complete on the branch; next: owner tries it, then full suite and push.
 - L8 2026-12-11 owner after trying it: "Vamos a notar un pequeño detalle que no lo vi. Las sugerencias solamente las debería poder ver el owner. Ojo con eso. Bien, me gusta, pero siento que debería ser más fácil el poder acceder a qué usuario querés darle una tarea y también debería ser más fácil ver tus tareas, porque recién no tenía ninguna postulación subida. Tuve que crear una y ahí recién me aparecieron mis tareas. Que aparezcan en el resumen arriba las tareas pendientes no me parece correcto porque no es un lugar para las tareas. Es un lugar para los avisos. ¿Ok?"
+- L9 2026-12-11 T4-T6 done. Admin tab /app/admin/tareas lists the members in scope with pending/done and links "Darle una tarea" to /app/admin/usuarios/<id>?nueva-tarea=1#tareas, which opens the form. Next: owner tries it again locally.

@@ -12,6 +12,7 @@ vi.mock("@/shared/db/get-db", () => ({ getDb: () => database.current }));
 
 import { createMemberTask, deleteMemberTask, updateMemberTask } from "./staff-task-actions";
 import { listTasks } from "./tasks-repository";
+import { readTaskBoard } from "./task-board";
 
 const as = (email: string, role: Staff["role"]) => {
   staff.current = { session: { user: { email } }, role };
@@ -62,6 +63,22 @@ describe("staff task actions", () => {
         { email: "carla@example.com", role: "admin" },
         { email: "dario@example.com", role: "admin" },
       ]);
+  });
+
+  it("lists the members a companion follows with their pending and done tasks", async () => {
+    as("carla@example.com", "admin");
+    await createMemberTask("ana", input());
+    await createMemberTask("ana", input());
+    await db().update(schema.memberTasks).set({ doneAt: new Date("2026-12-11T12:00:00Z") }).where(eq(schema.memberTasks.title, "Hablar con 5 personas")).limit(1);
+    const owners = ["owner@example.com"];
+    expect(await readTaskBoard(db(), { owners, mentorEmail: "carla@example.com" })).toEqual([
+      { id: "ana", name: "ana", email: "ana@example.com", pending: 1, done: 1 },
+    ]);
+    expect(await readTaskBoard(db(), { owners, mentorEmail: "dario@example.com" })).toEqual([]);
+    expect(await readTaskBoard(db(), { owners })).toEqual([
+      { id: "ana", name: "ana", email: "ana@example.com", pending: 1, done: 1 },
+      { id: "beto", name: "beto", email: "beto@example.com", pending: 0, done: 0 },
+    ]);
   });
 
   it("lets the member's admin create a task with its checklist unticked", async () => {

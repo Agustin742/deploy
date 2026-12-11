@@ -168,7 +168,7 @@ export function StaffTasksView(props: StaffTasksViewProps) {
   const { memberName, tasks, draft, confirmDelete, busy, error, onNew, onEdit, onAskDelete, onDelete } = props;
   const pending = tasks.filter((t) => !t.doneAt).length;
   return (
-    <section className="mb-6 rounded-card border border-line bg-surface px-4 py-3" aria-labelledby="member-tasks">
+    <section id="tareas" className="mb-6 scroll-mt-4 rounded-card border border-line bg-surface px-4 py-3" aria-labelledby="member-tasks">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h2 id="member-tasks" className="m-0 font-display text-base font-bold">

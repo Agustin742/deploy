@@ -23,6 +23,7 @@ describe("AdminTabs", () => {
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
     expect(within(nav).getByRole("link", { name: "Sugerencias" }).getAttribute("href")).toBe("/app/admin/sugerencias");
+    expect(within(nav).getByRole("link", { name: "Tareas" }).getAttribute("href")).toBe("/app/admin/tareas");
   });
 
   it("shows Sugerencias only to the owner", () => {
@@ -30,6 +31,7 @@ describe("AdminTabs", () => {
     const nav = screen.getByRole("navigation", { name: "Administración" });
     expect(within(nav).queryByRole("link", { name: "Sugerencias" })).toBeNull();
     expect(within(nav).getByRole("link", { name: "Agenda" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Tareas" })).toBeTruthy();
   });
 });
 

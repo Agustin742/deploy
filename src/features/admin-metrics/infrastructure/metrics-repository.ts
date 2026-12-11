@@ -50,6 +50,16 @@ export async function isMemberInScope(db: Database, scope: MemberScope, userId: 
   return Boolean(row);
 }
 
+/** The members in the scope, by name: who a companion can give tasks to. */
+export async function listMembers(db: Database, scope: MemberScope): Promise<{ id: string; name: string; email: string }[]> {
+  return db
+    .select({ id: user.id, name: user.name, email: user.email })
+    .from(user)
+    .leftJoin(allowedEmails, eq(allowedEmails.email, user.email))
+    .where(memberCondition(scope))
+    .orderBy(asc(user.name), asc(user.email));
+}
+
 /**
  * Rows for the program overview. Reads only category-like columns (dates, source, status, event type):
  * no CV, job description, note or report text leaves the database. Unscoped, applications and events of
