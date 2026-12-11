@@ -15,13 +15,24 @@ export type DigestPlan = { send: false } | { send: true; keys: string[] };
 export const digestKey = (r: Reminder): string => `${r.kind}:${r.appId}:${r.interviewId ?? ""}`;
 
 /**
- * Whether today's email goes out: only with pending questions, at most one a day, never after an
- * unsubscribe, and only when at least one question was not in the last email (the same list every
- * day would only teach the member to ignore it). The email then lists every pending question.
+ * Whether today's email goes out: only with pending questions or tasks, at most one a day, never after an
+ * unsubscribe, and only when at least one key was not in the last email (the same list every day would only
+ * teach the member to ignore it). The email then lists everything pending. Each task brings its own keys
+ * (see `taskAlerts`), so a new task or a new stall is news once.
  */
-export function planDigest({ reminders, last, today }: { reminders: readonly Reminder[]; last: LastDigest | null; today: string }): DigestPlan {
-  if (reminders.length === 0 || last?.unsubscribed || last?.sentOn === today) return { send: false };
-  const keys = reminders.map(digestKey);
+export function planDigest({
+  reminders,
+  tasks = [],
+  last,
+  today,
+}: {
+  reminders: readonly Reminder[];
+  tasks?: readonly { keys: readonly string[] }[];
+  last: LastDigest | null;
+  today: string;
+}): DigestPlan {
+  if ((reminders.length === 0 && tasks.length === 0) || last?.unsubscribed || last?.sentOn === today) return { send: false };
+  const keys = [...reminders.map(digestKey), ...tasks.flatMap((t) => t.keys)];
   const seen = new Set(last?.keys ?? []);
   return keys.some((k) => !seen.has(k)) ? { send: true, keys } : { send: false };
 }

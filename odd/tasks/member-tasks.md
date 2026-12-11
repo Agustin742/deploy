@@ -11,14 +11,14 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 - S4 Checklist shared view: "la checklist tiene que actualizarse tanto para el cliente como para el usuario [...] el cliente marca uno de los pasos del checklist, al acompañante le tiene que aparecer Pepito hizo el paso 1. O no sé, la listita y un tilde." Only the member ticks steps; the companion sees the same list with the ticks.
 - S5 Companion edits: "El acompañante no puede marcar la lista, pero sí puede editarla después si quiere, evidentemente. Y bueno, poder borrarla" (CRUD). The companion can edit title, description, deliverable flag and checklist steps, and delete the task. Editing keeps the ticks of steps that stay.
 - S6 Member always sees pending tasks: from the client call, "que le aparezcan al usuario siempre las tareas que tiene pendiente". The member marks a task done (sending the deliverable when it asks for one).
-- S7 Follow-up reminders: from the client call, "poder hacer el seguimiento, como tenemos las notificaciones inteligentes estas de te postulaste a y tanto, tanto, también hacerlo con estas tareas." Pending tasks show in Pendientes and the daily email (P10).
+- S7 Follow-up reminders: from the client call, "poder hacer el seguimiento, como tenemos las notificaciones inteligentes estas de te postulaste a y tanto, tanto, también hacerlo con estas tareas." Owner 2026-12-11 (L6): only for the member, by email, never repeated: "el recordatorio debe ser para solamente el miembro barra cliente con un mail correcto [...] Y que no se repita y los envíos de mail." Not in Pendientes (tasks already show on Resumen). The member gets an email when a new task arrives and when a pending task has not moved for some days; each of those is told once. Rides the P10 daily digest (at most one email a day, only with something new).
 - Assumption (not asked by the owner, to confirm): no due date in this first version.
 
 ## Tasks
 
 - T1 [S1 S2 S5] Data (table `member_tasks`, migration 0011) + companion CRUD on the member's page `/app/admin/usuarios/[id]`, showing ticks and deliverable read-only. Route: inline. Status: done in e088245 (unit 9/9, staff-task-actions db 5/5, migrate-on-start db 3/3, tsc + eslint clean). Risk: item 2 (permissions on server actions, covered by db tests).
 - T2 [S3 S4 S6] Member side: pending tasks always visible on Resumen; tick steps, send the deliverable, mark done (and reopen). Route: inline. Status: done (unit: member-tasks + summary + app-shell 94/94, member-task-actions db 4/4, tsc + eslint clean). Risk: item 2 (member actions check task ownership from the session).
-- T3 [S7] Reminders: pending tasks in Pendientes and in the daily email. Route: inline. Status: pending.
+- T3 [S7] Reminders: new and stalled tasks in the member's daily email, each told once. Route: inline. Status: done (unit reminders + member-tasks 92/92, digest-service db 5/5, tsc + eslint clean). Risk: none beyond the digest it extends (existing digest tests still pass).
 
 ## Log
 
@@ -27,3 +27,5 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 - L3 Plan: reuse the follow-up pattern (server actions re-check the role, member id from the session), Pendientes and the P10 digest for T3. Next: T1.
 - L4 2026-12-11 T1 done (e088245): table member_tasks (migration 0011, additive), staff actions create/update/delete re-check isMemberInScope; edit keeps ticks by step id; panel "Tareas" on the member page. Next: T2 member side.
 - L5 2026-12-11 T2 done: member actions loadMyTasks / tickMyTaskStep / completeMyTask / reopenMyTask (owner check from the session, deliverable required only when the task asks); "Tus tareas" on Resumen above Pendientes, shown even with no applications (found while wiring: the slot sat inside the totalApps branch). Next: T3 reminders.
+- L6 2026-12-11 owner: "No, tenés razón, no hay que repetirlo. Sí, el recordatorio debe ser para solamente el miembro barra cliente con un mail correcto. Exacto, exactamente como vos lo planteas está bien. Y que no se repita y los envíos de mail." T2 commit: 0d37aec.
+- L7 2026-12-11 T3 done: taskAlerts gives each pending task the key task:<id>, plus task:<id>:stalled:<day it last moved> after 5 days without changes (STALL_DAYS, assumption to confirm with the owner); planDigest takes those keys, so a new task and a new stall are told once and moving again is not news. buildDigestMail lists the tasks (subject counts questions and tasks). Feature complete on the branch; next: owner tries it, then full suite and push.

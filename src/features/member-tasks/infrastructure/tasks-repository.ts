@@ -1,6 +1,7 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Database } from "@/shared/db/client";
 import { parseSteps, type TaskStep, type TaskView } from "../domain/task";
+import type { PendingTask } from "../domain/task-alerts";
 import { memberTasks } from "./schema";
 
 type Row = typeof memberTasks.$inferSelect;
@@ -50,6 +51,15 @@ export async function updateTask(
     .update(memberTasks)
     .set({ ...rest, ...(steps ? { steps: JSON.stringify(steps) } : {}), updatedAt: new Date() })
     .where(eq(memberTasks.id, id));
+}
+
+/** The member's pending tasks, oldest first, as the daily email needs them. */
+export async function pendingTasks(db: Database, memberId: string): Promise<PendingTask[]> {
+  return db
+    .select({ id: memberTasks.id, title: memberTasks.title, updatedAt: memberTasks.updatedAt })
+    .from(memberTasks)
+    .where(and(eq(memberTasks.memberId, memberId), isNull(memberTasks.doneAt)))
+    .orderBy(memberTasks.createdAt, memberTasks.id);
 }
 
 export async function deleteTask(db: Database, id: number) {

@@ -2,6 +2,8 @@ import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { applicationsSlice } from "@/features/applications/infrastructure/state-slice";
+import { taskAlerts } from "@/features/member-tasks/domain/task-alerts";
+import { pendingTasks } from "@/features/member-tasks/infrastructure/tasks-repository";
 import { DEFAULT_TIMEZONE } from "@/features/scheduling/domain/availability";
 import type { Application } from "@/features/state/domain/types";
 import type { Database } from "@/shared/db/client";
@@ -72,13 +74,14 @@ export async function runReminderDigest(deps: DigestDeps): Promise<DigestRun> {
     try {
       const { apps } = (await applicationsSlice.read(db, member.id)) as { apps?: Application[] };
       const reminders = computeReminders(apps ?? [], today);
-      const plan = planDigest({ reminders, last: lastByUser.get(member.id) ?? null, today });
+      const tasks = taskAlerts(await pendingTasks(db, member.id), deps.now());
+      const plan = planDigest({ reminders, tasks, last: lastByUser.get(member.id) ?? null, today });
       if (!plan.send) {
         run.skipped += 1;
         continue;
       }
       const unsubscribeUrl = unsubscribeUrlFor(deps.baseUrl, member.id, deps.secret);
-      const mail = buildDigestMail({ name: member.name, reminders, appUrl: `${deps.baseUrl}/app`, unsubscribeUrl });
+      const mail = buildDigestMail({ name: member.name, reminders, tasks, appUrl: `${deps.baseUrl}/app`, unsubscribeUrl });
       await deps.send({ to: member.email, ...mail, unsubscribeUrl });
       const lastKeys = JSON.stringify(plan.keys);
       await db

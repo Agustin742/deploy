@@ -36,6 +36,29 @@ describe("buildDigestMail", () => {
     expect(mail.text.startsWith("Hola,")).toBe(true);
   });
 
+  it("lists the companion's tasks, saying which ones stalled, with a subject that counts both", () => {
+    const mail = buildDigestMail({
+      ...input,
+      tasks: [
+        { taskId: 7, title: "Hablar con <5> personas", stalledDays: null, keys: [] },
+        { taskId: 8, title: "Actualizar el titular", stalledDays: 6, keys: [] },
+      ],
+    });
+    expect(mail.subject).toBe("Tenés 2 preguntas y 2 tareas pendientes en Deploy your Career");
+    expect(mail.text).toContain("Tareas de tu acompañante:");
+    expect(mail.text).toContain("- Hablar con <5> personas");
+    expect(mail.text).toContain("- Actualizar el titular (hace 6 días que no avanza)");
+    expect(mail.html).toContain("Hablar con &lt;5&gt; personas");
+  });
+
+  it("speaks only of tasks when there are no questions", () => {
+    const mail = buildDigestMail({ ...input, reminders: [], tasks: [{ taskId: 7, title: "Hablar con 5 personas", stalledDays: null, keys: [] }] });
+    expect(mail.subject).toBe("Tenés 1 tarea pendiente en Deploy your Career");
+    expect(mail.text).not.toContain("Hay novedades en tus postulaciones");
+    expect(mail.text).toContain("Mirá tus tareas en el Resumen: https://somosdeploy.com/app");
+    expect(mail.html).toContain("Ver mis tareas");
+  });
+
   it("escapes what the member typed in the html", () => {
     const { html } = buildDigestMail(input);
     expect(html).toContain("&lt;Acme &amp; Co&gt;");

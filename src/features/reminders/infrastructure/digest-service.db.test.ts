@@ -76,6 +76,33 @@ describe("runReminderDigest", () => {
     expect(row).toMatchObject({ lastSentOn: "2026-12-11", lastKeys: '["reply:a1:"]', unsubscribedAt: null });
   });
 
+  it("tells a member about a new task once, about a stall once, and not when it moves again", async () => {
+    const task = (updatedAt: Date) =>
+      db().insert(schema.memberTasks).values({ memberId: "ana", authorEmail: "carla@example.com", title: "Hablar con 5 personas", steps: "[]", createdAt: updatedAt, updatedAt });
+    await task(new Date("2026-12-10T12:00:00Z"));
+    expect(await run(DAY1)).toEqual({ sent: 1, skipped: 1, failed: 0 });
+    expect(sent[0]!.to).toBe("ana@example.com");
+    expect(sent[0]!.subject).toBe("Tenés 1 tarea pendiente en Deploy your Career");
+    expect(sent[0]!.text).toContain("- Hablar con 5 personas");
+    expect((await run(DAY2)).sent).toBe(0);
+
+    // Five days without changes: one email saying it stalled, then nothing more.
+    const stalled = new Date("2026-12-17T13:00:00Z");
+    expect((await run(stalled)).sent).toBe(1);
+    expect(sent.at(-1)!.text).toContain("Hablar con 5 personas (hace 7 días que no avanza)");
+    expect((await run(new Date("2026-12-18T13:00:00Z"))).sent).toBe(0);
+
+    // The member ticks a step: moving again is not news.
+    await db().update(schema.memberTasks).set({ updatedAt: new Date("2026-12-18T15:00:00Z") });
+    expect((await run(new Date("2026-12-19T13:00:00Z"))).sent).toBe(0);
+
+    // Done tasks are not told.
+    await db().update(schema.memberTasks).set({ doneAt: new Date("2026-12-19T15:00:00Z") });
+    await task(new Date("2026-12-01T12:00:00Z"));
+    await db().update(schema.memberTasks).set({ doneAt: new Date("2026-12-19T15:00:00Z") });
+    expect((await run(new Date("2026-12-20T13:00:00Z"))).sent).toBe(0);
+  });
+
   it("sends once a day and only again when a new question appears", async () => {
     await app("ana", "a1", "Postulado", "2026-12-01");
     await run(DAY1);

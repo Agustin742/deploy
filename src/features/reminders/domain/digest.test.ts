@@ -22,6 +22,21 @@ describe("digestKey", () => {
 describe("planDigest", () => {
   const today = "2026-12-11";
 
+  it("sends for a new task alone, and remembers its keys with the questions", () => {
+    expect(planDigest({ reminders: [], tasks: [{ keys: ["task:7"] }], last: null, today })).toEqual({ send: true, keys: ["task:7"] });
+    const last = { sentOn: "2026-12-10", keys: ["reply:a1:", "task:7"], unsubscribed: false };
+    expect(planDigest({ reminders: [reminder()], tasks: [{ keys: ["task:7"] }], last, today })).toEqual({ send: false });
+  });
+
+  it("sends once when a known task stalls, and not again when it moves", () => {
+    const last = { sentOn: "2026-12-10", keys: ["task:7"], unsubscribed: false };
+    const stalled = { keys: ["task:7", "task:7:stalled:2026-12-05"] };
+    expect(planDigest({ reminders: [], tasks: [stalled], last, today })).toEqual({ send: true, keys: stalled.keys });
+    const afterStall = { sentOn: "2026-12-10", keys: stalled.keys, unsubscribed: false };
+    expect(planDigest({ reminders: [], tasks: [stalled], last: afterStall, today })).toEqual({ send: false });
+    expect(planDigest({ reminders: [], tasks: [{ keys: ["task:7"] }], last: afterStall, today })).toEqual({ send: false });
+  });
+
   it("sends the first email when there are pending questions", () => {
     expect(planDigest({ reminders: [reminder()], last: null, today })).toEqual({ send: true, keys: ["reply:a1:"] });
   });
