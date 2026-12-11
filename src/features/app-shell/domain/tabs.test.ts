@@ -18,6 +18,7 @@ describe("visibleTabs", () => {
       "cv",
       "busqueda",
       "agenda",
+      "sugerencias",
     ]);
   });
 
@@ -42,7 +43,7 @@ describe("navigation split", () => {
 
   it("keeps five primary tabs and moves the rest behind \"Más\"", () => {
     expect(idsOf(primaryTabs(mods()))).toEqual(["resumen", "postulaciones", "analisis", "plan", "cv"]);
-    expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda", "agenda"]);
+    expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
   });
 
   it("never lists the new-application view in the navigation", () => {
@@ -58,11 +59,18 @@ describe("navigation split", () => {
       "agenda",
       "empleadores",
       "experimentos",
+      "sugerencias",
     ]);
   });
 
   it("gives the mobile sheet the primary tabs without a bar slot, then the \"Más\" tabs", () => {
-    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["plan", "cv", "red", "visibilidad", "busqueda", "agenda"]);
+    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["plan", "cv", "red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
+  });
+
+  it("keeps the member-only Agenda and Sugerencias out of the staff navigation", () => {
+    expect(idsOf(moreTabs(mods(), true))).toEqual(["red", "visibilidad", "busqueda"]);
+    expect(resolveTab("sugerencias", blank().mods, true)).toBe("resumen");
+    expect(resolveTab("sugerencias", blank().mods)).toBe("sugerencias");
   });
 });
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 export const ADMIN_PATH = "/app/admin";
 export const METRICS_PATH = "/app/admin/metricas";
 export const AGENDA_PATH = "/app/admin/agenda";
+export const SUGGESTIONS_PATH = "/app/admin/sugerencias";
 export const memberPath = (id: string) => `/app/admin/usuarios/${encodeURIComponent(id)}`;
 
 /** `?ver=` values of the Métricas roster filter. */
@@ -21,6 +22,7 @@ const TABS = [
   { href: ADMIN_PATH, label: "Accesos" },
   { href: METRICS_PATH, label: "Métricas" },
   { href: AGENDA_PATH, label: "Agenda" },
+  { href: SUGGESTIONS_PATH, label: "Sugerencias" },
 ] as const;
 
 /** Admin area navigation (owners and admins). `current` is the tab of the page, or of its parent for nested pages. */

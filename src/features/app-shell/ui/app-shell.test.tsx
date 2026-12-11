@@ -15,7 +15,7 @@ import { pickOption } from "@/shared/ui/select-testing";
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
 const state = () => appStore.getState().state;
-const MORE_TABS = ["Red", "Visibilidad", "Búsqueda diaria", "Agenda", "Empleadores", "Experimentos"];
+const MORE_TABS = ["Red", "Visibilidad", "Búsqueda diaria", "Agenda", "Empleadores", "Experimentos", "Sugerencias"];
 
 /** The "Más" menu, opened when it is not yet. */
 const openMore = () => {
@@ -82,6 +82,7 @@ describe("AppShell", () => {
         "Visibilidad",
         "Búsqueda diaria",
         "Agenda",
+        "Sugerencias",
       ]);
       expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
@@ -95,7 +96,7 @@ describe("AppShell", () => {
       expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
     });
 
-    it("hides the member Agenda from owners and admins, who manage it in the admin panel", () => {
+    it("hides the member Agenda and Sugerencias from owners and admins, who manage them in the admin panel", () => {
       window.history.replaceState(null, "", "/app?tab=agenda");
       render(<AppShell canAdmin />);
       openMore();

@@ -159,5 +159,16 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797008311132,
     "hash": "632e912a4504e2e0b3c266cb04c3c6df532dd2ef2d716970d4d5d4b0ad7139d1"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `suggestions` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`body` text NOT NULL DEFAULT (''),\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `suggestions_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `suggestions` ADD CONSTRAINT `suggestions_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `suggestions_created_idx` ON `suggestions` (`created_at`);",
+      "\nCREATE INDEX `suggestions_user_idx` ON `suggestions` (`user_id`,`created_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797015191692,
+    "hash": "d8695a42eb2a954a4fac3c25f1ca2e3bd45cb2e7bf1e3e80c90d598e33664df9"
   }
 ];

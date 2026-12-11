@@ -12,7 +12,8 @@ export type TabId =
   | "analisis"
   | "cv"
   | "busqueda"
-  | "agenda";
+  | "agenda"
+  | "sugerencias";
 
 export interface TabDef {
   id: TabId;
@@ -27,7 +28,8 @@ export const FALLBACK_TAB: TabId = "resumen";
 /**
  * Every tab of the app, in legacy order. Empleadores and Experimentos only exist while their module is on.
  * The navigation itself is split by `primaryTabs` and `moreTabs`.
- * Agenda is the member's booking view, so owners and admins (`staff`) do not get it: they run the agenda from the admin panel.
+ * Agenda and Sugerencias are member views, so owners and admins (`staff`) do not get them: they run the agenda and read
+ * the suggestions from the admin panel.
  */
 export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   const tabs: TabDef[] = [
@@ -45,7 +47,7 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
     { id: "cv", label: "Mi CV" },
     { id: "busqueda", label: "Búsqueda diaria" },
   );
-  if (!staff) tabs.push({ id: "agenda", label: "Agenda" });
+  if (!staff) tabs.push({ id: "agenda", label: "Agenda" }, { id: "sugerencias", label: "Sugerencias" });
   return tabs;
 }
 
@@ -63,7 +65,7 @@ export function primaryTabs(mods: Mods, staff = false): TabDef[] {
  * which is reached from the global "Cargar postulación" action.
  */
 export function moreTabs(mods: Mods, staff = false): TabDef[] {
-  const order: TabId[] = ["red", "visibilidad", "busqueda", "agenda", "empleadores", "experimentos"];
+  const order: TabId[] = ["red", "visibilidad", "busqueda", "agenda", "empleadores", "experimentos", "sugerencias"];
   const all = visibleTabs(mods, staff);
   return order.flatMap((id) => all.find((t) => t.id === id) ?? []);
 }

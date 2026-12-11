@@ -71,6 +71,13 @@
       "when": 1797008311132,
       "tag": "0009_damp_invaders",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797015191692,
+      "tag": "0010_skinny_katie_power",
+      "breakpoints": true
     }
   ]
 }

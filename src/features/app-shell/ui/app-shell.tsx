@@ -12,6 +12,7 @@ import { NewOfferTab } from "@/features/new-offer/ui/new-offer-tab";
 import { NetworkTab } from "@/features/network/ui/network-tab";
 import { MemberAgendaContainer } from "@/features/scheduling/ui/member-agenda-container";
 import { PlanTab } from "@/features/plan/ui/plan-tab";
+import { SuggestionsContainer } from "@/features/suggestions/ui/suggestions-container";
 import { computeReminders } from "@/features/reminders/domain/rules";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { SummaryTab } from "@/features/summary/ui/summary-tab";
@@ -133,6 +134,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <CvTab onNotify={notify} />;
       case "agenda":
         return <MemberAgendaContainer />;
+      case "sugerencias":
+        return <SuggestionsContainer />;
     }
   };
 
