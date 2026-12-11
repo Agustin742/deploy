@@ -74,10 +74,10 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   const wide = useMediaQuery("(min-width: 768px)");
   const pendingCount = loaded ? computeReminders(apps, today).length : 0;
   const nav: HeaderNav | null = loaded
-    ? { primary: primaryTabs(mods).map((t) => (t.id === "resumen" ? { ...t, badge: pendingCount } : t)), more: moreTabs(mods) }
+    ? { primary: primaryTabs(mods, canAdmin).map((t) => (t.id === "resumen" ? { ...t, badge: pendingCount } : t)), more: moreTabs(mods, canAdmin) }
     : null;
   const mobileItems = nav ? nav.primary.filter((t) => MOBILE_TAB_IDS.includes(t.id)) : [];
-  const active = resolveTab(storedTab, mods);
+  const active = resolveTab(storedTab, mods, canAdmin);
 
   const go = (tab: TabId) => {
     shellUi.getState().setTab(tab);
@@ -168,7 +168,7 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
       {!wide && nav ? (
         <MobileNav
           items={mobileItems}
-          more={mobileMoreTabs(mods).map(({ id, label }) => ({ id, label }))}
+          more={mobileMoreTabs(mods, canAdmin).map(({ id, label }) => ({ id, label }))}
           active={active}
           onSelect={go}
           onNewApplication={() => go("nueva")}

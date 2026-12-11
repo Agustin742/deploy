@@ -95,6 +95,15 @@ describe("AppShell", () => {
       expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
     });
 
+    it("hides the member Agenda from owners and admins, who manage it in the admin panel", () => {
+      window.history.replaceState(null, "", "/app?tab=agenda");
+      render(<AppShell canAdmin />);
+      openMore();
+      const more = within(screen.getByRole("menu", { name: "Más secciones" }));
+      expect(more.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Red", "Visibilidad", "Búsqueda diaria"]);
+      expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
+    });
+
     it("keeps the new-application view out of the navigation, behind a global action", () => {
       render(<AppShell />);
       const nav = screen.getByRole("navigation", { name: "Secciones" });

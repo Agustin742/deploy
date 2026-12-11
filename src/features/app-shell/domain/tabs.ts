@@ -27,8 +27,9 @@ export const FALLBACK_TAB: TabId = "resumen";
 /**
  * Every tab of the app, in legacy order. Empleadores and Experimentos only exist while their module is on.
  * The navigation itself is split by `primaryTabs` and `moreTabs`.
+ * Agenda is the member's booking view, so owners and admins (`staff`) do not get it: they run the agenda from the admin panel.
  */
-export function visibleTabs(mods: Mods): TabDef[] {
+export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   const tabs: TabDef[] = [
     { id: "resumen", label: "Resumen" },
     { id: "plan", label: "Plan" },
@@ -43,8 +44,8 @@ export function visibleTabs(mods: Mods): TabDef[] {
     { id: "analisis", label: "Análisis" },
     { id: "cv", label: "Mi CV" },
     { id: "busqueda", label: "Búsqueda diaria" },
-    { id: "agenda", label: "Agenda" },
   );
+  if (!staff) tabs.push({ id: "agenda", label: "Agenda" });
   return tabs;
 }
 
@@ -52,8 +53,8 @@ export function visibleTabs(mods: Mods): TabDef[] {
 export const PRIMARY_TAB_IDS: readonly TabId[] = ["resumen", "postulaciones", "analisis", "plan", "cv"];
 
 /** Tabs of the main navigation (desktop bar). */
-export function primaryTabs(mods: Mods): TabDef[] {
-  const all = visibleTabs(mods);
+export function primaryTabs(mods: Mods, staff = false): TabDef[] {
+  const all = visibleTabs(mods, staff);
   return PRIMARY_TAB_IDS.flatMap((id) => all.find((t) => t.id === id) ?? []);
 }
 
@@ -61,9 +62,9 @@ export function primaryTabs(mods: Mods): TabDef[] {
  * Tabs behind the "Más" menu: everything that is neither primary nor the new-application view,
  * which is reached from the global "Cargar postulación" action.
  */
-export function moreTabs(mods: Mods): TabDef[] {
+export function moreTabs(mods: Mods, staff = false): TabDef[] {
   const order: TabId[] = ["red", "visibilidad", "busqueda", "agenda", "empleadores", "experimentos"];
-  const all = visibleTabs(mods);
+  const all = visibleTabs(mods, staff);
   return order.flatMap((id) => all.find((t) => t.id === id) ?? []);
 }
 
@@ -71,9 +72,9 @@ export function moreTabs(mods: Mods): TabDef[] {
 export const MOBILE_TAB_IDS: readonly TabId[] = ["resumen", "postulaciones", "analisis"];
 
 /** Everything the mobile "Más" sheet lists: the remaining primary tabs, then the "Más" tabs. */
-export function mobileMoreTabs(mods: Mods): TabDef[] {
-  const rest = primaryTabs(mods).filter((t) => !MOBILE_TAB_IDS.includes(t.id));
-  return [...rest, ...moreTabs(mods)];
+export function mobileMoreTabs(mods: Mods, staff = false): TabDef[] {
+  const rest = primaryTabs(mods, staff).filter((t) => !MOBILE_TAB_IDS.includes(t.id));
+  return [...rest, ...moreTabs(mods, staff)];
 }
 
 const ALL_MODS_ON: Mods = {
@@ -90,8 +91,8 @@ const ALL_MODS_ON: Mods = {
 export const isTabId = (value: string): value is TabId =>
   visibleTabs(ALL_MODS_ON).some((t) => t.id === value);
 
-export const resolveTab = (tab: TabId, mods: Mods): TabId =>
-  visibleTabs(mods).some((t) => t.id === tab) ? tab : FALLBACK_TAB;
+export const resolveTab = (tab: TabId, mods: Mods, staff = false): TabId =>
+  visibleTabs(mods, staff).some((t) => t.id === tab) ? tab : FALLBACK_TAB;
 
 /** Subtitle of the brand: the person's name (or a hint to load the CV) and headline. */
 export const whoLine = (profile: Pick<Profile, "name" | "headline">): string =>
