@@ -16,6 +16,7 @@ export interface CvViewProps {
   onCvFile: (file: File) => void;
   onRecalcAll: () => void;
   onRestoreFile: (file: File) => void;
+  onDownloadPdf: () => void;
   onDownloadBackup: () => void;
 }
 
@@ -43,6 +44,7 @@ export function CvView({
   onCvFile,
   onRecalcAll,
   onRestoreFile,
+  onDownloadPdf,
   onDownloadBackup,
 }: CvViewProps) {
   return (
@@ -169,18 +171,39 @@ export function CvView({
             )}
           </section>
 
+          <section className={panel} aria-labelledby="cv-pdf-title">
+            <h3 id="cv-pdf-title" className="mb-1.5 text-base font-bold">
+              Tu CV en PDF
+            </h3>
+            <button type="button" className={btnPrimary} onClick={onDownloadPdf} disabled={!hasCv}>
+              Descargar mi CV en PDF
+            </button>
+            <p className="mt-2 text-xs text-muted">
+              {hasCv
+                ? "Arma un PDF con tu nombre, titular y el texto de tu CV, en una columna y texto real, para adjuntar al postularte: los sistemas de selección (ATS) lo leen bien."
+                : "Cargá tu CV para poder descargarlo en PDF. Va en una columna y texto real, para adjuntar al postularte: los sistemas de selección (ATS) lo leen bien."}
+            </p>
+          </section>
+
           <section className={panel} aria-labelledby="cv-backup-title">
             <h3 id="cv-backup-title" className="mb-1.5 text-base font-bold">
               Copia de seguridad
             </h3>
-            <p className="mb-2.5 text-xs text-muted">
-              Tus datos se guardan en tu cuenta. La copia incluye todo lo que cargaste (CV, registro de la red y objetivos): guardala en un lugar privado.
+            <p className="mb-3 text-xs text-muted">
+              Tus datos ya se guardan en tu cuenta. La copia sirve para tener un respaldo propio: incluye todo lo que cargaste (CV, postulaciones, registro de
+              la red y objetivos), así que guardala en un lugar privado.
             </p>
-            <div className={row}>
-              <button type="button" className={btn} onClick={onDownloadBackup}>
-                Descargar copia
-              </button>
-              <FileButton label="Restaurar copia" accept=".json,application/json" onFile={onRestoreFile} />
+            <div className="grid gap-3">
+              <div>
+                <button type="button" className={btn} onClick={onDownloadBackup}>
+                  Descargar copia de seguridad (JSON)
+                </button>
+                <p className="mt-1 text-xs text-muted">Te guarda todo lo que cargaste en un archivo para recuperarlo después.</p>
+              </div>
+              <div>
+                <FileButton label="Restaurar desde una copia (JSON)" accept=".json,application/json" onFile={onRestoreFile} />
+                <p className="mt-1 text-xs text-muted">Reemplaza tus datos actuales por los de un archivo de copia que descargaste antes.</p>
+              </div>
             </div>
           </section>
         </div>

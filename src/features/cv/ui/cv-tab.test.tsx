@@ -8,13 +8,15 @@ import { resetAppStore, sentCommands } from "@/features/state/store/testing";
 import { appStore } from "@/features/state/store/use-app-store";
 import { loadMyState } from "@/features/sync/infrastructure/actions";
 import { copyToClipboard } from "@/shared/lib/clipboard";
-import { downloadText } from "@/shared/lib/download";
+import { downloadFile, downloadText } from "@/shared/lib/download";
 import { extractPdfText } from "../infrastructure/extract-pdf-text";
+import { renderCvPdf } from "../infrastructure/render-cv-pdf";
 import { CvTab } from "./cv-tab";
 import { pickOption } from "@/shared/ui/select-testing";
 
 vi.mock("../infrastructure/extract-pdf-text", () => ({ extractPdfText: vi.fn() }));
-vi.mock("@/shared/lib/download", () => ({ downloadText: vi.fn() }));
+vi.mock("@/shared/lib/download", () => ({ downloadText: vi.fn(), downloadFile: vi.fn() }));
+vi.mock("../infrastructure/render-cv-pdf", () => ({ renderCvPdf: vi.fn() }));
 vi.mock("@/shared/lib/clipboard", () => ({ copyToClipboard: vi.fn() }));
 
 const CV = "Ana Pérez\nFrontend developer con experiencia en React, TypeScript, HTML y CSS. Trabajo en equipo y git.";
@@ -34,6 +36,8 @@ describe("CvTab", () => {
     resetAppStore();
     vi.mocked(extractPdfText).mockReset();
     vi.mocked(downloadText).mockReset();
+    vi.mocked(downloadFile).mockReset();
+    vi.mocked(renderCvPdf).mockReset();
     vi.mocked(copyToClipboard).mockReset();
   });
   afterEach(() => {
@@ -47,8 +51,16 @@ describe("CvTab", () => {
       expect(screen.getByRole("heading", { level: 2, name: "Mi CV" })).toBeTruthy();
       expect(screen.getByText("Cargá tu CV para activar el match")).toBeTruthy();
       expect(screen.getByText(/cuando pegues tu CV, acá aparecen las skills/i)).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Descargar copia" })).toBeTruthy();
-      expect(screen.getByText("Restaurar copia")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Descargar copia de seguridad (JSON)" })).toBeTruthy();
+      expect(screen.getByText("Restaurar desde una copia (JSON)")).toBeTruthy();
+      expect((screen.getByRole("button", { name: "Descargar mi CV en PDF" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("says what each download and restore button does", () => {
+      renderTab();
+      expect(screen.getByText(/una columna y texto real, para adjuntar al postularte/)).toBeTruthy();
+      expect(screen.getByText(/guarda todo lo que cargaste en un archivo para recuperarlo después/)).toBeTruthy();
+      expect(screen.getByText(/reemplaza tus datos actuales por los de un archivo de copia/i)).toBeTruthy();
     });
 
     it("takes the name from the pasted CV and lists the recognised skills", () => {
@@ -151,7 +163,7 @@ describe("CvTab", () => {
       const backup = { ...blank(), apps: [newApp({ id: "z", empresa: "Restaurada" }, "2026-11-03")] };
       vi.mocked(loadMyState).mockResolvedValueOnce({ ok: true, state: backup }); // what the server saved
       const { onNotify } = renderTab();
-      upload("Restaurar copia", new File([JSON.stringify(backup)], "copia.json", { type: "application/json" }));
+      upload("Restaurar desde una copia (JSON)", new File([JSON.stringify(backup)], "copia.json", { type: "application/json" }));
       await waitFor(() => expect(onNotify).toHaveBeenCalledWith("Copia restaurada"));
       expect(state().apps.map((a) => a.empresa)).toEqual(["Restaurada"]);
       await waitFor(() => expect(loadMyState).toHaveBeenCalledTimes(1));
@@ -163,7 +175,7 @@ describe("CvTab", () => {
       appStore.getState().update((s) => ({ ...s, goal: 5, goalSet: true }), { immediate: true });
       vi.mocked(downloadText).mockReturnValue(true);
       const { onNotify } = renderTab();
-      fireEvent.click(screen.getByRole("button", { name: "Descargar copia" }));
+      fireEvent.click(screen.getByRole("button", { name: "Descargar copia de seguridad (JSON)" }));
       const [filename, data, mime] = vi.mocked(downloadText).mock.calls[0];
       expect(filename).toMatch(/^radar-postulaciones-\d{4}-\d{2}-\d{2}\.json$/);
       expect(JSON.parse(data)).toEqual(state());
@@ -175,7 +187,7 @@ describe("CvTab", () => {
       vi.mocked(downloadText).mockReturnValue(false);
       vi.mocked(copyToClipboard).mockResolvedValue(true);
       const { onNotify } = renderTab();
-      fireEvent.click(screen.getByRole("button", { name: "Descargar copia" }));
+      fireEvent.click(screen.getByRole("button", { name: "Descargar copia de seguridad (JSON)" }));
       await waitFor(() => expect(onNotify).toHaveBeenCalledWith("Copia copiada al portapapeles"));
       expect(JSON.parse(vi.mocked(copyToClipboard).mock.calls[0][0])).toEqual(state());
     });
@@ -184,13 +196,34 @@ describe("CvTab", () => {
       vi.mocked(downloadText).mockReturnValue(false);
       vi.mocked(copyToClipboard).mockResolvedValue(false);
       const { onNotify } = renderTab();
-      fireEvent.click(screen.getByRole("button", { name: "Descargar copia" }));
+      fireEvent.click(screen.getByRole("button", { name: "Descargar copia de seguridad (JSON)" }));
       await waitFor(() => expect(onNotify).toHaveBeenCalledWith("No se pudo descargar"));
+    });
+
+    it("downloads the CV as a PDF named after the person", async () => {
+      appStore.getState().update((s) => ({ ...s, profile: { ...s.profile, name: "Ana Pérez", cv: CV } }), { immediate: true });
+      const bytes = new Uint8Array([37, 80, 68, 70]);
+      vi.mocked(renderCvPdf).mockResolvedValue(bytes);
+      vi.mocked(downloadFile).mockReturnValue(true);
+      const { onNotify } = renderTab();
+      fireEvent.click(screen.getByRole("button", { name: "Descargar mi CV en PDF" }));
+      await waitFor(() => expect(onNotify).toHaveBeenCalledWith("CV en PDF listo"));
+      expect(vi.mocked(renderCvPdf).mock.calls[0][0][0]).toEqual({ kind: "name", text: "Ana Pérez" });
+      expect(vi.mocked(downloadFile)).toHaveBeenCalledWith("cv-ana-perez.pdf", bytes, "application/pdf");
+    });
+
+    it("says so when the PDF cannot be made", async () => {
+      appStore.getState().update((s) => ({ ...s, profile: { ...s.profile, cv: CV } }), { immediate: true });
+      vi.mocked(renderCvPdf).mockRejectedValue(new Error("boom"));
+      const { onNotify } = renderTab();
+      fireEvent.click(screen.getByRole("button", { name: "Descargar mi CV en PDF" }));
+      await waitFor(() => expect(onNotify).toHaveBeenCalledWith("No se pudo descargar el PDF"));
+      expect(downloadFile).not.toHaveBeenCalled();
     });
 
     it("rejects a file that is not a valid backup", async () => {
       const { onNotify } = renderTab();
-      upload("Restaurar copia", new File(["{\"hola\":1}"], "x.json", { type: "application/json" }));
+      upload("Restaurar desde una copia (JSON)", new File(["{\"hola\":1}"], "x.json", { type: "application/json" }));
       await waitFor(() => expect(onNotify).toHaveBeenCalledWith("El archivo no es una copia válida"));
       expect(state().apps).toEqual([]);
     });

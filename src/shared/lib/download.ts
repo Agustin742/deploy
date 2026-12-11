@@ -1,7 +1,7 @@
-/** Saves text as a file in the browser; false (never throws) when the browser does not allow it. */
-export function downloadText(filename: string, text: string, mime: string): boolean {
+/** Saves data as a file in the browser; false (never throws) when the browser does not allow it. */
+export function downloadFile(filename: string, data: string | Uint8Array<ArrayBuffer>, mime: string): boolean {
   try {
-    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
     const link = document.createElement("a");
     link.href = url;
     link.download = filename;
@@ -15,3 +15,6 @@ export function downloadText(filename: string, text: string, mime: string): bool
     return false;
   }
 }
+
+/** Saves text as a file in the browser; false (never throws) when the browser does not allow it. */
+export const downloadText = (filename: string, text: string, mime: string): boolean => downloadFile(filename, text, mime);

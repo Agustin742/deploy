@@ -7,12 +7,14 @@ import { hasCv } from "@/features/matching/domain/engine";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { todayIso } from "@/shared/lib/dates";
-import { downloadText } from "@/shared/lib/download";
+import { downloadFile, downloadText } from "@/shared/lib/download";
 import { backupFile } from "../domain/backup";
+import { cvPdfFile } from "../domain/cv-pdf";
 import { recognizedSkills } from "../domain/cv-skills";
 import { parseBackupText, setCvText, setProfileField } from "../domain/profile-edit";
 import { isPdf, readCvFile, READING_PDF_MESSAGE } from "../domain/read-cv-file";
 import { extractPdfText } from "../infrastructure/extract-pdf-text";
+import { renderCvPdf } from "../infrastructure/render-cv-pdf";
 import { CvView } from "./cv-view";
 
 const SAVED_FLASH_MS = 1500;
@@ -59,6 +61,15 @@ export function CvTab({ onNotify }: { onNotify: (message: string) => void }) {
       onRestoreFile={async (file) => {
         const restored = appStore.getState().importBackup(parseBackupText(await file.text()));
         onNotify(restored ? "Copia restaurada" : "El archivo no es una copia válida");
+      }}
+      onDownloadPdf={async () => {
+        const { filename, blocks } = cvPdfFile(appStore.getState().state.profile, todayIso());
+        try {
+          const ok = downloadFile(filename, await renderCvPdf(blocks), "application/pdf");
+          onNotify(ok ? "CV en PDF listo" : "No se pudo descargar el PDF");
+        } catch {
+          onNotify("No se pudo descargar el PDF");
+        }
       }}
       onDownloadBackup={async () => {
         const { filename, data } = backupFile(appStore.getState().state, todayIso());
