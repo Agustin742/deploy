@@ -19,17 +19,22 @@ export function metricsHref(ver: RosterFilter, mentor = "todos"): string {
 }
 
 const TABS = [
-  { href: ADMIN_PATH, label: "Accesos" },
-  { href: METRICS_PATH, label: "Métricas" },
-  { href: AGENDA_PATH, label: "Agenda" },
-  { href: SUGGESTIONS_PATH, label: "Sugerencias" },
+  { href: ADMIN_PATH, label: "Accesos", ownerOnly: false },
+  { href: METRICS_PATH, label: "Métricas", ownerOnly: false },
+  { href: AGENDA_PATH, label: "Agenda", ownerOnly: false },
+  { href: SUGGESTIONS_PATH, label: "Sugerencias", ownerOnly: true },
 ] as const;
 
-/** Admin area navigation (owners and admins). `current` is the tab of the page, or of its parent for nested pages. */
-export function AdminTabs({ current }: { current: (typeof TABS)[number]["href"] }) {
+export type AdminTabPath = (typeof TABS)[number]["href"];
+
+/**
+ * Admin area navigation (owners and admins). `current` is the tab of the page, or of its parent for nested pages.
+ * Owner-only tabs (Sugerencias) show only with `owner`; their pages check the role again on the server.
+ */
+export function AdminTabs({ current, owner = false }: { current: AdminTabPath; owner?: boolean }) {
   return (
     <nav aria-label="Administración" className="mb-2 flex gap-1 border-b border-line">
-      {TABS.map((tab) => {
+      {TABS.filter((tab) => owner || !tab.ownerOnly).map((tab) => {
         const active = tab.href === current;
         return (
           <Link

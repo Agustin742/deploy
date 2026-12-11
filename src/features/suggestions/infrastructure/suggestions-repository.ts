@@ -1,6 +1,5 @@
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import type { Database } from "@/shared/db/client";
-import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { user } from "@/shared/db/schema/auth-schema";
 import { suggestions } from "./schema";
 
@@ -37,17 +36,12 @@ export async function listMine(db: Database, userId: string): Promise<MySuggesti
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 }
 
-/**
- * Suggestions with who sent them, newest first: everyone's, or with `mentorEmail` (normalized) only those
- * of that admin's members, the same members an admin sees everywhere else.
- */
-export async function listForStaff(db: Database, scope: { mentorEmail?: string } = {}): Promise<StaffSuggestion[]> {
+/** Every suggestion with who sent it, newest first. Only the owner reads them. */
+export async function listSuggestions(db: Database): Promise<StaffSuggestion[]> {
   const rows = await db
     .select({ id: suggestions.id, body: suggestions.body, createdAt: suggestions.createdAt, name: user.name, email: user.email })
     .from(suggestions)
     .innerJoin(user, eq(user.id, suggestions.userId))
-    .leftJoin(allowedEmails, eq(allowedEmails.email, user.email))
-    .where(scope.mentorEmail === undefined ? undefined : eq(allowedEmails.mentorEmail, scope.mentorEmail))
     .orderBy(desc(suggestions.createdAt), desc(suggestions.id));
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 }

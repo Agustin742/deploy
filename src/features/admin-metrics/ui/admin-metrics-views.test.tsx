@@ -16,13 +16,20 @@ afterEach(cleanup);
 
 describe("AdminTabs", () => {
   it("links every tab and marks the current one", () => {
-    render(<AdminTabs current={METRICS_PATH} />);
+    render(<AdminTabs current={METRICS_PATH} owner />);
     const nav = screen.getByRole("navigation", { name: "Administración" });
     expect(within(nav).getByRole("link", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
     expect(within(nav).getByRole("link", { name: "Métricas" }).getAttribute("aria-current")).toBe("page");
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
     expect(within(nav).getByRole("link", { name: "Sugerencias" }).getAttribute("href")).toBe("/app/admin/sugerencias");
+  });
+
+  it("shows Sugerencias only to the owner", () => {
+    render(<AdminTabs current={METRICS_PATH} />);
+    const nav = screen.getByRole("navigation", { name: "Administración" });
+    expect(within(nav).queryByRole("link", { name: "Sugerencias" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Agenda" })).toBeTruthy();
   });
 });
 

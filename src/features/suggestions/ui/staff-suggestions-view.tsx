@@ -7,14 +7,12 @@ const dateLabel = (iso: string) =>
     .replace(".", "");
 
 /** What members asked for, newest first, with who sent it so the staff can ask them more. */
-export function StaffSuggestionsView({ suggestions, isOwner }: { suggestions: StaffSuggestion[]; isOwner: boolean }) {
+export function StaffSuggestionsView({ suggestions }: { suggestions: StaffSuggestion[] }) {
   return (
     <div className="mx-auto max-w-[920px] pt-6">
       <h1 className="text-2xl font-extrabold">Sugerencias</h1>
       <p className="mb-5 mt-1 max-w-[65ch] text-muted">
-        {isOwner
-          ? "Lo que los usuarios piden que tenga la plataforma. Las envían desde la pestaña Sugerencias de la app."
-          : "Lo que tus usuarios piden que tenga la plataforma. Las envían desde la pestaña Sugerencias de la app."}
+        Lo que los usuarios piden que tenga la plataforma. Las envían desde la pestaña Sugerencias de la app.
       </p>
       {suggestions.length === 0 ? (
         <EmptyState title="Todavía no hay sugerencias">Cuando un usuario envíe una, aparece acá.</EmptyState>

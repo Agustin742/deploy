@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminTabs, AGENDA_PATH } from "@/features/admin-metrics/ui/admin-tabs";
+import { AGENDA_PATH } from "@/features/admin-metrics/ui/admin-tabs";
+import { AdminNav } from "@/features/admin-metrics/ui/admin-nav";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { normalizeEmail } from "@/features/access/domain/email";
@@ -116,7 +117,7 @@ export default function AgendaPage({ searchParams }: { searchParams: SearchParam
         </Link>
       </PageHeader>
       <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
-        <AdminTabs current={AGENDA_PATH} />
+        <AdminNav current={AGENDA_PATH} />
         <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
           <AgendaContent searchParams={searchParams} />
         </Suspense>

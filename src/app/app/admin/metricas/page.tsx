@@ -7,7 +7,8 @@ import { computeOverview, type Overview } from "@/features/admin-metrics/domain/
 import { filterByMentor, computeTeam, parseMentorFilter } from "@/features/admin-metrics/domain/team";
 import { readAdminRows, readOverviewInput } from "@/features/admin-metrics/infrastructure/metrics-repository";
 import { normalizeEmail } from "@/features/access/domain/email";
-import { AdminTabs, METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
+import { METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
+import { AdminNav } from "@/features/admin-metrics/ui/admin-nav";
 import { MetricsOverviewView, parseRosterFilter } from "@/features/admin-metrics/ui/metrics-overview-view";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
@@ -66,7 +67,7 @@ export default function MetricsPage({ searchParams }: { searchParams: SearchPara
         </Link>
       </PageHeader>
       <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
-        <AdminTabs current={METRICS_PATH} />
+        <AdminNav current={METRICS_PATH} />
         <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
           <MetricsContent searchParams={searchParams} />
         </Suspense>
