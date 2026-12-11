@@ -13,7 +13,9 @@ export function MyTasksContainer({ onPendingChange }: { onPendingChange?: (count
   const [tasks, setTasksState] = useState<TaskView[]>([]);
   const [loading, setLoading] = useState(true);
   const report = useRef(onPendingChange);
-  report.current = onPendingChange;
+  useEffect(() => {
+    report.current = onPendingChange;
+  });
   const setTasks = (next: TaskView[]) => {
     setTasksState(next);
     report.current?.(next.filter((t) => !t.doneAt).length);
