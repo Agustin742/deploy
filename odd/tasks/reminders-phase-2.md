@@ -15,7 +15,7 @@ Branch: feat/reminders-help. Delivery: ask-on-risk. Test runner: pnpm vitest (`-
 | --- | --- | --- | --- | --- |
 | T1 | S1, S3, S4 | inline | done | RED (help.test missing module, answers 2 failing, container import) → GREEN |
 | T2 | S2, S3 | inline | done | RED reach-out 2 + panel 1, Seguimiento chip 1 → GREEN; db note-actions 12/12 |
-| T3 | S5 | inline | in progress | |
+| T3 | S5 | inline | done | a705836; RED (3 missing modules) → GREEN unit 70/70 + routes 5/5, db digest-service 4/4, schema 7/7 |
 
 Route evidence: one developer, T2 needs T1's help rows, so no parallel writer reason; inline.
 
@@ -27,3 +27,5 @@ Route evidence: one developer, T2 needs T1's help rows, so no parallel writer re
 - L4 (2026-12-10) Independent verifier (Risk item 2, read-only): S1-S4 PASS, no blockers; unit 68/68, typecheck clean. Probes added as tests (note at the limit, `help` rejected for staff, help inside the contact snooze); follow-up domain 13/13. Left as known: no de-duplication of repeated help requests (only noise in the member's own Seguimiento), no retry after a failed request.
 - L5 (2026-12-11) User: "Sí, tiene cron jobs." (Hostinger plan has Cron Jobs; T3 unblocked.)
 - L6 (2026-12-11) User: "si vamos con eso" (accepting: send only when a question appears that was not in the last email, never more than one per day). hPanel steps after deploy: `CRON_SECRET` env var + the daily cron command.
+- L7 (2026-12-11) T3 implemented in a705836: `reminder_emails` (0009, new table), `planDigest` (new question vs last email, one a day, unsubscribe), `runReminderDigest` (members with an account, per-member failure isolation, row written after the send), POST `/api/cron/reminders-digest` (bearer `CRON_SECRET`, 32+ chars), `/api/reminders/unsubscribe` (GET asks, POST unsubscribes; HMAC with BETTER_AUTH_SECRET; List-Unsubscribe one-click). Risk: item 2. RDD off for this clone (clone_local), no native review; independent verifier launched. Known: no way to re-subscribe yet.
+- L8 (2026-12-11) Independent verifier (Risk item 2, read-only): S5 PASS, no blockers; unit reminders 68/68, typecheck clean, db digest-service 4/4. Known, non-blocking: a send that succeeds with a failed row write repeats the next day; two overlapping cron runs could both send (no lock). Next: owner decides push; after deploy, hPanel `CRON_SECRET` + daily cron.
