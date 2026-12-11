@@ -13,7 +13,8 @@ export type TabId =
   | "cv"
   | "busqueda"
   | "agenda"
-  | "sugerencias";
+  | "sugerencias"
+  | "tareas";
 
 export interface TabDef {
   id: TabId;
@@ -28,8 +29,8 @@ export const FALLBACK_TAB: TabId = "resumen";
 /**
  * Every tab of the app, in legacy order. Empleadores and Experimentos only exist while their module is on.
  * The navigation itself is split by `primaryTabs` and `moreTabs`.
- * Agenda and Sugerencias are member views, so owners and admins (`staff`) do not get them: they run the agenda and read
- * the suggestions from the admin panel.
+ * Agenda, Sugerencias and Tareas are member views, so owners and admins (`staff`) do not get them: they run the
+ * agenda, read the suggestions and give the tasks from the admin panel.
  */
 export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   const tabs: TabDef[] = [
@@ -47,12 +48,12 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
     { id: "cv", label: "Mi CV" },
     { id: "busqueda", label: "Búsqueda diaria" },
   );
-  if (!staff) tabs.push({ id: "agenda", label: "Agenda" }, { id: "sugerencias", label: "Sugerencias" });
+  if (!staff) tabs.push({ id: "agenda", label: "Agenda" }, { id: "sugerencias", label: "Sugerencias" }, { id: "tareas", label: "Tareas" });
   return tabs;
 }
 
 /** Tabs always shown in the main navigation, in order. */
-export const PRIMARY_TAB_IDS: readonly TabId[] = ["resumen", "postulaciones", "analisis", "plan", "cv"];
+export const PRIMARY_TAB_IDS: readonly TabId[] = ["resumen", "tareas", "postulaciones", "analisis", "plan", "cv"];
 
 /** Tabs of the main navigation (desktop bar). */
 export function primaryTabs(mods: Mods, staff = false): TabDef[] {

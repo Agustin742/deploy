@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { loadMyTasks } from "@/features/member-tasks/infrastructure/member-task-actions";
+import { MyTasksContainer } from "@/features/member-tasks/ui/my-tasks-container";
 import { AnalysisTab } from "@/features/analysis/ui/analysis-tab";
 import { ApplicationsTab } from "@/features/applications/ui/applications-tab";
 import { applicationsUi } from "@/features/applications/store/applications-ui";
@@ -48,6 +50,7 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   const storedTab = useShellUi((s) => s.tab);
   const planWeek = useShellUi((s) => s.planWeek);
   const toast = useShellUi((s) => s.toast);
+  const [pendingTasks, setPendingTasks] = useState(0);
 
   // The state lives on the server, per account. It is read once after mount (the server render never has it)
   // and the edits still waiting are sent when the page is hidden or closed.
@@ -65,6 +68,20 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
     };
   }, []);
 
+  // The Tareas badge: members only, since staff give tasks from the admin panel. A failed load just shows no badge.
+  useEffect(() => {
+    if (canAdmin) return;
+    let live = true;
+    loadMyTasks()
+      .then((result) => {
+        if (live && result.ok) setPendingTasks(result.tasks.filter((t) => !t.doneAt).length);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [canAdmin]);
+
   // A tab named by the URL wins over the in-memory one (reload, shared link, return from /app/admin).
   // Unknown or disabled tabs fall back to Resumen through `resolveTab` below.
   useEffect(() => {
@@ -75,7 +92,12 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   const wide = useMediaQuery("(min-width: 768px)");
   const pendingCount = loaded ? computeReminders(apps, today).length : 0;
   const nav: HeaderNav | null = loaded
-    ? { primary: primaryTabs(mods, canAdmin).map((t) => (t.id === "resumen" ? { ...t, badge: pendingCount } : t)), more: moreTabs(mods, canAdmin) }
+    ? {
+        primary: primaryTabs(mods, canAdmin).map((t) =>
+          t.id === "resumen" ? { ...t, badge: pendingCount } : t.id === "tareas" ? { ...t, badge: pendingTasks } : t,
+        ),
+        more: moreTabs(mods, canAdmin),
+      }
     : null;
   const mobileItems = nav ? nav.primary.filter((t) => MOBILE_TAB_IDS.includes(t.id)) : [];
   const active = resolveTab(storedTab, mods, canAdmin);
@@ -136,6 +158,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <MemberAgendaContainer />;
       case "sugerencias":
         return <SuggestionsContainer />;
+      case "tareas":
+        return <MyTasksContainer onPendingChange={setPendingTasks} />;
     }
   };
 

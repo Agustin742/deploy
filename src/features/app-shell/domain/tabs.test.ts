@@ -19,6 +19,7 @@ describe("visibleTabs", () => {
       "busqueda",
       "agenda",
       "sugerencias",
+      "tareas",
     ]);
   });
 
@@ -42,7 +43,8 @@ describe("navigation split", () => {
   const idsOf = (tabs: { id: string }[]) => tabs.map((t) => t.id);
 
   it("keeps five primary tabs and moves the rest behind \"Más\"", () => {
-    expect(idsOf(primaryTabs(mods()))).toEqual(["resumen", "postulaciones", "analisis", "plan", "cv"]);
+    expect(idsOf(primaryTabs(mods()))).toEqual(["resumen", "tareas", "postulaciones", "analisis", "plan", "cv"]);
+    expect(idsOf(primaryTabs(mods(), true))).toEqual(["resumen", "postulaciones", "analisis", "plan", "cv"]);
     expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
   });
 
@@ -64,7 +66,7 @@ describe("navigation split", () => {
   });
 
   it("gives the mobile sheet the primary tabs without a bar slot, then the \"Más\" tabs", () => {
-    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["plan", "cv", "red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
+    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["tareas", "plan", "cv", "red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
   });
 
   it("keeps the member-only Agenda and Sugerencias out of the staff navigation", () => {

@@ -14,8 +14,6 @@ export interface SummaryViewProps {
   onGoalChange: (raw: string) => void;
   /** "Pendientes": the reminders card, shown first because it is the only part that asks for an action. */
   reminders?: ReactNode;
-  /** "Tus tareas": what the member's companion asked them to do, above Pendientes. */
-  tasks?: ReactNode;
 }
 
 const sectionCaption = "app-label mb-3";
@@ -23,15 +21,13 @@ const panelTitle = "font-display text-section font-bold";
 const textLink =
   "cursor-pointer rounded-control text-small font-semibold text-accent underline-offset-4 hover:underline";
 
-export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange, reminders, tasks }: SummaryViewProps) {
+export function SummaryView({ summary: s, hasCv, onNavigate, onGoalChange, reminders }: SummaryViewProps) {
   return (
     <>
       <PageHead title="Resumen">
         {s.monthLabel} {s.year}
       </PageHead>
 
-      {/* Tasks come from the companion, so they show even before the member loads any application. */}
-      {tasks}
       {s.totalApps ? (
         <>
           {reminders}

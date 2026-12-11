@@ -1,13 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TaskError, TaskResult, TaskView } from "../domain/task";
 import { completeMyTask, loadMyTasks, reopenMyTask, tickMyTaskStep } from "../infrastructure/member-task-actions";
 import { MyTasksView } from "./my-tasks-view";
 
-/** The member's tasks on Resumen. Loads once; every action answers with the fresh list. */
-export function MyTasksContainer() {
-  const [tasks, setTasks] = useState<TaskView[]>([]);
+/**
+ * The member's Tareas tab. Loads once; every action answers with the fresh list. `onPendingChange` keeps the
+ * tab's badge in step with what the member just did.
+ */
+export function MyTasksContainer({ onPendingChange }: { onPendingChange?: (count: number) => void } = {}) {
+  const [tasks, setTasksState] = useState<TaskView[]>([]);
+  const [loading, setLoading] = useState(true);
+  const report = useRef(onPendingChange);
+  report.current = onPendingChange;
+  const setTasks = (next: TaskView[]) => {
+    setTasksState(next);
+    report.current?.(next.filter((t) => !t.doneAt).length);
+  };
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TaskError | null>(null);
@@ -16,12 +26,18 @@ export function MyTasksContainer() {
 
   useEffect(() => {
     let live = true;
-    // A failed load leaves the card hidden: Resumen still works without it.
     loadMyTasks()
       .then((result) => {
-        if (live && result.ok) setTasks(result.tasks);
+        if (!live) return;
+        if (result.ok) {
+          setTasksState(result.tasks);
+          report.current?.(result.tasks.filter((t) => !t.doneAt).length);
+        } else {
+          setError(result.error);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => live && setError("failed"))
+      .finally(() => live && setLoading(false));
     return () => {
       live = false;
     };
@@ -49,6 +65,7 @@ export function MyTasksContainer() {
 
   return (
     <MyTasksView
+      loading={loading}
       tasks={tasks}
       drafts={drafts}
       busy={busy}

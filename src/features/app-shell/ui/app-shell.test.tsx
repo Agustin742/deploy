@@ -11,6 +11,7 @@ import { mondayOf, todayIso } from "@/shared/lib/dates";
 import { shellUi } from "../store/ui-store";
 import { AppShell } from "./app-shell";
 import { pickOption } from "@/shared/ui/select-testing";
+import { loadMyTasks } from "@/features/member-tasks/infrastructure/member-task-actions";
 
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
@@ -69,6 +70,7 @@ describe("AppShell", () => {
       const nav = screen.getByRole("navigation", { name: "Secciones" });
       expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual([
         "Resumen",
+        "Tareas",
         "Postulaciones",
         "Análisis",
         "Plan",
@@ -103,6 +105,41 @@ describe("AppShell", () => {
       const more = within(screen.getByRole("menu", { name: "Más secciones" }));
       expect(more.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Red", "Visibilidad", "Búsqueda diaria"]);
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
+      expect(within(screen.getByRole("navigation", { name: "Secciones" })).queryByRole("button", { name: /Tareas/ })).toBeNull();
+      expect(loadMyTasks).not.toHaveBeenCalled();
+    });
+
+    it("gives members a Tareas tab with the pending count, also before any application", async () => {
+      vi.mocked(loadMyTasks).mockResolvedValue({
+        ok: true,
+        tasks: [
+          {
+            id: 1,
+            title: "Actualizar el titular",
+            description: "",
+            wantsDeliverable: false,
+            steps: [],
+            deliverable: "",
+            doneAt: null,
+            createdAt: "2026-12-10T15:00:00.000Z",
+            authorEmail: "carla@example.com",
+          },
+        ],
+      });
+      render(<AppShell />);
+      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
+      await waitFor(() => expect(nav.getByRole("button", { name: /^Tareas/ }).textContent).toContain("1"));
+      expect(screen.queryByRole("heading", { name: "Actualizar el titular" })).toBeNull();
+      fireEvent.click(nav.getByRole("button", { name: /^Tareas/ }));
+      expect(screen.getByRole("heading", { level: 2, name: "Tareas" })).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: "Actualizar el titular" })).toBeTruthy();
+    });
+
+    it("tells members with no tasks where they will appear", async () => {
+      vi.mocked(loadMyTasks).mockResolvedValue({ ok: true, tasks: [] });
+      render(<AppShell />);
+      fireEvent.click(tab("Tareas"));
+      expect(await screen.findByText(/Cuando tu acompañante te dé una tarea, aparece acá/)).toBeTruthy();
     });
 
     it("keeps the new-application view out of the navigation, behind a global action", () => {

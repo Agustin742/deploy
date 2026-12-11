@@ -43,18 +43,19 @@ describe("MyTasksContainer", () => {
   });
   afterEach(cleanup);
 
-  it("shows nothing when the member has no tasks", async () => {
+  it("says where tasks will appear when the member has none, and reports zero pending", async () => {
     load.mockResolvedValue(ok([]));
-    const { container } = render(<MyTasksContainer />);
-    await waitFor(() => expect(load).toHaveBeenCalled());
-    expect(container.textContent).toBe("");
+    const onPendingChange = vi.fn();
+    render(<MyTasksContainer onPendingChange={onPendingChange} />);
+    expect(await screen.findByText("Todavía no tenés tareas")).toBeTruthy();
+    expect(onPendingChange).toHaveBeenLastCalledWith(0);
   });
 
   it("lists pending tasks with their checklist and ticks a step", async () => {
     load.mockResolvedValue(ok([task()]));
     tick.mockResolvedValue(ok([task({ steps: [{ id: "a", text: "Elegir a quiénes", done: true }, { id: "b", text: "Escribirles", done: false }] })]));
     render(<MyTasksContainer />);
-    expect(await screen.findByRole("heading", { name: "Tus tareas" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Tareas" })).toBeTruthy();
     const c = await card();
     expect(c.getByText("De tu red, sobre roles de QA")).toBeTruthy();
     expect(c.getByText("0 de 2 pasos")).toBeTruthy();
