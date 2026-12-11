@@ -150,5 +150,14 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1796841317543,
     "hash": "090a04ededc24e42adba020cbc9ef024989c429132a55f513ae1f5bc1478b078"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `reminder_emails` (\n\t`user_id` varchar(36) NOT NULL,\n\t`last_sent_on` varchar(32) NOT NULL DEFAULT '',\n\t`last_keys` text NOT NULL DEFAULT (''),\n\t`unsubscribed_at` timestamp(3),\n\tCONSTRAINT `reminder_emails_user_id` PRIMARY KEY(`user_id`)\n);\n",
+      "\nALTER TABLE `reminder_emails` ADD CONSTRAINT `reminder_emails_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;"
+    ],
+    "bps": true,
+    "folderMillis": 1797008311132,
+    "hash": "632e912a4504e2e0b3c266cb04c3c6df532dd2ef2d716970d4d5d4b0ad7139d1"
   }
 ];
