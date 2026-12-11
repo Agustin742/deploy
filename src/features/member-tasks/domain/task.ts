@@ -33,7 +33,7 @@ export interface TaskInput {
 export const TASK_LIMITS = { title: 120, description: 2000, step: 200, deliverable: 2000 } as const;
 export const MAX_STEPS = 20;
 
-export type TaskError = "forbidden" | "not_found" | "invalid_title" | "invalid_description" | "invalid_steps" | "failed";
+export type TaskError = "forbidden" | "not_found" | "invalid_title" | "invalid_description" | "invalid_steps" | "missing_deliverable" | "failed";
 export type TaskResult = { ok: true; tasks: TaskView[] } | { ok: false; error: TaskError };
 
 export const TASK_ERROR_TEXT: Record<TaskError, string> = {
@@ -42,13 +42,14 @@ export const TASK_ERROR_TEXT: Record<TaskError, string> = {
   invalid_title: `Poné un título de hasta ${TASK_LIMITS.title} caracteres.`,
   invalid_description: `La descripción puede tener hasta ${TASK_LIMITS.description} caracteres.`,
   invalid_steps: `El checklist admite hasta ${MAX_STEPS} pasos de hasta ${TASK_LIMITS.step} caracteres.`,
+  missing_deliverable: `Esta tarea pide un entregable: escribí un texto o pegá un link (hasta ${TASK_LIMITS.deliverable} caracteres).`,
   failed: "No pudimos guardar el cambio. Intentá de nuevo.",
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
 /** The cleaned input, or which field is wrong. Server actions get anything, so every field is checked. */
-export function validateTaskInput(raw: unknown): TaskInput | Exclude<TaskError, "forbidden" | "not_found" | "failed"> {
+export function validateTaskInput(raw: unknown): TaskInput | "invalid_title" | "invalid_description" | "invalid_steps" {
   if (!isRecord(raw) || typeof raw.title !== "string" || typeof raw.description !== "string" || typeof raw.wantsDeliverable !== "boolean") {
     return "invalid_title";
   }
@@ -89,4 +90,21 @@ export function parseSteps(raw: string): TaskStep[] {
   } catch {
     return [];
   }
+}
+
+/** The checklist with one step ticked or unticked; null when the step is not in it. */
+export function tickStep(steps: readonly TaskStep[], stepId: string, done: boolean): TaskStep[] | null {
+  if (!steps.some((s) => s.id === stepId)) return null;
+  return steps.map((s) => (s.id === stepId ? { ...s, done } : s));
+}
+
+/**
+ * What to save as the deliverable when the member marks the task done: the trimmed text or link when the
+ * task asks for one (required then), '' when it does not.
+ */
+export function validateDeliverable(raw: unknown, wanted: boolean): string | "missing_deliverable" {
+  if (!wanted) return "";
+  if (typeof raw !== "string") return "missing_deliverable";
+  const text = raw.trim();
+  return text && text.length <= TASK_LIMITS.deliverable ? text : "missing_deliverable";
 }

@@ -17,7 +17,7 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 ## Tasks
 
 - T1 [S1 S2 S5] Data (table `member_tasks`, migration 0011) + companion CRUD on the member's page `/app/admin/usuarios/[id]`, showing ticks and deliverable read-only. Route: inline. Status: done in e088245 (unit 9/9, staff-task-actions db 5/5, migrate-on-start db 3/3, tsc + eslint clean). Risk: item 2 (permissions on server actions, covered by db tests).
-- T2 [S3 S4 S6] Member side: pending tasks always visible on Resumen; tick steps, send the deliverable, mark done (and reopen). Route: inline. Status: pending.
+- T2 [S3 S4 S6] Member side: pending tasks always visible on Resumen; tick steps, send the deliverable, mark done (and reopen). Route: inline. Status: done (unit: member-tasks + summary + app-shell 94/94, member-task-actions db 4/4, tsc + eslint clean). Risk: item 2 (member actions check task ownership from the session).
 - T3 [S7] Reminders: pending tasks in Pendientes and in the daily email. Route: inline. Status: pending.
 
 ## Log
@@ -26,3 +26,4 @@ Branch: feat/member-tasks. Delivery: ask-on-risk, one commit per task. Runner: `
 - L2 2026-12-11 owner: "Claro, el entregable tiene que ser algo que el usuario, el cliente mande, digamos. Que puede ser tanto el texto este que vos decís o el link, o no, nada de eso. Y la checklist tiene que actualizarse tanto para el cliente como para el usuario, ¿eh? O sea, para el acompañante como para el cliente. Eso lo ocurre. el cliente marca uno de los pasos del checklist, al acompañante le tiene que aparecer Pepito hizo el paso 1. O no sé, la listita y un tilde. El acompañante no puede marcar la lista, pero sí puede editarla después si quiere, evidentemente. Y bueno, poder borrarla es un puto crudo." (read as "poder borrarla, es un CRUD")
 - L3 Plan: reuse the follow-up pattern (server actions re-check the role, member id from the session), Pendientes and the P10 digest for T3. Next: T1.
 - L4 2026-12-11 T1 done (e088245): table member_tasks (migration 0011, additive), staff actions create/update/delete re-check isMemberInScope; edit keeps ticks by step id; panel "Tareas" on the member page. Next: T2 member side.
+- L5 2026-12-11 T2 done: member actions loadMyTasks / tickMyTaskStep / completeMyTask / reopenMyTask (owner check from the session, deliverable required only when the task asks); "Tus tareas" on Resumen above Pendientes, shown even with no applications (found while wiring: the slot sat inside the totalApps branch). Next: T3 reminders.

@@ -24,9 +24,13 @@ export async function listTasks(db: Database, memberId: string): Promise<TaskVie
   return [...views.filter((t) => !t.doneAt), ...views.filter((t) => t.doneAt)];
 }
 
-export async function findTask(db: Database, id: number): Promise<{ memberId: string; steps: TaskStep[] } | null> {
-  const [row] = await db.select({ memberId: memberTasks.memberId, steps: memberTasks.steps }).from(memberTasks).where(eq(memberTasks.id, id)).limit(1);
-  return row ? { memberId: row.memberId, steps: parseSteps(row.steps) } : null;
+export async function findTask(db: Database, id: number): Promise<{ memberId: string; steps: TaskStep[]; wantsDeliverable: boolean } | null> {
+  const [row] = await db
+    .select({ memberId: memberTasks.memberId, steps: memberTasks.steps, wantsDeliverable: memberTasks.wantsDeliverable })
+    .from(memberTasks)
+    .where(eq(memberTasks.id, id))
+    .limit(1);
+  return row ? { memberId: row.memberId, steps: parseSteps(row.steps), wantsDeliverable: row.wantsDeliverable } : null;
 }
 
 export async function insertTask(

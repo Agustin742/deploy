@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_STEPS, mergeSteps, parseSteps, TASK_LIMITS, validateTaskInput } from "./task";
+import { MAX_STEPS, mergeSteps, parseSteps, TASK_LIMITS, tickStep, validateDeliverable, validateTaskInput } from "./task";
 
 const ids = () => {
   let n = 0;
@@ -55,5 +55,34 @@ describe("parseSteps", () => {
     expect(parseSteps('[{"id":"a","text":"Uno","done":true},{"id":2},"x"]')).toEqual([{ id: "a", text: "Uno", done: true }]);
     expect(parseSteps("no es json")).toEqual([]);
     expect(parseSteps("")).toEqual([]);
+  });
+});
+
+describe("tickStep", () => {
+  const steps = [
+    { id: "a", text: "Uno", done: false },
+    { id: "b", text: "Dos", done: true },
+  ];
+
+  it("ticks or unticks one step and leaves the rest", () => {
+    expect(tickStep(steps, "a", true)).toEqual([
+      { id: "a", text: "Uno", done: true },
+      { id: "b", text: "Dos", done: true },
+    ]);
+    expect(tickStep(steps, "b", false)?.[1].done).toBe(false);
+  });
+
+  it("answers null for a step that is not in the list", () => {
+    expect(tickStep(steps, "zz", true)).toBeNull();
+  });
+});
+
+describe("validateDeliverable", () => {
+  it("asks for a text or link only when the task wants one", () => {
+    expect(validateDeliverable("  https://linkedin.com/in/ana  ", true)).toBe("https://linkedin.com/in/ana");
+    expect(validateDeliverable("   ", true)).toBe("missing_deliverable");
+    expect(validateDeliverable("a".repeat(TASK_LIMITS.deliverable + 1), true)).toBe("missing_deliverable");
+    expect(validateDeliverable(42, true)).toBe("missing_deliverable");
+    expect(validateDeliverable("lo que sea", false)).toBe("");
   });
 });

@@ -26,6 +26,13 @@ vi.mock("@/features/scheduling/infrastructure/booking-actions", () => ({
   cancelMySession: vi.fn(async () => ({ ok: false, error: "failed" })),
 }));
 
+vi.mock("@/features/member-tasks/infrastructure/member-task-actions", () => ({
+  loadMyTasks: vi.fn(async () => ({ ok: true, tasks: [] })),
+  tickMyTaskStep: vi.fn(async () => ({ ok: false, error: "failed" })),
+  completeMyTask: vi.fn(async () => ({ ok: false, error: "failed" })),
+  reopenMyTask: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
 vi.mock("@/features/scheduling/infrastructure/agenda-actions", () => ({
   saveAvailability: vi.fn(async () => ({ ok: false, error: "failed" })),
   cancelSession: vi.fn(async () => ({ ok: false, error: "failed" })),
