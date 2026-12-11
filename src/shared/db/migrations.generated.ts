@@ -170,5 +170,15 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797015191692,
     "hash": "d8695a42eb2a954a4fac3c25f1ca2e3bd45cb2e7bf1e3e80c90d598e33664df9"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `member_tasks` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`member_id` varchar(36) NOT NULL,\n\t`author_email` varchar(255) NOT NULL,\n\t`title` varchar(160) NOT NULL,\n\t`description` text NOT NULL DEFAULT (''),\n\t`wants_deliverable` boolean NOT NULL DEFAULT false,\n\t`steps` text NOT NULL DEFAULT (''),\n\t`deliverable` text NOT NULL DEFAULT (''),\n\t`done_at` timestamp(3),\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `member_tasks_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `member_tasks` ADD CONSTRAINT `member_tasks_member_id_user_id_fk` FOREIGN KEY (`member_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `member_tasks_member_idx` ON `member_tasks` (`member_id`,`created_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797021302455,
+    "hash": "b37d4ecefbbe844665851642b3ae6498a14cba66371a34b614c851754c116f81"
   }
 ];

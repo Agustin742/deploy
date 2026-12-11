@@ -78,6 +78,13 @@
       "when": 1797015191692,
       "tag": "0010_skinny_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1797021302455,
+      "tag": "0011_short_luckman",
+      "breakpoints": true
     }
   ]
 }

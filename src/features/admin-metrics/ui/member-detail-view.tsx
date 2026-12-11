@@ -13,6 +13,8 @@ export interface MemberDetailViewProps {
   detail: UserDetail;
   /** The staff's follow-up notes, shown under the member's status. */
   followUp?: ReactNode;
+  /** The member's tasks panel, above the follow-up notes. */
+  tasks?: ReactNode;
 }
 
 const sectionTitle = "mb-4 font-display text-section font-bold";
@@ -42,7 +44,7 @@ function Counts({ items, empty }: { items: NameCount[]; empty: string }) {
   return items.map((i) => <BarRow key={i.name} label={i.name} title={i.name} pct={(i.count / top) * 100} value={i.count} />);
 }
 
-export function MemberDetailView({ member, detail, followUp }: MemberDetailViewProps) {
+export function MemberDetailView({ member, detail, followUp, tasks }: MemberDetailViewProps) {
   const { summary, weeks, totals, onboarding, records, status } = detail;
   const weekLabels = weeks.map((w) => `Semana del ${dateLabel(w.monday)}`);
   const weekShort = weeks.map((w) => dateLabel(w.monday).slice(0, 5));
@@ -113,6 +115,7 @@ export function MemberDetailView({ member, detail, followUp }: MemberDetailViewP
         </dl>
       </section>
 
+      {tasks}
       {followUp}
 
       <div className={`${gridTwo} mb-6`}>

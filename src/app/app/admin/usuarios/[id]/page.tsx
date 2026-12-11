@@ -12,6 +12,8 @@ import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { normalizeEmail } from "@/features/access/domain/email";
 import { notesFor } from "@/features/follow-up/infrastructure/notes-view";
 import { MemberNotesContainer } from "@/features/follow-up/ui/member-notes-container";
+import { listTasks } from "@/features/member-tasks/infrastructure/tasks-repository";
+import { StaffTasksContainer } from "@/features/member-tasks/ui/staff-tasks-container";
 import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
@@ -31,11 +33,12 @@ async function MemberContent({ params }: { params: Promise<{ id: string }> }) {
   if (!data) notFound();
   const { member, state, events } = data;
   // readMemberData already checked the member is in the viewer's scope.
-  const notes = await notesFor(db, actor, member.id);
+  const [notes, tasks] = await Promise.all([notesFor(db, actor, member.id), listTasks(db, member.id)]);
   return (
     <MemberDetailView
       member={{ name: member.name, email: member.email, joinedAt: member.joinedAt.toISOString() }}
       detail={computeUserDetail(state, events, new Date(), member)}
+      tasks={<StaffTasksContainer memberId={member.id} memberName={member.name || member.email} initialTasks={tasks} />}
       followUp={<MemberNotesContainer memberId={member.id} initialNotes={notes} />}
     />
   );
