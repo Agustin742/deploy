@@ -117,4 +117,22 @@ describe("computeUserDetail", () => {
     const state: AppState = { ...blank(), checks: { "2026-12": { linkedin: [1, 3], bumeran: [3, 9] }, "2026-11": { linkedin: [5] } } };
     expect(computeUserDetail(state, [], NOW).searchDaysThisMonth).toBe(3);
   });
+
+  it("gives the progress per area of the current month, weekly and monthly objectives together", () => {
+    const o = (patch: Partial<AppState["objetivos"][number]>) => ({ ...({} as AppState["objetivos"][number]), ...patch });
+    const state: AppState = {
+      ...blank(),
+      objetivos: [
+        o({ id: "w1", periodo: "Semanal", semana: "2026-12-07", variable: "Mejora continua", estado: "Hecho" }),
+        o({ id: "w2", periodo: "Semanal", semana: "2026-12-07", variable: "Mejora continua", estado: "Pendiente" }),
+        o({ id: "m1", periodo: "Mensual", mes: "2026-12", variable: "Networking estratégico", estado: "Hecho" }),
+        o({ id: "old", periodo: "Semanal", semana: "2026-11-23", variable: "Mejora continua", estado: "Hecho" }),
+        o({ id: "nov", periodo: "Mensual", mes: "2026-11", variable: "Inglés", estado: "Hecho" }),
+      ],
+    };
+    expect(computeUserDetail(state, [], NOW).areas).toEqual([
+      { name: "Networking estratégico", done: 1, total: 1, pct: 100 },
+      { name: "Mejora continua", done: 1, total: 2, pct: 50 },
+    ]);
+  });
 });

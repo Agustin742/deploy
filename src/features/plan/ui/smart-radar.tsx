@@ -22,10 +22,15 @@ const detail = (a: AreaProgress) => `${a.done} de ${a.total} ${a.total === 1 ? "
  * The SMART radar ("rombo"): one axis per area with objectives in the period, reaching out as more of them
  * are done. A single series in the accent; the list below carries the same numbers as text.
  */
-export function SmartRadar({ areas }: { areas: AreaProgress[] }) {
+const MEMBER_TEXT = {
+  empty: "Elegí un área en tus objetivos para ver tu avance por área.",
+  few: "El rombo aparece cuando tus objetivos estén en 3 áreas o más.",
+};
+
+export function SmartRadar({ areas, text = MEMBER_TEXT }: { areas: AreaProgress[]; text?: { empty: string; few: string } }) {
   const [hover, setHover] = useState<number | null>(null);
   if (!areas.length) {
-    return <p className="text-small text-muted">Elegí un área en tus objetivos para ver tu avance por área.</p>;
+    return <p className="text-small text-muted">{text.empty}</p>;
   }
   const n = areas.length;
   const active = hover === null ? null : areas[hover];
@@ -97,7 +102,7 @@ export function SmartRadar({ areas }: { areas: AreaProgress[] }) {
           ) : null}
         </div>
       ) : (
-        <p className="text-small text-muted">El rombo aparece cuando tus objetivos estén en 3 áreas o más.</p>
+        <p className="text-small text-muted">{text.few}</p>
       )}
       <ul aria-label="Avance por área" className="m-0 list-none divide-y divide-line p-0 text-small">
         {areas.map((a) => (

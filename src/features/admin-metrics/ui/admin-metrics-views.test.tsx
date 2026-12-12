@@ -174,6 +174,28 @@ describe("MetricsOverviewView", () => {
 });
 
 describe("MemberDetailView", () => {
+  it("shows the member's progress per area this month", () => {
+    const detail = {
+      ...computeUserDetail(blank(), [], NOW),
+      areas: [{ name: "Mejora continua", done: 1, total: 2, pct: 50 }],
+    };
+    render(<MemberDetailView member={{ name: "Ana", email: "ana@example.com", joinedAt: "2026-11-01T10:00:00.000Z" }} detail={detail} />);
+    expect(screen.getByRole("heading", { name: "Avance por área este mes" })).toBeTruthy();
+    const list = within(screen.getByRole("list", { name: "Avance por área" }));
+    expect(list.getByText("Mejora continua").closest("li")?.textContent).toContain("1 de 2 hechos (50%)");
+    expect(screen.getByText("El rombo aparece cuando sus objetivos estén en 3 áreas o más.")).toBeTruthy();
+  });
+
+  it("says so when the member has no objective with an area this month", () => {
+    render(
+      <MemberDetailView
+        member={{ name: "Ana", email: "ana@example.com", joinedAt: "2026-11-01T10:00:00.000Z" }}
+        detail={computeUserDetail(blank(), [], NOW)}
+      />,
+    );
+    expect(screen.getByText("Este mes todavía no tiene objetivos con un área.")).toBeTruthy();
+  });
+
   it("shows the member's numbers and never their free text", () => {
     const base = blank();
     const state = {

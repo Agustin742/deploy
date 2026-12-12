@@ -1,5 +1,7 @@
 import { hasCv } from "@/features/matching/domain/engine";
+import { VARS } from "@/features/plan/domain/indicators";
 import { isSent } from "@/features/plan/domain/metrics";
+import { areaProgress, type AreaProgress } from "@/features/plan/domain/radar";
 import type { AppState } from "@/features/state/domain/types";
 import { computeSummary, type Summary } from "@/features/summary/domain/summary";
 import { addDays, iso, mondayOf } from "@/shared/lib/dates";
@@ -50,6 +52,8 @@ export interface UserDetail {
   totals: { logins: number; cvUploads: number; reports: number };
   interviews: NameCount[];
   objectives: NameCount[];
+  /** The SMART radar for the companion: share of objectives done per area this month (weekly and monthly). */
+  areas: AreaProgress[];
   onboarding: { cv: boolean; headline: boolean; goal: boolean; base: boolean; brand: boolean; modules: number; modulesTotal: number };
   records: { posts: number; red: number; tiempos: number; revisiones: number; metricas: number; empleadores: number; experimentos: number; descansos: number };
   searchDaysThisMonth: number;
@@ -124,6 +128,12 @@ export function computeUserDetail(
     interviews: countBy(
       state.apps.flatMap((a) => (a.entrevistas ?? []).map((i) => i.etapa)),
       "Sin etapa",
+    ),
+    areas: areaProgress(
+      state.objetivos.filter((o) =>
+        o.periodo === "Mensual" ? o.mes === today.slice(0, 7) : (o.semana || "").slice(0, 7) === today.slice(0, 7),
+      ),
+      VARS.map((v) => v.n),
     ),
     objectives: countBy(
       state.objetivos.map((o) => o.estado),

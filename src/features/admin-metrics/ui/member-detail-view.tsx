@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SmartRadar } from "@/features/plan/ui/smart-radar";
 import { CountChart } from "@/shared/ui/count-chart";
 import { BarRow, Chip } from "@/shared/ui/primitives";
 import { gridTwo, panel, smallMuted } from "@/shared/ui/styles";
@@ -169,6 +170,20 @@ export function MemberDetailView({ member, detail, followUp, tasks }: MemberDeta
           <Counts items={detail.objectives} empty="Todavía no cargó objetivos." />
         </section>
       </div>
+
+      <section className={`${panel} mb-6`} aria-labelledby="member-areas">
+        <h2 id="member-areas" className={sectionTitle}>
+          Avance por área este mes
+        </h2>
+        <p className={`${smallMuted} -mt-2 mb-4`}>Cuántos de sus objetivos del mes (semanales y mensuales) hizo en cada área.</p>
+        <SmartRadar
+          areas={detail.areas}
+          text={{
+            empty: "Este mes todavía no tiene objetivos con un área.",
+            few: "El rombo aparece cuando sus objetivos estén en 3 áreas o más.",
+          }}
+        />
+      </section>
 
       <div className={gridTwo}>
         <section className={panel} aria-labelledby="member-onboarding">
