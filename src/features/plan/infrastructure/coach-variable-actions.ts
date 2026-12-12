@@ -8,7 +8,9 @@ import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
 import {
   MAX_COACH_VARIABLES,
+  validateExample,
   validateVariableName,
+  type CoachArea,
   type CoachVariableError,
   type CoachVariablesResult,
 } from "../domain/coach-variables";
@@ -44,13 +46,16 @@ export async function loadCoachVariables(): Promise<CoachVariablesResult> {
   return respond(async () => undefined);
 }
 
-export async function addCoachVariable(name: string): Promise<CoachVariablesResult> {
+/** Adds a variable with an optional example objective, which the members see while writing one for that area. */
+export async function addCoachVariable(name: string, example?: string): Promise<CoachVariablesResult> {
   return respond(async (db, key) => {
     const current = await listCoachVariables(db, key);
     if (current.length >= MAX_COACH_VARIABLES) return "too_many";
     const clean = validateVariableName(name, current.map((v) => v.name));
     if (clean === "invalid" || clean === "duplicate") return clean;
-    await insertCoachVariable(db, key, clean);
+    const cleanExample = validateExample(example);
+    if (cleanExample === "invalid") return "invalid";
+    await insertCoachVariable(db, key, clean, cleanExample);
   });
 }
 
@@ -62,11 +67,11 @@ export async function removeCoachVariable(id: number): Promise<CoachVariablesRes
 }
 
 /**
- * The names the signed-in person sees next to the base variables: their admin's list, or the owners'
+ * The areas (name and example) the signed-in person sees next to the base variables: their admin's list, or the owners'
  * list when no admin follows them. An admin sees their own list and an owner the owners' list, so both
  * can check what their members get.
  */
-export async function loadMyCoachVariableNames(): Promise<{ ok: true; names: string[] } | { ok: false }> {
+export async function loadMyCoachAreas(): Promise<{ ok: true; areas: CoachArea[] } | { ok: false }> {
   const session = await requireAllowedSession();
   if (!session) return { ok: false };
   try {
@@ -77,7 +82,7 @@ export async function loadMyCoachVariableNames(): Promise<{ ok: true; names: str
       const entry = await findAllowed(db, email);
       key = entry?.role === "admin" ? email : (entry?.mentorEmail ?? null);
     }
-    return { ok: true, names: (await listCoachVariables(db, key)).map((v) => v.name) };
+    return { ok: true, areas: (await listCoachVariables(db, key)).map(({ name, example }) => ({ name, example })) };
   } catch (error) {
     console.error("Loading coach variables failed", error);
     return { ok: false };

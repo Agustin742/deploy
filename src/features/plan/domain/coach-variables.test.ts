@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_VARIABLE_NAME, validateVariableName, withCoachVariables } from "./coach-variables";
+import { MAX_EXAMPLE, MAX_VARIABLE_NAME, validateExample, validateVariableName, withCoachVariables } from "./coach-variables";
 
 describe("validateVariableName", () => {
   it("trims and collapses spaces", () => {
@@ -21,5 +21,14 @@ describe("validateVariableName", () => {
 describe("withCoachVariables", () => {
   it("adds the companion's variables after the program ones, once", () => {
     expect(withCoachVariables(["Mejora continua"], ["Inglés", "Mejora continua"])).toEqual(["Mejora continua", "Inglés"]);
+  });
+});
+
+describe("validateExample", () => {
+  it("is optional, trimmed and limited", () => {
+    expect(validateExample(undefined)).toBe("");
+    expect(validateExample("  Practicar 20 minutos   por día ")).toBe("Practicar 20 minutos por día");
+    expect(validateExample("x".repeat(MAX_EXAMPLE + 1))).toBe("invalid");
+    expect(validateExample(3)).toBe("invalid");
   });
 });

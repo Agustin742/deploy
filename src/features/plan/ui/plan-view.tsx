@@ -7,6 +7,7 @@ import { Bar, Chip, EmptyState, Notice, PageHead, Tag } from "@/shared/ui/primit
 import { btn, btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
 import type { BoardVariable } from "../domain/board";
 import { MAX_VARS } from "../domain/indicators";
+import type { CoachArea } from "../domain/coach-variables";
 import type { AreaProgress } from "../domain/radar";
 import { ObjectiveCard, type ObjectiveField } from "./objective-card";
 import { SmartRadar } from "./smart-radar";
@@ -51,6 +52,8 @@ export interface PlanViewProps {
   objectives: Objetivo[];
   /** Focus areas an objective of this period can be linked to. */
   areaOptions: string[];
+  /** The companion's own areas, for the example shown while writing an objective. */
+  coachAreas: CoachArea[];
   onAddObjective: () => void;
   onObjectiveField: ObjectiveField;
   onDeleteObjective: (id: string) => void;
@@ -273,7 +276,7 @@ export function PlanView(p: PlanViewProps) {
         {p.objectives.length ? (
           <div className="grid max-w-3xl gap-4">
             {p.objectives.map((o) => (
-              <ObjectiveCard key={o.id} objective={o} areaOptions={p.areaOptions} onField={p.onObjectiveField} onDelete={p.onDeleteObjective} />
+              <ObjectiveCard key={o.id} objective={o} areaOptions={p.areaOptions} coachAreas={p.coachAreas} onField={p.onObjectiveField} onDelete={p.onDeleteObjective} />
             ))}
           </div>
         ) : (

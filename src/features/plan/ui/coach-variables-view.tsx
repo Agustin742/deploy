@@ -1,11 +1,11 @@
-import { MAX_COACH_VARIABLES, MAX_VARIABLE_NAME, type CoachVariable, type CoachVariableError } from "../domain/coach-variables";
+import { MAX_COACH_VARIABLES, MAX_EXAMPLE, MAX_VARIABLE_NAME, type CoachVariable, type CoachVariableError } from "../domain/coach-variables";
 import { VARS } from "../domain/indicators";
 import { btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel } from "@/shared/ui/styles";
 import { Notice } from "@/shared/ui/primitives";
 
 const ERRORS: Record<CoachVariableError, string> = {
   forbidden: "No tenés permiso para cambiar estas variables.",
-  invalid: `Escribí un nombre de hasta ${MAX_VARIABLE_NAME} caracteres.`,
+  invalid: `Escribí un nombre de hasta ${MAX_VARIABLE_NAME} caracteres y un ejemplo de hasta ${MAX_EXAMPLE}.`,
   duplicate: "Esa variable ya existe.",
   too_many: `Llegaste al máximo de ${MAX_COACH_VARIABLES} variables propias.`,
   failed: "No se pudo guardar. Probá de nuevo.",
@@ -16,9 +16,11 @@ const BASE = VARS.filter((v) => v.t === "actual").map((v) => v.n);
 export interface CoachVariablesViewProps {
   variables: CoachVariable[];
   draft: string;
+  example: string;
   busy: boolean;
   error: CoachVariableError | null;
   onDraftChange: (value: string) => void;
+  onExampleChange: (value: string) => void;
   onAdd: () => void;
   onRemove: (id: number) => void;
 }
@@ -27,7 +29,17 @@ export interface CoachVariablesViewProps {
  * An objective in the Plan belongs to an area (a variable). Everyone has the base ones; a companion adds
  * areas they work on with their own members.
  */
-export function CoachVariablesView({ variables, draft, busy, error, onDraftChange, onAdd, onRemove }: CoachVariablesViewProps) {
+export function CoachVariablesView({
+  variables,
+  draft,
+  example,
+  busy,
+  error,
+  onDraftChange,
+  onExampleChange,
+  onAdd,
+  onRemove,
+}: CoachVariablesViewProps) {
   return (
     <>
       <h1 className="mb-1 mt-4 font-display text-xl font-bold">Variables</h1>
@@ -47,7 +59,10 @@ export function CoachVariablesView({ variables, draft, busy, error, onDraftChang
             <ul aria-label="Tus variables" className="m-0 mb-3 list-none divide-y divide-line p-0">
               {variables.map((v) => (
                 <li key={v.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="min-w-0">{v.name}</span>
+                  <span className="min-w-0">
+                    <span className="block">{v.name}</span>
+                    {v.example ? <span className="block text-small text-muted">Ej. {v.example}</span> : null}
+                  </span>
                   <button
                     type="button"
                     className={`${btnGhost} ${btnSmall}`}
@@ -62,13 +77,13 @@ export function CoachVariablesView({ variables, draft, busy, error, onDraftChang
             </ul>
           )}
           <form
-            className="flex flex-wrap items-end gap-2"
+            className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               onAdd();
             }}
           >
-            <label className={`${fieldLabel} min-w-[14rem] flex-1`}>
+            <label className={fieldLabel}>
               Nueva variable
               <input
                 className={input}
@@ -78,9 +93,27 @@ export function CoachVariablesView({ variables, draft, busy, error, onDraftChang
                 onChange={(e) => onDraftChange(e.target.value)}
               />
             </label>
-            <button type="submit" className={btnPrimary} disabled={busy || !draft.trim()}>
-              Agregar variable
-            </button>
+            <div className="grid gap-1">
+              <label className={fieldLabel}>
+                Objetivo de ejemplo (opcional)
+                <input
+                  className={input}
+                  value={example}
+                  maxLength={MAX_EXAMPLE}
+                  aria-describedby="coach-example-hint"
+                  placeholder="Ej. Practicar 20 minutos de conversación por día"
+                  onChange={(e) => onExampleChange(e.target.value)}
+                />
+              </label>
+              <p id="coach-example-hint" className="text-small text-muted">
+                Tus miembros lo ven como ejemplo al escribir un objetivo de esta área.
+              </p>
+            </div>
+            <div>
+              <button type="submit" className={btnPrimary} disabled={busy || !draft.trim()}>
+                Agregar variable
+              </button>
+            </div>
           </form>
           {error ? (
             <div className="mt-3">

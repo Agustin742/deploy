@@ -10,14 +10,14 @@ const ofCoach = (key: CoachKey) => (key === null ? isNull(coachVariables.mentorE
 
 export async function listCoachVariables(db: Database, key: CoachKey): Promise<CoachVariable[]> {
   return db
-    .select({ id: coachVariables.id, name: coachVariables.name })
+    .select({ id: coachVariables.id, name: coachVariables.name, example: coachVariables.example })
     .from(coachVariables)
     .where(ofCoach(key))
     .orderBy(asc(coachVariables.createdAt), asc(coachVariables.id));
 }
 
-export async function insertCoachVariable(db: Database, key: CoachKey, name: string): Promise<void> {
-  await db.insert(coachVariables).values({ mentorEmail: key, name });
+export async function insertCoachVariable(db: Database, key: CoachKey, name: string, example: string): Promise<void> {
+  await db.insert(coachVariables).values({ mentorEmail: key, name, example });
 }
 
 /** Deletes the variable only when it belongs to `key`; another companion's id changes nothing. */

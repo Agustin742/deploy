@@ -8,12 +8,12 @@ import type { ModKey } from "@/features/state/domain/types";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { mondayOf, todayIso } from "@/shared/lib/dates";
 import { buildBoard } from "../domain/board";
-import { withCoachVariables } from "../domain/coach-variables";
+import { withCoachVariables, type CoachArea } from "../domain/coach-variables";
 import { areaProgress } from "../domain/radar";
 import { VARS } from "../domain/indicators";
 import { varOpts, visVars, weekVars } from "../domain/variables";
 import { shiftPlanMonth, shiftWeek, toggleWeekVar } from "../domain/week-selection";
-import { loadMyCoachVariableNames } from "../infrastructure/coach-variable-actions";
+import { loadMyCoachAreas } from "../infrastructure/coach-variable-actions";
 import { PlanView, type PlanPeriod } from "./plan-view";
 
 const DIRECTION_FIELDS = [
@@ -45,7 +45,7 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
   const state = useAppStore((s) => s.state);
   const [today] = useState(todayIso);
   const [period, setPeriod] = useState<PlanPeriod>("Semanal");
-  const coachVariables = useCoachVariables();
+  const coachAreas = useCoachAreas();
   const [planMonth, setPlanMonth] = useState<string | null>(null);
   const currentWeek = mondayOf(today);
   const week = planWeek || currentWeek;
@@ -62,7 +62,10 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
     ),
   );
 
-  const areaOptions = withCoachVariables(varOpts(state, { periodo: period, semana: week }, today), coachVariables);
+  const areaOptions = withCoachVariables(
+    varOpts(state, { periodo: period, semana: week }, today),
+    coachAreas.map((a) => a.name),
+  );
 
   return (
     <PlanView
@@ -86,6 +89,7 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
       }}
       objectives={objectives}
       areaOptions={areaOptions}
+      coachAreas={coachAreas}
       areas={areaProgress(objectives, areaOptions)}
       onAddObjective={() =>
         addRegistryItem(
@@ -127,19 +131,19 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
   );
 }
 
-/** The variables the member's companion added (P12). Loads once; without them the base ones still work. */
-function useCoachVariables(): string[] {
-  const [names, setNames] = useState<string[]>([]);
+/** The areas the member's companion added (P12), with their examples. Loads once; without them the base ones still work. */
+function useCoachAreas(): CoachArea[] {
+  const [areas, setAreas] = useState<CoachArea[]>([]);
   useEffect(() => {
     let live = true;
-    loadMyCoachVariableNames()
+    loadMyCoachAreas()
       .then((result) => {
-        if (live && result.ok) setNames(result.names);
+        if (live && result.ok) setAreas(result.areas);
       })
       .catch(() => undefined);
     return () => {
       live = false;
     };
   }, []);
-  return names;
+  return areas;
 }

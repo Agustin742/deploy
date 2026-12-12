@@ -44,6 +44,10 @@ describe("exampleFor", () => {
     expect(exampleFor("Postulaciones (directas, LinkedIn, plataformas)")).toBe("Postularme a 5 ofertas que encajen con mi perfil");
   });
 
+  it("uses the example the companion wrote for their own variable", () => {
+    expect(exampleFor("Inglés", [{ name: "Inglés", example: "Practicar 20 minutos por día" }])).toBe("Practicar 20 minutos por día");
+  });
+
   it("falls back to a general example for an own variable or no area", () => {
     expect(exampleFor("Inglés")).toBe("Algo concreto que dependa de vos, con una cantidad");
     expect(exampleFor("")).toBe("Algo concreto que dependa de vos, con una cantidad");

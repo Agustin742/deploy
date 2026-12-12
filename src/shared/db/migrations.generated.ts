@@ -189,5 +189,13 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797096397407,
     "hash": "3398219a4307077cb7dd586bb6d626a87f893e05ac383a4319d5cd89d92c1627"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `coach_variables` ADD `example` varchar(200) DEFAULT '' NOT NULL;"
+    ],
+    "bps": true,
+    "folderMillis": 1797099471237,
+    "hash": "46549f32115d76aa42e52b017e5937343305e80729ecec531567f7c9eb1084f3"
   }
 ];

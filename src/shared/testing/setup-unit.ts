@@ -34,7 +34,7 @@ vi.mock("@/features/member-tasks/infrastructure/member-task-actions", () => ({
 }));
 
 vi.mock("@/features/plan/infrastructure/coach-variable-actions", () => ({
-  loadMyCoachVariableNames: vi.fn(async () => ({ ok: true, names: [] })),
+  loadMyCoachAreas: vi.fn(async () => ({ ok: true, areas: [] })),
   loadCoachVariables: vi.fn(async () => ({ ok: false, error: "failed" })),
   addCoachVariable: vi.fn(async () => ({ ok: false, error: "failed" })),
   removeCoachVariable: vi.fn(async () => ({ ok: false, error: "failed" })),

@@ -9,6 +9,7 @@ import { CoachVariablesView } from "./coach-variables-view";
 export function CoachVariablesContainer({ initialVariables }: { initialVariables: CoachVariable[] }) {
   const [variables, setVariables] = useState(initialVariables);
   const [draft, setDraft] = useState("");
+  const [example, setExample] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<CoachVariableError | null>(null);
 
@@ -35,6 +36,11 @@ export function CoachVariablesContainer({ initialVariables }: { initialVariables
     <CoachVariablesView
       variables={variables}
       draft={draft}
+      example={example}
+      onExampleChange={(value) => {
+        setExample(value);
+        setError(null);
+      }}
       busy={busy}
       error={error}
       onDraftChange={(value) => {
@@ -42,7 +48,14 @@ export function CoachVariablesContainer({ initialVariables }: { initialVariables
         setError(null);
       }}
       onAdd={() => {
-        if (draft.trim()) void run(() => addCoachVariable(draft), () => setDraft(""));
+        if (draft.trim())
+          void run(
+            () => addCoachVariable(draft, example),
+            () => {
+              setDraft("");
+              setExample("");
+            },
+          );
       }}
       onRemove={(id) => void run(() => removeCoachVariable(id))}
     />

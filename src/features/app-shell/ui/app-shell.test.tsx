@@ -12,7 +12,7 @@ import { shellUi } from "../store/ui-store";
 import { AppShell } from "./app-shell";
 import { pickOption } from "@/shared/ui/select-testing";
 import { loadMyTasks } from "@/features/member-tasks/infrastructure/member-task-actions";
-import { loadMyCoachVariableNames } from "@/features/plan/infrastructure/coach-variable-actions";
+import { loadMyCoachAreas } from "@/features/plan/infrastructure/coach-variable-actions";
 
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
@@ -428,14 +428,17 @@ describe("AppShell", () => {
     });
 
     it("offers the companion's own variables as areas of an objective", async () => {
-      vi.mocked(loadMyCoachVariableNames).mockResolvedValueOnce({ ok: true, names: ["Inglés"] });
+      vi.mocked(loadMyCoachAreas).mockResolvedValueOnce({ ok: true, areas: [{ name: "Inglés", example: "Practicar 20 minutos por día" }] });
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
-      await waitFor(() => expect(loadMyCoachVariableNames).toHaveBeenCalled());
+      await waitFor(() => expect(loadMyCoachAreas).toHaveBeenCalled());
       await act(async () => {});
       pickOption(screen.getByLabelText("Área"), "Inglés");
       expect(state().objetivos[0].variable).toBe("Inglés");
+      expect((screen.getByLabelText("¿Qué vas a hacer, concretamente?") as HTMLTextAreaElement).placeholder).toBe(
+        "Ej. Practicar 20 minutos por día",
+      );
     });
 
     it("guides an objective one SMART clause at a time, lighting each letter", () => {

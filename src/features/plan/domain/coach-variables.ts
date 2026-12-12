@@ -8,13 +8,19 @@ import { VARS } from "./indicators";
 export interface CoachVariable {
   id: number;
   name: string;
+  /** An example objective for the area, shown to the members while they write one ("" when none). */
+  example: string;
 }
+
+/** What a member's Plan needs of each of their companion's variables. */
+export type CoachArea = Pick<CoachVariable, "name" | "example">;
 
 export type CoachVariableError = "forbidden" | "invalid" | "duplicate" | "too_many" | "failed";
 export type CoachVariablesResult = { ok: true; variables: CoachVariable[] } | { ok: false; error: CoachVariableError };
 
 export const MAX_VARIABLE_NAME = 80;
 export const MAX_COACH_VARIABLES = 20;
+export const MAX_EXAMPLE = 200;
 
 const clean = (name: string) => name.trim().replace(/\s+/g, " ");
 const same = (a: string, b: string) => clean(a).toLocaleLowerCase("es") === clean(b).toLocaleLowerCase("es");
@@ -26,6 +32,14 @@ export function validateVariableName(raw: unknown, taken: string[]): string | "i
   if (!name || name.length > MAX_VARIABLE_NAME) return "invalid";
   if ([...VARS.map((v) => v.n), ...taken].some((t) => same(t, name))) return "duplicate";
   return name;
+}
+
+/** The example to store: optional ("" when missing or blank), trimmed, at most MAX_EXAMPLE characters. */
+export function validateExample(raw: unknown): string | "invalid" {
+  if (raw === undefined || raw === null) return "";
+  if (typeof raw !== "string") return "invalid";
+  const example = clean(raw);
+  return example.length > MAX_EXAMPLE ? "invalid" : example;
 }
 
 /** The area options of an objective: the program's first, then the companion's not already listed. */

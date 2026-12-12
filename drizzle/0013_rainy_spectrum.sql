@@ -1,0 +1,1 @@
+ALTER TABLE `coach_variables` ADD `example` varchar(200) DEFAULT '' NOT NULL;

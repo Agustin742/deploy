@@ -14,7 +14,7 @@ vi.mock("@/features/auth/infrastructure/session", () => ({
 vi.mock("@/shared/db/get-db", () => ({ getDb: () => database.current }));
 
 import { MAX_COACH_VARIABLES } from "../domain/coach-variables";
-import { addCoachVariable, loadCoachVariables, loadMyCoachVariableNames, removeCoachVariable } from "./coach-variable-actions";
+import { addCoachVariable, loadCoachVariables, loadMyCoachAreas, removeCoachVariable } from "./coach-variable-actions";
 
 const asStaff = (email: string, role: Staff["role"]) => {
   staff.current = { session: { user: { email } }, role };
@@ -54,20 +54,20 @@ describe("coach variable actions", () => {
 
   it("keeps each admin's list apart and the owners' list for members with no admin", async () => {
     asStaff("Carla@example.com", "admin");
-    expect(names(await addCoachVariable("  Inglés  "))).toEqual(["Inglés"]);
+    expect(names(await addCoachVariable("  Inglés  ", " Practicar 20 minutos por día "))).toEqual(["Inglés"]);
     asStaff("dario@example.com", "admin");
     expect(names(await addCoachVariable("Portfolio"))).toEqual(["Portfolio"]);
     asStaff("owner@example.com", "owner");
     expect(names(await addCoachVariable("Bienestar"))).toEqual(["Bienestar"]);
 
     asUser("ana@example.com");
-    expect(await loadMyCoachVariableNames()).toEqual({ ok: true, names: ["Inglés"] });
+    expect(await loadMyCoachAreas()).toEqual({ ok: true, areas: [{ name: "Inglés", example: "Practicar 20 minutos por día" }] });
     asUser("beto@example.com");
-    expect(await loadMyCoachVariableNames()).toEqual({ ok: true, names: ["Bienestar"] });
+    expect(await loadMyCoachAreas()).toEqual({ ok: true, areas: [{ name: "Bienestar", example: "" }] });
     asUser("dario@example.com");
-    expect(await loadMyCoachVariableNames()).toEqual({ ok: true, names: ["Portfolio"] });
+    expect(await loadMyCoachAreas()).toEqual({ ok: true, areas: [{ name: "Portfolio", example: "" }] });
     asUser("owner@example.com");
-    expect(await loadMyCoachVariableNames()).toEqual({ ok: true, names: ["Bienestar"] });
+    expect(await loadMyCoachAreas()).toEqual({ ok: true, areas: [{ name: "Bienestar", example: "" }] });
   });
 
   it("refuses duplicates, base variables, bad names and more than the maximum", async () => {
@@ -76,6 +76,7 @@ describe("coach variable actions", () => {
     expect(await addCoachVariable("inglés")).toEqual({ ok: false, error: "duplicate" });
     expect(await addCoachVariable("Mejora continua")).toEqual({ ok: false, error: "duplicate" });
     expect(await addCoachVariable("  ")).toEqual({ ok: false, error: "invalid" });
+    expect(await addCoachVariable("Portfolio", "x".repeat(201))).toEqual({ ok: false, error: "invalid" });
     for (let i = 1; i < MAX_COACH_VARIABLES; i++) await addCoachVariable(`Área ${i}`);
     expect(await addCoachVariable("Una más")).toEqual({ ok: false, error: "too_many" });
   });
@@ -94,6 +95,6 @@ describe("coach variable actions", () => {
   it("answers forbidden without a staff session and nothing without a session", async () => {
     expect(await loadCoachVariables()).toEqual({ ok: false, error: "forbidden" });
     expect(await addCoachVariable("Inglés")).toEqual({ ok: false, error: "forbidden" });
-    expect(await loadMyCoachVariableNames()).toEqual({ ok: false });
+    expect(await loadMyCoachAreas()).toEqual({ ok: false });
   });
 });

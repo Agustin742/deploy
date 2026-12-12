@@ -1,4 +1,5 @@
 import type { Objetivo } from "@/features/state/domain/types";
+import type { CoachArea } from "./coach-variables";
 import { VARS } from "./indicators";
 
 /**
@@ -81,8 +82,12 @@ const EXAMPLES: Record<string, string> = {
 };
 const GENERAL_EXAMPLE = "Algo concreto que dependa de vos, con una cantidad";
 
-/** An example objective for the area: the program's own areas have one; any other gets a general hint. */
-export function exampleFor(variable: string): string {
+/**
+ * An example objective for the area: the program's own areas have one, a companion's variable has the one
+ * they wrote; anything else gets a general hint.
+ */
+export function exampleFor(variable: string, coach: CoachArea[] = []): string {
   const id = VARS.find((v) => v.n === variable)?.id;
-  return (id && EXAMPLES[id]) || GENERAL_EXAMPLE;
+  if (id && EXAMPLES[id]) return EXAMPLES[id];
+  return coach.find((c) => c.name === variable)?.example || GENERAL_EXAMPLE;
 }

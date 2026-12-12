@@ -29,15 +29,19 @@ describe("CoachVariablesContainer", () => {
     expect(screen.getByText("Todavía no agregaste variables propias.")).toBeTruthy();
   });
 
-  it("adds a variable and clears the field", async () => {
-    add.mockResolvedValue({ ok: true, variables: [{ id: 1, name: "Inglés" }] });
+  it("adds a variable with its example objective and clears the fields", async () => {
+    add.mockResolvedValue({ ok: true, variables: [{ id: 1, name: "Inglés", example: "Practicar 20 minutos por día" }] });
     render(<CoachVariablesContainer initialVariables={[]} />);
     const field = screen.getByLabelText("Nueva variable");
+    const example = screen.getByLabelText("Objetivo de ejemplo (opcional)");
     fireEvent.change(field, { target: { value: "Inglés" } });
+    fireEvent.change(example, { target: { value: "Practicar 20 minutos por día" } });
     fireEvent.click(screen.getByRole("button", { name: "Agregar variable" }));
     await waitFor(() => expect(yours().getByText("Inglés")).toBeTruthy());
-    expect(add).toHaveBeenCalledWith("Inglés");
+    expect(yours().getByText("Ej. Practicar 20 minutos por día")).toBeTruthy();
+    expect(add).toHaveBeenCalledWith("Inglés", "Practicar 20 minutos por día");
     expect((field as HTMLInputElement).value).toBe("");
+    expect((example as HTMLInputElement).value).toBe("");
   });
 
   it("says why a variable was refused", async () => {
@@ -50,7 +54,7 @@ describe("CoachVariablesContainer", () => {
 
   it("removes a variable", async () => {
     remove.mockResolvedValue({ ok: true, variables: [] });
-    render(<CoachVariablesContainer initialVariables={[{ id: 4, name: "Inglés" }]} />);
+    render(<CoachVariablesContainer initialVariables={[{ id: 4, name: "Inglés", example: "" }]} />);
     fireEvent.click(yours().getByRole("button", { name: "Quitar Inglés" }));
     await waitFor(() => expect(screen.getByText("Todavía no agregaste variables propias.")).toBeTruthy());
     expect(remove).toHaveBeenCalledWith(4);

@@ -60,6 +60,7 @@ export const coachVariables = mysqlTable(
     id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
     mentorEmail: varchar("mentor_email", { length: 255 }),
     name: varchar("name", { length: 80 }).notNull(),
+    example: varchar("example", { length: 200 }).notNull().default(""),
     createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
   },
   (t) => [index("coach_variables_mentor_idx").on(t.mentorEmail, t.createdAt)],

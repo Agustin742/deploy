@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { Bar, Notice, Select } from "@/shared/ui/primitives";
 import { btn, btnDanger, btnGhost, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
+import type { CoachArea } from "../domain/coach-variables";
 import { addSuggestion, exampleFor, firstOpenStep, SMART_STEPS, smartDone, type SmartField } from "../domain/smart";
 
 export interface ObjectiveField {
@@ -106,11 +107,13 @@ function Ideas({ label, ideas, onPick }: { label: string; ideas: string[]; onPic
 export function ObjectiveCard({
   objective: o,
   areaOptions,
+  coachAreas,
   onField,
   onDelete,
 }: {
   objective: Objetivo;
   areaOptions: string[];
+  coachAreas: CoachArea[];
   onField: ObjectiveField;
   onDelete: (id: string) => void;
 }) {
@@ -148,7 +151,7 @@ export function ObjectiveCard({
                 className={`${input} resize-y font-medium leading-normal text-ink`}
                 rows={2}
                 value={o.objetivo}
-                placeholder={`Ej. ${exampleFor(o.variable)}`}
+                placeholder={`Ej. ${exampleFor(o.variable, coachAreas)}`}
                 onChange={set("objetivo")}
               />
             </label>
