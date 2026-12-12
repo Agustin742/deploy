@@ -9,6 +9,7 @@ import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { mondayOf, todayIso } from "@/shared/lib/dates";
 import { buildBoard } from "../domain/board";
 import { withCoachVariables } from "../domain/coach-variables";
+import { areaProgress } from "../domain/radar";
 import { VARS } from "../domain/indicators";
 import { varOpts, visVars, weekVars } from "../domain/variables";
 import { shiftPlanMonth, shiftWeek, toggleWeekVar } from "../domain/week-selection";
@@ -61,6 +62,8 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
     ),
   );
 
+  const areaOptions = withCoachVariables(varOpts(state, { periodo: period, semana: week }, today), coachVariables);
+
   return (
     <PlanView
       period={period}
@@ -82,7 +85,8 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
         update(() => result.state, { immediate: true });
       }}
       objectives={objectives}
-      areaOptions={withCoachVariables(varOpts(state, { periodo: period, semana: week }, today), coachVariables)}
+      areaOptions={areaOptions}
+      areas={areaProgress(objectives, areaOptions)}
       onAddObjective={() =>
         addRegistryItem(
           "objetivos",

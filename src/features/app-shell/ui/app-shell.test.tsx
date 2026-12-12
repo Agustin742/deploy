@@ -398,7 +398,8 @@ describe("AppShell", () => {
       expect(state().objetivos[0].semana).toBe(mondayOf(todayIso()));
       expect(state().objetivos[0].plazo).not.toBe("");
       expect(screen.getByRole("article", { name: "Objetivo sin redactar" })).toBeTruthy();
-      expect((screen.getByLabelText("Para cuándo") as HTMLInputElement).value).toBe(state().objetivos[0].plazo);
+      fireEvent.click(within(screen.getByRole("group", { name: "Método SMART" })).getByRole("button", { name: /^T · Plazo/ }));
+      expect((screen.getByLabelText(/^¿Para cuándo\?/) as HTMLInputElement).value).toBe(state().objetivos[0].plazo);
     });
 
     it("lists only the objectives of the planned week", () => {
@@ -415,7 +416,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
-      fireEvent.change(screen.getByLabelText("Qué vas a hacer"), { target: { value: "Postular a 5 ofertas" } });
+      fireEvent.change(screen.getByLabelText("¿Qué vas a hacer, concretamente?"), { target: { value: "Postular a 5 ofertas" } });
       fireEvent.change(screen.getByLabelText("Cuántas veces o cuánto"), { target: { value: "5" } });
       expect(state().objetivos[0]).toMatchObject({ objetivo: "Postular a 5 ofertas", meta: "5" });
       const status = within(screen.getByRole("group", { name: "Estado" }));
@@ -438,15 +439,45 @@ describe("AppShell", () => {
       expect(state().objetivos[0].variable).toBe("Inglés");
     });
 
-    it("keeps the SMART detail folded and still editable", () => {
+    it("guides an objective one SMART clause at a time, lighting each letter", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
-      const details = screen.getByText("Más detalle (método SMART)").closest("details")!;
-      expect(details.open).toBe(false);
-      fireEvent.change(within(details).getByLabelText(/^Por qué me importa/), { target: { value: "Crecer" } });
-      pickOption(within(details).getByLabelText("Prioridad"), "Alta");
-      expect(state().objetivos[0]).toMatchObject({ valor: "Crecer", prioridad: "Alta" });
+      const letters = within(screen.getByRole("group", { name: "Método SMART" }));
+      const letter = (name: RegExp) => letters.getByRole("button", { name });
+      // The deadline comes from the week, so T starts lit; the editor opens on S.
+      expect(letter(/^T · Plazo, completo/)).toBeTruthy();
+      expect(letter(/^S · Específico, falta/).getAttribute("aria-current")).toBe("step");
+      fireEvent.change(screen.getByLabelText("¿Qué vas a hacer, concretamente?"), { target: { value: "Postular a 5 ofertas" } });
+      expect(letter(/^S · Específico, completo/)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente: M · Con sentido" }));
+      expect(screen.getByLabelText("¿Por qué te importa? ¿Qué valor tuyo expresa?")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Autonomía" }));
+      expect(state().objetivos[0].valor).toBe("Autonomía");
+      fireEvent.click(letter(/^R · Realista/));
+      fireEvent.click(screen.getByRole("button", { name: "30 minutos por día" }));
+      expect(state().objetivos[0].recursos).toBe("30 minutos por día");
+      fireEvent.click(letter(/^T · Plazo/));
+      pickOption(screen.getByLabelText("Prioridad"), "Alta");
+      expect(state().objetivos[0]).toMatchObject({ objetivo: "Postular a 5 ofertas", prioridad: "Alta" });
+    });
+
+    it("shows how each area of the period is going", () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      pickOption(screen.getByLabelText("Área"), "Mejora continua");
+      const list = within(screen.getByRole("list", { name: "Avance por área" }));
+      expect(list.getByText("Mejora continua").closest("li")?.textContent).toContain("0 de 1 hecho (0%)");
+    });
+
+    it("suggests how to measure an objective from its area", () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      pickOption(screen.getByLabelText("Área"), "Mejora continua");
+      fireEvent.click(screen.getByRole("button", { name: "Objetivos de esta área cumplidos" }));
+      expect(state().objetivos[0]).toMatchObject({ indicador: "Objetivos de esta área cumplidos", tipoInd: "Resultado" });
     });
 
     it("adds a monthly objective from the Mes view and deletes it only after confirming", () => {

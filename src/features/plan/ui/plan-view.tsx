@@ -1,12 +1,17 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { fmtDate, MESES } from "@/shared/lib/dates";
-import { Bar, Chip, EmptyState, Notice, PageHead, Select, Tag } from "@/shared/ui/primitives";
-import { btn, btnDanger, btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
+import { Bar, Chip, EmptyState, Notice, PageHead, Tag } from "@/shared/ui/primitives";
+import { btn, btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
 import type { BoardVariable } from "../domain/board";
 import { MAX_VARS } from "../domain/indicators";
+import type { AreaProgress } from "../domain/radar";
+import { ObjectiveCard, type ObjectiveField } from "./objective-card";
+import { SmartRadar } from "./smart-radar";
+
+export type { ObjectiveField };
 
 export type PlanPeriod = "Semanal" | "Mensual";
 
@@ -29,10 +34,6 @@ export interface TextBlock {
   value: string;
 }
 
-export interface ObjectiveField {
-  (id: string, field: keyof Objetivo, value: string, immediate: boolean): void;
-}
-
 export interface PlanViewProps {
   period: PlanPeriod;
   onPeriod: (period: PlanPeriod) => void;
@@ -53,6 +54,8 @@ export interface PlanViewProps {
   onAddObjective: () => void;
   onObjectiveField: ObjectiveField;
   onDeleteObjective: (id: string) => void;
+  /** Share of objectives done per area in the period, for the SMART radar. */
+  areas: AreaProgress[];
 
   board: BoardVariable[];
   metas: Record<string, string>;
@@ -68,9 +71,6 @@ export interface PlanViewProps {
   brand: TextBlock[] | null;
   onBrand: (key: string, value: string) => void;
 }
-
-const STATUS_STEPS = ["Pendiente", "En curso", "Hecho"] as const;
-const STATUS_PCT: Record<string, number> = { Pendiente: 0, "En curso": 50, Hecho: 100 };
 
 const monthName = (month: string) => `${MESES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
 
@@ -117,175 +117,6 @@ function PeriodSwitch({ period, onPeriod }: Pick<PlanViewProps, "period" | "onPe
         </button>
       ))}
     </div>
-  );
-}
-
-function StatusControl({ value, onChange }: { value: string; onChange: (estado: string) => void }) {
-  return (
-    <div role="group" aria-label="Estado" className="grid grid-cols-3 gap-1 rounded-control bg-soft p-1">
-      {STATUS_STEPS.map((s) => {
-        const on = value === s;
-        return (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(s)}
-            className={`min-h-9 cursor-pointer rounded-control px-2 text-small font-semibold transition-colors motion-reduce:transition-none ${
-              on ? (s === "Hecho" ? "bg-ok text-bg" : "bg-surface text-ink shadow-card") : "text-muted hover:text-ink"
-            }`}
-          >
-            {s}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function ObjectiveCard({
-  objective: o,
-  areaOptions,
-  onField,
-  onDelete,
-}: {
-  objective: Objetivo;
-  areaOptions: string[];
-  onField: ObjectiveField;
-  onDelete: (id: string) => void;
-}) {
-  const [confirm, setConfirm] = useState(false);
-  const discarded = o.estado === "Descartado";
-  const areas = o.variable && !areaOptions.includes(o.variable) ? [o.variable, ...areaOptions] : areaOptions;
-  const set = (field: keyof Objetivo, immediate = false) => (e: { target: { value: string } }) =>
-    onField(o.id, field, e.target.value, immediate);
-
-  return (
-    <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={o.objetivo || "Objetivo sin redactar"}>
-      <label className={fieldLabel}>
-        Qué vas a hacer
-        <textarea
-          className={`${input} resize-y font-medium leading-normal text-ink`}
-          rows={2}
-          value={o.objetivo}
-          placeholder="Ej. Postularme a 5 ofertas de frontend que pidan React"
-          onChange={set("objetivo")}
-        />
-      </label>
-
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <label className={fieldLabel}>
-          Área
-          <Select value={o.variable} onChange={set("variable", true)}>
-            <option value="">Sin área</option>
-            {areas.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className={fieldLabel}>
-          Cuántas veces o cuánto
-          <input className={input} value={o.meta} placeholder="Ej. 5 postulaciones" onChange={set("meta")} />
-        </label>
-        <label className={fieldLabel}>
-          Para cuándo
-          <input className={input} type="date" value={o.plazo} onChange={set("plazo", true)} />
-        </label>
-      </div>
-
-      {discarded ? (
-        <p className="mt-4 text-small text-muted">
-          Descartado.{" "}
-          <button type="button" className="cursor-pointer font-semibold text-accent hover:underline" onClick={() => onField(o.id, "estado", "Pendiente", true)}>
-            Retomar
-          </button>
-        </p>
-      ) : (
-        <div className="mt-4 grid gap-2">
-          <StatusControl value={o.estado} onChange={(estado) => onField(o.id, "estado", estado, true)} />
-          <Bar pct={STATUS_PCT[o.estado] ?? 0} tone={o.estado === "Hecho" ? "ok" : "accent"} />
-        </div>
-      )}
-
-      {o.objetivo && !o.plazo ? (
-        <div className="mt-3">
-          <Notice tone="warn">Falta el plazo: ¿para cuándo lo querés tener?</Notice>
-        </div>
-      ) : null}
-
-      <details className="faq-item group mt-4 border-t border-line pt-3">
-        <summary className="faq-summary flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-control text-small font-semibold text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-          Más detalle (método SMART)
-          <svg aria-hidden="true" viewBox="0 0 20 20" className="faq-chevron size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 7.5 5 5 5-5" />
-          </svg>
-        </summary>
-        <div className="grid gap-3 pb-1 pt-2">
-          <label className={fieldLabel}>
-            Por qué me importa (qué valor mío expresa)
-            <textarea className={`${input} resize-y leading-normal`} rows={2} value={o.valor} onChange={set("valor")} />
-          </label>
-          <label className={fieldLabel}>
-            Cómo me acerca a una mejor vida laboral
-            <textarea className={`${input} resize-y leading-normal`} rows={2} value={o.adapt} onChange={set("adapt")} />
-          </label>
-          <label className={fieldLabel}>
-            Con qué cuento (tiempo, energía y apoyos)
-            <textarea className={`${input} resize-y leading-normal`} rows={2} value={o.recursos} onChange={set("recursos")} />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className={fieldLabel}>
-              Cómo sé que avancé
-              <input className={input} value={o.indicador} placeholder="Ej. postulaciones enviadas" onChange={set("indicador")} />
-            </label>
-            <label className={fieldLabel}>
-              Tipo de indicador
-              <Select value={o.tipoInd} onChange={set("tipoInd", true)}>
-                <option value="Actividad">Actividad (lo que hago)</option>
-                <option value="Resultado">Resultado (lo que avanza)</option>
-              </Select>
-            </label>
-            <label className={fieldLabel}>
-              Prioridad
-              <Select value={o.prioridad} onChange={set("prioridad", true)}>
-                {["Alta", "Media", "Baja"].map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-        </div>
-      </details>
-
-      <div className={`${row} mt-3 justify-end border-t border-line pt-3`}>
-        {confirm ? (
-          <>
-            <span className="text-small">¿Eliminar este objetivo?</span>
-            <button type="button" className={`${btnDanger} ${btnSmall}`} onClick={() => onDelete(o.id)}>
-              Eliminar
-            </button>
-            <button type="button" className={`${btn} ${btnSmall}`} onClick={() => setConfirm(false)}>
-              Cancelar
-            </button>
-          </>
-        ) : (
-          <>
-            {discarded ? null : (
-              <button type="button" className={`${btnGhost} ${btnSmall}`} onClick={() => onField(o.id, "estado", "Descartado", true)}>
-                Descartar
-              </button>
-            )}
-            <button type="button" className={`${btnGhost} ${btnSmall}`} onClick={() => setConfirm(true)}>
-              Eliminar
-            </button>
-          </>
-        )}
-      </div>
-    </article>
   );
 }
 
@@ -453,6 +284,13 @@ export function PlanView(p: PlanViewProps) {
       </Step>
 
       <Step n={++n} title="Cómo vas" hint="Lo que hiciste (actividad) y lo que avanzó (resultado) son cosas distintas: mirá las dos.">
+        <section className={`${panel} mb-4`} aria-labelledby="plan-radar">
+          <h4 id="plan-radar" className="mb-1 text-base font-bold">
+            Tu rombo SMART
+          </h4>
+          <p className="mb-3 text-small text-muted">Cuántos de tus objetivos {weekly ? "de la semana" : "del mes"} hiciste en cada área.</p>
+          <SmartRadar areas={p.areas} />
+        </section>
         <div className={`${panel} mb-4`}>
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <span className="text-small font-semibold">Objetivos hechos</span>
