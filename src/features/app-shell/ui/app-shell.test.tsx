@@ -474,7 +474,7 @@ describe("AppShell", () => {
       expect(list.getByText("Mejora continua").closest("li")?.textContent).toContain("0 de 1 hecho (0%)");
     });
 
-    it("keeps one objective open at a time; the others stay compact", () => {
+    it("keeps one objective open at a time; the others stay compact", async () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
@@ -485,7 +485,10 @@ describe("AppShell", () => {
       const first = within(screen.getByRole("article", { name: "Postular a 5 ofertas" }));
       expect(first.getByText("2 de 5 partes escritas")).toBeTruthy();
       fireEvent.click(first.getByRole("button", { name: "Editar" }));
-      expect(within(screen.getByRole("article", { name: "Postular a 5 ofertas" })).getByRole("group", { name: "Método SMART" })).toBeTruthy();
+      const opened = screen.getByRole("article", { name: "Postular a 5 ofertas" });
+      expect(within(opened).getByRole("group", { name: "Método SMART" })).toBeTruthy();
+      // The opened card takes the keyboard focus, so it is where the person is.
+      await waitFor(() => expect(document.activeElement).toBe(opened));
       expect(screen.getAllByRole("group", { name: "Método SMART" })).toHaveLength(1);
       fireEvent.click(screen.getByRole("button", { name: "Listo" }));
       expect(screen.queryByRole("group", { name: "Método SMART" })).toBeNull();

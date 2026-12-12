@@ -589,7 +589,7 @@ html:has(dialog[open]) {
   animation: none;
 }
 ::view-transition-group(*) {
-  animation-duration: 280ms;
+  animation-duration: 450ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 ::view-transition-image-pair(*) {

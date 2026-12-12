@@ -13,11 +13,14 @@ afterEach(() => {
 });
 
 describe("withViewTransition", () => {
-  it("animates the change when the browser can and motion is welcome", () => {
+  it("animates the change when the browser can and motion is welcome", async () => {
     reduceMotion(false);
-    doc.startViewTransition = vi.fn((cb: () => void) => cb()) as never;
+    doc.startViewTransition = vi.fn((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve() };
+    }) as never;
     const update = vi.fn();
-    withViewTransition(update);
+    await withViewTransition(update);
     expect(doc.startViewTransition).toHaveBeenCalledOnce();
     expect(update).toHaveBeenCalledOnce();
   });

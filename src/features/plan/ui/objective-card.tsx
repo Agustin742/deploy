@@ -166,7 +166,7 @@ export function ObjectiveCard({
   }
 
   return (
-    <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={title}>
+    <article tabIndex={-1} className={`${panel} outline-none ${discarded ? "opacity-60" : ""}`} aria-label={title}>
       <SmartLetters done={done} step={step} onStep={(i) => withViewTransition(() => setStep(i))} />
 
       <div className="mt-4 grid gap-3">

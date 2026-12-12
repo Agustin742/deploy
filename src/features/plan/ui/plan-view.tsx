@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { fmtDate, MESES } from "@/shared/lib/dates";
 import { Bar, Chip, EmptyState, Notice, PageHead, Tag } from "@/shared/ui/primitives";
@@ -9,8 +9,10 @@ import type { BoardVariable } from "../domain/board";
 import { MAX_VARS } from "../domain/indicators";
 import type { CoachArea } from "../domain/coach-variables";
 import type { AreaProgress } from "../domain/radar";
+import { useMediaQuery } from "@/shared/lib/use-media-query";
 import { withViewTransition } from "@/shared/lib/view-transition";
 import { ObjectiveCard, type ObjectiveField } from "./objective-card";
+import { openFirstInRow } from "./objective-order";
 import { SmartRadar } from "./smart-radar";
 
 export type { ObjectiveField };
@@ -125,10 +127,11 @@ function PeriodSwitch({ period, onPeriod }: Pick<PlanViewProps, "period" | "onPe
 }
 
 /**
- * Objectives as compact cards in a grid; the one being edited opens across the row. A card never stretches
- * to its neighbour's height, and a new (blank) objective opens on its own.
+ * Objectives as compact cards in a grid; the one being edited opens across its own row (see openFirstInRow).
+ * A card never stretches to its neighbour's height, and a new (blank) objective opens on its own. Once a card
+ * opens it is scrolled into view and takes the focus, so the person never has to look for it.
  */
-function ObjectiveGrid({ p }: { p: PlanViewProps }) {
+function ObjectiveGrid({ p, revealOpenRef }: { p: PlanViewProps; revealOpenRef: { current: () => void } }) {
   const blank = p.objectives.find((o) => !o.objetivo.trim() && o.estado !== "Descartado")?.id ?? null;
   // The open card: a new (blank) objective when one appears, then whichever the person opens or closes.
   const [openId, setOpenId] = useState<string | null>(blank);
@@ -137,26 +140,53 @@ function ObjectiveGrid({ p }: { p: PlanViewProps }) {
     setSeenBlank(blank);
     if (blank) setOpenId(blank);
   }
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const medium = useMediaQuery("(min-width: 640px)");
+  const columns = wide ? 3 : medium ? 2 : 1;
+  const byId = new Map(p.objectives.map((o) => [o.id, o]));
+  const order = openFirstInRow(p.objectives.map((o) => o.id), openId, columns);
+  const cells = useRef(new Map<string, HTMLDivElement>());
+  const current = useRef(openId);
+  useEffect(() => {
+    current.current = openId;
+    revealOpenRef.current = () => {
+      const cell = current.current ? cells.current.get(current.current) : undefined;
+      const card = cell?.querySelector<HTMLElement>("article");
+      if (!cell || !card) return;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      card.focus({ preventScroll: true });
+      cell.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+    };
+  });
+  const open = (id: string | null) => void withViewTransition(() => setOpenId(id)).then(() => id && revealOpenRef.current());
+
   return (
-    <div className="grid grid-flow-row-dense items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {p.objectives.map((o) => (
-        <div
-          key={o.id}
-          className={o.id === openId ? "sm:col-span-2 xl:col-span-3" : undefined}
-          style={{ viewTransitionName: `objective-${o.id}` }}
-        >
-          <ObjectiveCard
-            objective={o}
-            areaOptions={p.areaOptions}
-            coachAreas={p.coachAreas}
-            open={o.id === openId}
-            onOpen={() => withViewTransition(() => setOpenId(o.id))}
-            onClose={() => withViewTransition(() => setOpenId(null))}
-            onField={p.onObjectiveField}
-            onDelete={p.onDeleteObjective}
-          />
-        </div>
-      ))}
+    <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {order.map((id) => {
+        const o = byId.get(id)!;
+        return (
+          <div
+            key={id}
+            ref={(el) => {
+              if (el) cells.current.set(id, el);
+              else cells.current.delete(id);
+            }}
+            className={`scroll-mb-6 scroll-mt-24 ${id === openId ? "sm:col-span-2 xl:col-span-3" : ""}`}
+            style={{ viewTransitionName: `objective-${id}` }}
+          >
+            <ObjectiveCard
+              objective={o}
+              areaOptions={p.areaOptions}
+              coachAreas={p.coachAreas}
+              open={id === openId}
+              onOpen={() => open(id)}
+              onClose={() => open(null)}
+              onField={p.onObjectiveField}
+              onDelete={p.onDeleteObjective}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -227,6 +257,8 @@ function Board({ p }: { p: PlanViewProps }) {
 
 export function PlanView(p: PlanViewProps) {
   const weekly = p.period === "Semanal";
+  // Set by the objective grid: brings the open card into view and gives it the focus.
+  const revealOpenRef = useRef<() => void>(() => undefined);
   const full = p.selected.length >= MAX_VARS;
   const active = p.objectives.filter((o) => o.estado !== "Descartado");
   const done = active.filter((o) => o.estado === "Hecho").length;
@@ -306,13 +338,13 @@ export function PlanView(p: PlanViewProps) {
         title={weekly ? "Tus objetivos de la semana" : "Tus objetivos del mes"}
         hint="Pocos y concretos: qué vas a hacer, cuánto y para cuándo."
         action={
-          <button type="button" className={btnPrimary} onClick={() => withViewTransition(p.onAddObjective)}>
+          <button type="button" className={btnPrimary} onClick={() => void withViewTransition(p.onAddObjective).then(() => revealOpenRef.current())}>
             {weekly ? "+ Objetivo semanal" : "+ Objetivo mensual"}
           </button>
         }
       >
         {p.objectives.length ? (
-          <ObjectiveGrid p={p} />
+          <ObjectiveGrid p={p} revealOpenRef={revealOpenRef} />
         ) : (
           <EmptyState title={weekly ? "Sin objetivos semanales" : "Sin objetivos mensuales"}>
             Escribí uno con “{weekly ? "+ Objetivo semanal" : "+ Objetivo mensual"}”.
