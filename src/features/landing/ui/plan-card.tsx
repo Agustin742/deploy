@@ -3,13 +3,13 @@ import type { Product } from "@/features/offer/domain/offer";
 import { buttonClass } from "@/shared/ui/styles";
 import { ButtonArrow } from "./button-arrow";
 
-/** The dominant plan: the tool with 1 year of access. Access is requested over WhatsApp. */
+/** The tool, included with the coaching for 1 year. Access is requested over WhatsApp. */
 export function PlanCard({ product }: { product: Product }) {
   const link = contactLink();
 
   return (
     <article className="lp-plan">
-      <span className="lp-label">Acceso por 1 año</span>
+      <span className="lp-label">Incluida con el acompañamiento · 1 año</span>
       <h3 className="mt-4 font-display text-[clamp(1.75rem,1rem+2vw,2.5rem)] font-extrabold leading-tight tracking-[-0.03em]">
         {product.n}
       </h3>

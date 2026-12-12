@@ -170,6 +170,100 @@
   box-shadow: var(--shadow-md);
 }
 
+/* ---- Coaching loop: session -> tasks -> follow-up ---- */
+.landing .lp-loop {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: baseline;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line-strong);
+}
+
+/* ---- Prices: promotion note and the per-country table ---- */
+.landing .lp-promo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--lime) 70%, var(--line-strong));
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--lime) 14%, var(--surface));
+  color: var(--ink);
+}
+.landing .lp-promo-dot {
+  position: relative;
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: 0.3rem;
+  border-radius: 999px;
+  background: var(--ok);
+}
+.landing .lp-promo-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ok);
+  opacity: 0;
+}
+.landing .lp-promo-tag {
+  display: inline-flex;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 700;
+}
+.landing .lp-prices {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.landing .lp-prices thead th {
+  padding-bottom: 0.875rem;
+  font-family: var(--f-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: right;
+}
+.landing .lp-prices thead th:first-child,
+.landing .lp-prices tbody th {
+  text-align: left;
+}
+.landing .lp-prices tbody tr {
+  border-top: 1px solid var(--line-strong);
+}
+.landing .lp-prices tbody tr:last-child {
+  border-bottom: 1px solid var(--line-strong);
+}
+.landing .lp-prices tbody th,
+.landing .lp-prices td {
+  padding-block: 0.875rem;
+}
+.landing .lp-prices tbody th {
+  padding-right: 1rem;
+  font-weight: 600;
+}
+.landing .lp-prices td {
+  text-align: right;
+  white-space: nowrap;
+}
+.landing .lp-prices td + td {
+  padding-left: clamp(0.75rem, 3vw, 2rem);
+  font-family: var(--f-display);
+  font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.3125rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.landing .lp-prices s {
+  color: var(--muted);
+  text-decoration-thickness: 1px;
+}
+
 /* ---- Film grain: fixed, inert, very low opacity, stepped so it reads as film not noise ---- */
 .landing .lp-grain {
   position: fixed;
@@ -282,6 +376,15 @@
   .landing .lp-hero-in {
     animation: lp-fade-up 0.7s var(--ease-premium) both;
     animation-delay: 0.45s;
+  }
+
+  /* The promotion's dot breathes slowly: the one live signal that the offer is running. */
+  .landing .lp-promo-dot::after {
+    animation: lp-promo-ping 2.4s var(--ease-premium) infinite;
+  }
+  @keyframes lp-promo-ping {
+    0% { opacity: 0.5; transform: scale(1); }
+    70%, 100% { opacity: 0; transform: scale(2.6); }
   }
 
   .landing.motion-ready .lp-reveal {

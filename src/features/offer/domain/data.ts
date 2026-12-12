@@ -1,6 +1,6 @@
 import type { Offer } from "./offer";
 
-// Offer catalog shown on the landing. No prices on purpose: access is arranged over WhatsApp.
+// Offer catalog shown on the landing. Session prices live in prices.ts; access is arranged over WhatsApp.
 export const OFERTA_DATA: Offer = {
   productos: [
     {

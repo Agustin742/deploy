@@ -16,7 +16,7 @@ export function FinalCta() {
         </span>
         <h2 className="lp-display mt-6 max-w-4xl">Empezá a ordenar tu búsqueda</h2>
         <p className="lp-lead mt-8">
-          Escribinos por WhatsApp y te damos acceso a tus postulaciones y tu tablero en un solo lugar.
+          Escribinos por WhatsApp: coordinamos tu primera sesión con tu mentor/a y te damos acceso a la herramienta.
         </p>
         <div className="mt-12 flex flex-wrap items-center gap-3">
           <a {...link} className={buttonClass("cta", "lg")}>

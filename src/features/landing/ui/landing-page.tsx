@@ -1,3 +1,4 @@
+import { CoachingSection } from "./coaching-section";
 import { FaqSection } from "./faq-section";
 import { HeroSection } from "./hero-section";
 import { FinalCta, LandingFooter } from "./landing-footer";
@@ -15,6 +16,7 @@ export function LandingPage() {
       <LandingHeader />
       <main>
         <HeroSection />
+        <CoachingSection />
         <ProductSection />
         <PricingSection />
         <FaqSection />

@@ -10,8 +10,16 @@ const FAQ = [
     "Entrás con tu cuenta de Google o con un link por email, sin contraseñas que recordar. Solo pueden entrar los emails que habilitamos, así que usá el mismo email que nos pasaste por WhatsApp.",
   ],
   [
+    "¿Cuánto cuesta?",
+    "Se paga por sesión con tu mentor/a, y el precio depende de tu país. Ahora hay una promoción por tiempo limitado con 15% de descuento en cada sesión. La herramienta viene incluida con el acompañamiento.",
+  ],
+  [
+    "¿Cómo es el acompañamiento?",
+    "Agendás sesiones con tu mentor/a desde la Agenda. Después de cada sesión te deja tareas en la herramienta y sigue tus postulaciones, así sabe cuándo escribirte o ayudarte.",
+  ],
+  [
     "¿Cuánto dura el acceso?",
-    "El acceso dura un año desde que lo activamos. En ese tiempo podés cargar tus postulaciones, mirar tus tableros y usar el plan y la búsqueda diaria.",
+    "El acceso a la herramienta viene incluido con el acompañamiento y dura un año desde que lo activamos. En ese tiempo podés cargar tus postulaciones, mirar tus tableros y usar el plan y la búsqueda diaria.",
   ],
   [
     "¿Qué puedo hacer con la herramienta?",

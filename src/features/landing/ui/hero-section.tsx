@@ -22,7 +22,7 @@ export function HeroSection() {
   return (
     <section className="lp-section lp-hero">
       <div className="lp-container">
-        <p className="lp-label lp-hero-in">Deploy your Career / Herramienta</p>
+        <p className="lp-label lp-hero-in">Deploy your Career / Acompañamiento + Herramienta</p>
         <h1 className="lp-display mt-6">
           <RisingWords text={HEADLINE} />
         </h1>
@@ -30,7 +30,7 @@ export function HeroSection() {
         <div className="mt-12 grid items-center gap-12 lg:mt-16 lg:grid-cols-2 lg:gap-20">
           <div className="lp-hero-in">
             <p className="lp-lead">
-              Seguimiento de postulaciones, plan semanal y tablero para profesionales IT de Latinoamérica.
+              Una persona que te acompaña sesión a sesión y una herramienta para seguir tus postulaciones, tu plan y tus tareas. Para profesionales IT de Latinoamérica.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-3">
               <a href="#acceso" className={buttonClass("cta", "lg")}>

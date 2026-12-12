@@ -5,8 +5,9 @@ import { BrandMark } from "@/shared/ui/brand-mark";
 import { buttonClass } from "@/shared/ui/styles";
 
 const ANCHORS = [
+  ["Acompañamiento", "#acompanamiento"],
   ["Producto", "#producto"],
-  ["Acceso", "#acceso"],
+  ["Precios", "#acceso"],
   ["Preguntas", "#preguntas"],
 ] as const;
 

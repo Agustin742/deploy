@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTACT_URL, WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
 import { OFERTA } from "@/features/offer/domain/offer";
+import { SESSION_PRICES } from "@/features/offer/domain/prices";
 import { LandingPage } from "./landing-page";
 
 describe("LandingPage", () => {
@@ -26,6 +27,7 @@ describe("LandingPage", () => {
     render(<LandingPage />);
     const nav = screen.getByRole("navigation", { name: "Secciones" });
     expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "#acompanamiento",
       "#producto",
       "#acceso",
       "#preguntas",
@@ -38,18 +40,50 @@ describe("LandingPage", () => {
     expect(buy.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
-  it("makes the tool the one dominant plan with a WhatsApp request link and no prices", () => {
+  it("prices the coaching per session by country, with the 15% limited-time promotion", () => {
+    render(<LandingPage />);
+    const table = screen.getByRole("table", { name: /Precio por sesión/ });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(SESSION_PRICES.length);
+    SESSION_PRICES.forEach((price, i) => {
+      const cells = [within(rows[i]).getByRole("rowheader"), ...within(rows[i]).getAllByRole("cell")];
+      expect(cells.map((c) => c.textContent)).toEqual([price.country, price.base, price.promo]);
+    });
+    expect(table.querySelectorAll("s")).toHaveLength(SESSION_PRICES.length);
+    const pricing = document.getElementById("acceso")!;
+    expect(pricing.textContent).toContain("Promoción por tiempo limitado");
+    expect(pricing.textContent).toContain("15% de descuento");
+    expect(pricing.textContent).toContain("Termina pronto");
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("includes the tool with the coaching, requested over WhatsApp, with no checkout", () => {
     render(<LandingPage />);
     const tool = OFERTA.productos[0];
     const card = screen.getByRole("heading", { level: 3, name: tool.n }).closest("article")!;
-    expect(within(card).getByText("Acceso por 1 año")).toBeTruthy();
+    expect(within(card).getByText("Incluida con el acompañamiento · 1 año")).toBeTruthy();
     expect(within(card).getAllByRole("listitem")).toHaveLength(tool.inc.length);
     expect(within(card).getByRole("link", { name: "Pedir acceso por WhatsApp" }).getAttribute("href")).toBe(
       CONTACT_URL,
     );
     expect(screen.queryByRole("button", { name: /pagar|comprar/i })).toBeNull();
-    expect(document.body.textContent).not.toMatch(/precio|transferencia|medios de pago|borrador|pago único/i);
+    expect(document.body.textContent).not.toMatch(/transferencia|medios de pago|borrador|pago único/i);
     expect(document.querySelector("select, [role=combobox]")).toBeNull();
+  });
+
+  it("explains the human coaching: a mentor, sessions, tasks and close follow-up", () => {
+    render(<LandingPage />);
+    const coaching = document.getElementById("acompanamiento")!;
+    expect(within(coaching).getByRole("heading", { level: 2, name: "Una persona te acompaña en cada paso" })).toBeTruthy();
+    expect(within(coaching).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Agendás una sesión",
+      "Te deja tareas concretas",
+      "Te sigue de cerca",
+    ]);
+    expect(coaching.querySelector('[aria-hidden="true"]:not(.lp-label)')!.textContent).toContain("Tareas");
+    expect(document.getElementById("producto")!.compareDocumentPosition(coaching)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
   });
 
   it("lists the other products as additional services, with the free diagnostic as a banner", () => {
@@ -102,10 +136,18 @@ describe("LandingPage", () => {
     render(<LandingPage />);
     const product = document.getElementById("producto")!;
     const mocks = product.querySelectorAll('[aria-hidden="true"]:not(.lp-label)');
-    expect(mocks.length).toBe(2);
+    expect(mocks.length).toBe(3);
     expect(mocks[0].textContent).toContain("Cargar postulación");
     expect(mocks[0].textContent).toContain("Guardar");
     expect(mocks[1].textContent).toContain("Postulaciones por mes");
+    expect(mocks[2].textContent).toContain("Pendientes");
+  });
+
+  it("lists the rest of the tool's features under the product rows", () => {
+    render(<LandingPage />);
+    const more = screen.getByRole("list", { name: "También en la herramienta" });
+    expect(within(more).getByText("Tu CV en PDF, listo para los filtros ATS")).toBeTruthy();
+    expect(within(more).getAllByRole("listitem").length).toBeGreaterThanOrEqual(4);
   });
 
   it("answers each FAQ question in a collapsible panel without payment claims", () => {

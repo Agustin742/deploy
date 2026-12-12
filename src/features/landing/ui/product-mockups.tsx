@@ -125,3 +125,99 @@ export function DashboardMock() {
     </Stage>
   );
 }
+
+function Check({ done }: { done: boolean }) {
+  return (
+    <span
+      className={`grid size-4 shrink-0 place-items-center rounded-[5px] border ${
+        done ? "border-ok bg-ok text-surface" : "border-line-strong bg-surface"
+      }`}
+    >
+      {done ? (
+        <svg viewBox="0 0 20 20" className="size-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+        </svg>
+      ) : null}
+    </span>
+  );
+}
+
+const TASK_STEPS = [
+  ["Sumar métricas a tus dos últimos trabajos", true],
+  ["Mover los proyectos arriba de la formación", true],
+  ["Mandarme el link del CV nuevo", false],
+] as const;
+
+/** Mini "Tareas" tab: one task the mentor left after a session, with its checklist half done. */
+export function TasksMock() {
+  return (
+    <Stage>
+      <div className="flex items-center justify-between gap-3">
+        <b className="font-display text-section font-bold">Tareas</b>
+        <span className="rounded-full border border-line px-2 py-px text-caption text-muted">Ejemplo</span>
+      </div>
+      <div className="mt-4 rounded-control border border-line p-3 sm:p-4">
+        <div className="text-caption text-muted">De tu mentor/a, después de la sesión del martes</div>
+        <b className="mt-1 block font-display text-body font-bold">Ajustar el CV para roles frontend</b>
+        <ul className="mt-3 grid gap-2">
+          {TASK_STEPS.map(([text, done]) => (
+            <li key={text} className="flex items-start gap-2 text-small">
+              <Check done={done} />
+              <span className={done ? "text-muted line-through" : ""}>{text}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 flex items-center gap-2">
+          <span className="h-1.5 flex-1 rounded-full bg-soft">
+            <span className="block h-full w-2/3 rounded-full bg-ok" />
+          </span>
+          <span className="text-caption tabular-nums text-muted">2/3</span>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-control border border-line p-3 text-small">
+        <span className="truncate">Preparar tu pitch de 1 minuto</span>
+        <span className="shrink-0 text-caption text-muted">Pendiente</span>
+      </div>
+    </Stage>
+  );
+}
+
+const QUESTIONS = [
+  ["¿Te respondieron de Acme Tech?", ["Me llamaron", "Me rechazaron", "Nada todavía"]],
+  ["¿Te postulaste a Nubia Labs?", ["Sí", "Ya no me interesa"]],
+] as const;
+
+/** Mini "Pendientes": questions about applications that the member answers with one tap. */
+export function RemindersMock() {
+  return (
+    <Stage>
+      <div className="flex items-center justify-between gap-3">
+        <b className="font-display text-section font-bold">Pendientes</b>
+        <span className="rounded-full border border-line px-2 py-px text-caption text-muted">Ejemplo</span>
+      </div>
+      <ul className="mt-4 grid gap-3">
+        {QUESTIONS.map(([question, answers], i) => (
+          <li key={question} className="rounded-control border border-line p-3 sm:p-4">
+            <div className="flex items-center gap-2 text-body font-semibold">
+              <span className={`size-2 shrink-0 rounded-full ${i === 0 ? "bg-info" : "bg-accent"}`} />
+              <span className="min-w-0 truncate">{question}</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {answers.map((answer, j) => (
+                <span
+                  key={answer}
+                  className={`inline-flex min-h-8 items-center rounded-full border px-3 text-caption font-semibold ${
+                    i === 0 && j === 0 ? "border-lime bg-lime text-lime-ink" : "border-line-strong text-ink"
+                  }`}
+                >
+                  {answer}
+                </span>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 text-caption text-muted">Respondés y el estado se actualiza solo.</div>
+    </Stage>
+  );
+}
