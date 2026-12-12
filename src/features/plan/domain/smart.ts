@@ -47,8 +47,14 @@ export const SMART_STEPS: readonly SmartStep[] = [
   { letter: "T", name: "Plazo", field: "plazo", question: "¿Para cuándo?", suggestions: [] },
 ];
 
+const written = (value: string | undefined) => String(value || "").trim() !== "";
+
+/**
+ * Which letters are lit. The deadline fills itself in, so T lights only once there is an objective to
+ * have a deadline for: a new objective starts with every letter dark.
+ */
 export const smartDone = (o: Pick<Objetivo, SmartField>): boolean[] =>
-  SMART_STEPS.map((s) => String(o[s.field] || "").trim() !== "");
+  SMART_STEPS.map((s) => written(o[s.field]) && (s.field !== "plazo" || written(o.objetivo)));
 
 /** The step to open: the first clause still empty, or S when the objective is complete. */
 export const firstOpenStep = (o: Pick<Objetivo, SmartField>): number => Math.max(0, smartDone(o).indexOf(false));
@@ -60,17 +66,23 @@ export function addSuggestion(current: string, suggestion: string): string {
   return parts.length ? `${current.trim()}; ${suggestion}` : suggestion;
 }
 
-export interface IndicatorSuggestion {
-  label: string;
-  tipo: "Actividad" | "Resultado";
-}
+/** Example objectives by area id, so the hint under S fits the area chosen. */
+const EXAMPLES: Record<string, string> = {
+  networking: "Escribirle a 3 personas que trabajan en empresas que me interesan",
+  empresas: "Investigar 3 empresas del rubro y anotar qué perfiles buscan",
+  puestos: "Leer 5 avisos del puesto que busco y anotar los requisitos que se repiten",
+  plataformas: "Probar 2 plataformas de empleo nuevas y quedarme con la que más sirva",
+  postulaciones: "Postularme a 5 ofertas que encajen con mi perfil",
+  comunidades: "Publicar o comentar en LinkedIn 3 veces esta semana",
+  tiempo: "Reservar 1 hora por día, de lunes a viernes, para la búsqueda",
+  mejora: "Revisar el viernes qué funcionó en la semana y elegir un ajuste",
+  entrevistas: "Preparar mis respuestas a 3 preguntas típicas de entrevista",
+  actualizacion: "Terminar 2 módulos del curso que estoy haciendo",
+};
+const GENERAL_EXAMPLE = "Algo concreto que dependa de vos, con una cantidad";
 
-/** How to measure an objective of this area: the program's indicators of its variable (none for own variables). */
-export function indicatorSuggestions(variable: string): IndicatorSuggestion[] {
-  const v = VARS.find((x) => x.n === variable);
-  if (!v) return [];
-  return [
-    ...v.act.map(([label]) => ({ label, tipo: "Actividad" as const })),
-    ...v.res.map(([label]) => ({ label, tipo: "Resultado" as const })),
-  ];
+/** An example objective for the area: the program's own areas have one; any other gets a general hint. */
+export function exampleFor(variable: string): string {
+  const id = VARS.find((v) => v.n === variable)?.id;
+  return (id && EXAMPLES[id]) || GENERAL_EXAMPLE;
 }

@@ -271,7 +271,7 @@ export function PlanView(p: PlanViewProps) {
         }
       >
         {p.objectives.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid max-w-3xl gap-4">
             {p.objectives.map((o) => (
               <ObjectiveCard key={o.id} objective={o} areaOptions={p.areaOptions} onField={p.onObjectiveField} onDelete={p.onDeleteObjective} />
             ))}

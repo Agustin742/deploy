@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { Bar, Notice, Select } from "@/shared/ui/primitives";
 import { btn, btnDanger, btnGhost, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
-import { addSuggestion, firstOpenStep, indicatorSuggestions, SMART_STEPS, smartDone, type SmartField } from "../domain/smart";
+import { addSuggestion, exampleFor, firstOpenStep, SMART_STEPS, smartDone, type SmartField } from "../domain/smart";
 
 export interface ObjectiveField {
   (id: string, field: keyof Objetivo, value: string, immediate: boolean): void;
@@ -36,29 +36,44 @@ function StatusControl({ value, onChange }: { value: string; onChange: (estado: 
   );
 }
 
-/** The five letters: each lights once its clause is written; tapping one opens that clause. */
+/**
+ * The five letters. The step being written is dark; a written clause shows a check. Tapping a letter opens it.
+ */
 function SmartLetters({ done, step, onStep }: { done: boolean[]; step: number; onStep: (i: number) => void }) {
   return (
-    <div role="group" aria-label="Método SMART" className="grid grid-cols-5 gap-1.5">
-      {SMART_STEPS.map((s, i) => (
-        <button
-          key={s.letter}
-          type="button"
-          aria-label={`${s.letter} · ${s.name}, ${done[i] ? "completo" : "falta"}`}
-          aria-current={step === i ? "step" : undefined}
-          onClick={() => onStep(i)}
-          className={`flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-control border px-1 py-1.5 transition-colors motion-reduce:transition-none ${
-            step === i ? "border-accent" : "border-line hover:border-line-strong"
-          } ${done[i] ? "bg-accent text-accent-ink" : "bg-surface text-muted"}`}
-        >
-          <span aria-hidden="true" className="font-display text-base font-extrabold leading-none">
-            {s.letter}
-          </span>
-          <span aria-hidden="true" className="mt-1 hidden text-[0.7rem] font-semibold leading-tight sm:block">
-            {s.name}
-          </span>
-        </button>
-      ))}
+    <div>
+      <div role="group" aria-label="Método SMART" className="grid grid-cols-5 gap-1.5">
+        {SMART_STEPS.map((s, i) => {
+          const current = step === i;
+          return (
+            <button
+              key={s.letter}
+              type="button"
+              aria-label={`${s.letter} · ${s.name}, ${done[i] ? "completo" : "falta"}`}
+              aria-current={current ? "step" : undefined}
+              onClick={() => onStep(i)}
+              className={`relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-control border px-1 py-1.5 transition-colors motion-reduce:transition-none ${
+                current ? "border-ink bg-ink text-bg" : done[i] ? "border-accent text-accent" : "border-line text-muted hover:border-line-strong"
+              }`}
+            >
+              <span aria-hidden="true" className="font-display text-base font-extrabold leading-none">
+                {s.letter}
+              </span>
+              <span aria-hidden="true" className="mt-1 hidden text-[0.7rem] font-semibold leading-tight sm:block">
+                {s.name}
+              </span>
+              {done[i] ? (
+                <span aria-hidden="true" className="absolute right-1 top-0.5 text-[0.7rem] font-bold">
+                  ✓
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-small font-semibold text-ink">
+        Paso {step + 1} de 5: {SMART_STEPS[step].letter} · {SMART_STEPS[step].name}
+      </p>
     </div>
   );
 }
@@ -117,45 +132,26 @@ export function ObjectiveCard({
         {current.letter === "S" ? (
           <>
             <label className={fieldLabel}>
+              Área
+              <Select value={o.variable} onChange={set("variable", true)}>
+                <option value="">Sin área</option>
+                {areas.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className={fieldLabel}>
               {current.question}
               <textarea
                 className={`${input} resize-y font-medium leading-normal text-ink`}
                 rows={2}
                 value={o.objetivo}
-                placeholder="Ej. Postularme a 5 ofertas de frontend que pidan React"
+                placeholder={`Ej. ${exampleFor(o.variable)}`}
                 onChange={set("objetivo")}
               />
             </label>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className={fieldLabel}>
-                Área
-                <Select value={o.variable} onChange={set("variable", true)}>
-                  <option value="">Sin área</option>
-                  {areas.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label className={fieldLabel}>
-                Cuántas veces o cuánto
-                <input className={input} value={o.meta} placeholder="Ej. 5 postulaciones" onChange={set("meta")} />
-              </label>
-              <label className={fieldLabel}>
-                Cómo sé que avancé
-                <input className={input} value={o.indicador} placeholder="Ej. postulaciones enviadas" onChange={set("indicador")} />
-              </label>
-            </div>
-            <Ideas
-              label="Para medirlo, podés usar:"
-              ideas={indicatorSuggestions(o.variable).map((s) => s.label)}
-              onPick={(label) => {
-                const picked = indicatorSuggestions(o.variable).find((s) => s.label === label);
-                onField(o.id, "indicador", label, true);
-                if (picked) onField(o.id, "tipoInd", picked.tipo, true);
-              }}
-            />
           </>
         ) : current.letter === "T" ? (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -181,7 +177,7 @@ export function ObjectiveCard({
               {current.question}
               <textarea className={`${input} resize-y leading-normal`} rows={2} value={o[current.field]} onChange={set(current.field)} />
             </label>
-            <Ideas label="Ideas (tocá para sumarlas):" ideas={current.suggestions} onPick={suggest(current.field)} />
+            <Ideas label="Ideas: tocá una y se escribe arriba. Podés cambiarla." ideas={current.suggestions} onPick={suggest(current.field)} />
           </>
         )}
         {next ? (
