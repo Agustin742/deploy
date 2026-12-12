@@ -27,6 +27,14 @@ describe("AdminTabs", () => {
     expect(within(nav).getByRole("link", { name: "Variables" }).getAttribute("href")).toBe("/app/admin/variables");
   });
 
+  it("puts the day-to-day tabs first and the setup ones apart", () => {
+    render(<AdminTabs current={METRICS_PATH} owner />);
+    const nav = screen.getByRole("navigation", { name: "Administración" });
+    const group = (name: string) => within(within(nav).getByRole("group", { name })).getAllByRole("link").map((l) => l.textContent);
+    expect(group("Seguimiento")).toEqual(["Métricas", "Tareas", "Agenda"]);
+    expect(group("Configuración")).toEqual(["Accesos", "Variables", "Sugerencias"]);
+  });
+
   it("shows Sugerencias only to the owner", () => {
     render(<AdminTabs current={METRICS_PATH} />);
     const nav = screen.getByRole("navigation", { name: "Administración" });

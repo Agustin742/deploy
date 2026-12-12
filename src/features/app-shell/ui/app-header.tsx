@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { Menu, MenuItem, MenuSeparator, menuItemClass, useMenuClose } from "@/shared/ui/menu";
 import { buttonClass } from "@/shared/ui/styles";
+import { METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
 import type { TabId } from "../domain/tabs";
 
 export interface HeaderTab {
@@ -32,94 +33,52 @@ export function TabBadge({ count, part = "both" }: { count?: number; part?: "bot
   );
 }
 
-export interface HeaderNav {
-  primary: HeaderTab[];
-  /** Tabs behind the "Más" menu. */
-  more: HeaderTab[];
-}
-
 export interface AppHeaderProps {
   /** Name and headline of the person; empty while the data is still loading. */
   who: string;
   initials: string;
-  /** Null while the saved data is loading: the navigation depends on it. */
-  nav: HeaderNav | null;
-  active: TabId;
-  onSelect: (tab: TabId) => void;
+  /** False while the saved data is loading. */
+  ready: boolean;
+  onHome: () => void;
   /** Opens the new-application view (the global main action). */
   onNewApplication: () => void;
-  /** Wide layouts get the navigation bar in the header; narrow ones use the bottom bar. */
+  /** Opens Sugerencias from the account menu; members only. */
+  onSuggestions?: () => void;
+  /** Wide layouts get the main action in the header; narrow ones have it in the bottom bar. */
   wide: boolean;
-  /** Shows the link to the access admin page (owners and admins). */
+  /** Remounts the account menu on a section change, which closes it if it was left open. */
+  menuKey: string;
+  /** Shows the link to the admin panel (owners and admins). */
   canAdmin?: boolean;
 }
 
-const navButton =
-  "relative inline-flex min-h-10 cursor-pointer items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-body transition-colors lg:px-3.5";
-
-export function AppHeader({ who, initials, nav, active, onSelect, onNewApplication, wide, canAdmin = false }: AppHeaderProps) {
-  const moreActive = nav?.more.some((t) => t.id === active) ?? false;
+export function AppHeader({ who, initials, ready, onHome, onNewApplication, onSuggestions, wide, menuKey, canAdmin = false }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-4 lg:gap-6">
+      <div className="mx-auto flex h-16 max-w-[1380px] items-center gap-3 px-4 lg:gap-6">
         <button
           type="button"
-          onClick={() => onSelect("resumen")}
+          onClick={onHome}
           className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-control"
           aria-label="Deploy your Career, ir al resumen"
         >
           <BrandMark className="size-9 shrink-0" />
-          <b className="font-display text-section font-extrabold tracking-tight md:max-lg:sr-only">Deploy your Career</b>
+          <b className="font-display text-section font-extrabold tracking-tight">Deploy your Career</b>
         </button>
 
-        {wide && nav ? (
-          <nav aria-label="Secciones" className="flex min-w-0 flex-1 items-center gap-0.5">
-            {nav.primary.map((t) => (
-              <NavButton key={t.id} active={t.id === active} onClick={() => onSelect(t.id)}>
-                {t.label}
-                <TabBadge count={t.badge} />
-              </NavButton>
-            ))}
-            {nav.more.length ? (
-              <Menu
-                triggerLabel="Más secciones"
-                align="start"
-                triggerClassName={`${navButton} ${
-                  moreActive ? "bg-soft font-semibold text-ink" : "font-medium text-muted hover:bg-soft hover:text-ink"
-                }`}
-                trigger={
-                  <>
-                    Más
-                    <Chevron />
-                  </>
-                }
-              >
-                {nav.more.map((t) => (
-                  <MenuItem key={t.id} current={t.id === active} onSelect={() => onSelect(t.id)}>
-                    {t.label}
-                  </MenuItem>
-                ))}
-              </Menu>
-            ) : null}
-          </nav>
-        ) : (
-          <div className="flex-1" aria-hidden={wide ? true : undefined}>
-            {wide && !nav ? <NavSkeleton /> : null}
-          </div>
-        )}
+        <div className="flex-1" />
 
-        {wide && nav ? (
+        {wide && ready ? (
           <button type="button" className={buttonClass("cta", "md")} onClick={onNewApplication}>
             <span aria-hidden="true" className="text-lg leading-none">
               +
             </span>
-            <span className="max-lg:sr-only">Cargar postulación</span>
+            Cargar postulación
           </button>
         ) : null}
 
         <Menu
-          // Remounting on a tab change closes the menu if it was left open.
-          key={active}
+          key={menuKey}
           triggerLabel="Cuenta"
           triggerClassName="flex min-h-10 cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-surface py-1 pl-1 pr-2.5 hover:bg-soft"
           trigger={
@@ -140,10 +99,11 @@ export function AppHeader({ who, initials, nav, active, onSelect, onNewApplicati
             <div className="mt-0.5 break-words text-body font-semibold">{who || "Cargando…"}</div>
           </div>
           <MenuSeparator />
+          {onSuggestions ? <MenuItem onSelect={onSuggestions}>Sugerencias</MenuItem> : null}
           <CloseOnActivate>
             <ThemeToggle variant="menuitem" />
             {canAdmin ? (
-              <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
+              <Link href={METRICS_PATH} role="menuitem" tabIndex={-1} className={menuItemClass}>
                 Panel de administración
               </Link>
             ) : null}
@@ -167,23 +127,6 @@ function CloseOnActivate({ children }: { children: ReactNode }) {
   );
 }
 
-function NavButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-current={active ? "page" : undefined}
-      onClick={onClick}
-      className={`${navButton} ${
-        active
-          ? "bg-soft font-semibold text-ink after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-accent"
-          : "font-medium text-muted hover:bg-soft hover:text-ink"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 export function Chevron() {
   return (
     <svg
@@ -198,15 +141,5 @@ export function Chevron() {
     >
       <path d="m5 8 5 5 5-5" />
     </svg>
-  );
-}
-
-function NavSkeleton() {
-  return (
-    <div className="flex gap-2" aria-hidden="true">
-      {[72, 104, 76, 48].map((w) => (
-        <span key={w} className="h-6 animate-pulse rounded-control bg-soft motion-reduce:animate-none" style={{ width: w }} />
-      ))}
-    </div>
   );
 }

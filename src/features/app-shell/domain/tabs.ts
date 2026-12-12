@@ -28,7 +28,7 @@ export const FALLBACK_TAB: TabId = "resumen";
 
 /**
  * Every tab of the app, in legacy order. Empleadores and Experimentos only exist while their module is on.
- * The navigation itself is split by `primaryTabs` and `moreTabs`.
+ * The navigation itself is grouped by `navGroups`.
  * Agenda, Sugerencias and Tareas are member views, so owners and admins (`staff`) do not get them: they run the
  * agenda, read the suggestions and give the tasks from the admin panel.
  */
@@ -52,32 +52,33 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   return tabs;
 }
 
-/** Tabs always shown in the main navigation, in order. */
-export const PRIMARY_TAB_IDS: readonly TabId[] = ["resumen", "tareas", "postulaciones", "analisis", "plan", "cv"];
+export type NavGroupId = "inicio" | "busqueda" | "desarrollo" | "acompanante";
 
-/** Tabs of the main navigation (desktop bar). */
-export function primaryTabs(mods: Mods, staff = false): TabDef[] {
-  const all = visibleTabs(mods, staff);
-  return PRIMARY_TAB_IDS.flatMap((id) => all.find((t) => t.id === id) ?? []);
+export interface NavGroup {
+  id: NavGroupId;
+  label: string;
+  /** Shorter name for the mobile bottom bar. */
+  short: string;
+  tabs: TabDef[];
 }
 
 /**
- * Tabs behind the "Más" menu: everything that is neither primary nor the new-application view,
- * which is reached from the global "Cargar postulación" action.
+ * The navigation, grouped by what each section is for: searching, growing, and working with the companion.
+ * Cargar postulación is the global action and Sugerencias lives in the account menu, so neither is listed.
  */
-export function moreTabs(mods: Mods, staff = false): TabDef[] {
-  const order: TabId[] = ["red", "visibilidad", "busqueda", "agenda", "empleadores", "experimentos", "sugerencias"];
+const GROUPS: readonly { id: NavGroupId; label: string; short: string; tabs: readonly TabId[] }[] = [
+  { id: "inicio", label: "Inicio", short: "Inicio", tabs: ["resumen"] },
+  { id: "busqueda", label: "Mi búsqueda", short: "Búsqueda", tabs: ["postulaciones", "analisis", "busqueda", "empleadores", "experimentos"] },
+  { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "visibilidad"] },
+  { id: "acompanante", label: "Mi acompañante", short: "Acompañante", tabs: ["tareas", "agenda"] },
+];
+
+/** The groups with the sections this person can see; a group left empty (staff have no companion) is dropped. */
+export function navGroups(mods: Mods, staff = false): NavGroup[] {
   const all = visibleTabs(mods, staff);
-  return order.flatMap((id) => all.find((t) => t.id === id) ?? []);
-}
-
-/** Tabs of the mobile bottom bar; the rest go to its "Más" sheet. */
-export const MOBILE_TAB_IDS: readonly TabId[] = ["resumen", "postulaciones", "analisis"];
-
-/** Everything the mobile "Más" sheet lists: the remaining primary tabs, then the "Más" tabs. */
-export function mobileMoreTabs(mods: Mods, staff = false): TabDef[] {
-  const rest = primaryTabs(mods, staff).filter((t) => !MOBILE_TAB_IDS.includes(t.id));
-  return [...rest, ...moreTabs(mods, staff)];
+  return GROUPS.map((g) => ({ ...g, tabs: g.tabs.flatMap((id) => all.find((t) => t.id === id) ?? []) })).filter(
+    (g) => g.tabs.length > 0,
+  );
 }
 
 const ALL_MODS_ON: Mods = {

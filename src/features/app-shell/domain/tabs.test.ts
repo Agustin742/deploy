@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blank } from "@/features/state/domain/state";
-import { initialsOf, isTabId, mobileMoreTabs, moreTabs, primaryTabs, resolveTab, visibleTabs, whoLine } from "./tabs";
+import { initialsOf, isTabId, navGroups, resolveTab, visibleTabs, whoLine, type NavGroup } from "./tabs";
 
 const ids = (mods: Partial<ReturnType<typeof blank>["mods"]> = {}) =>
   visibleTabs({ ...blank().mods, ...mods }).map((t) => t.id);
@@ -38,39 +38,37 @@ describe("visibleTabs", () => {
   });
 });
 
-describe("navigation split", () => {
+describe("navigation groups", () => {
   const mods = (patch: Partial<ReturnType<typeof blank>["mods"]> = {}) => ({ ...blank().mods, ...patch });
-  const idsOf = (tabs: { id: string }[]) => tabs.map((t) => t.id);
+  const shape = (groups: NavGroup[]) => groups.map((g) => [g.label, g.tabs.map((t) => t.id)]);
 
-  it("keeps five primary tabs and moves the rest behind \"Más\"", () => {
-    expect(idsOf(primaryTabs(mods()))).toEqual(["resumen", "tareas", "postulaciones", "analisis", "plan", "cv"]);
-    expect(idsOf(primaryTabs(mods(), true))).toEqual(["resumen", "postulaciones", "analisis", "plan", "cv"]);
-    expect(idsOf(moreTabs(mods()))).toEqual(["red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
-  });
-
-  it("never lists the new-application view in the navigation", () => {
-    const all = [...primaryTabs(mods({ empleadores: true, experimentos: true })), ...moreTabs(mods({ empleadores: true, experimentos: true }))];
-    expect(idsOf(all)).not.toContain("nueva");
-  });
-
-  it("adds Empleadores and Experimentos to \"Más\" only while their modules are on", () => {
-    expect(idsOf(moreTabs(mods({ empleadores: true, experimentos: true })))).toEqual([
-      "red",
-      "visibilidad",
-      "busqueda",
-      "agenda",
-      "empleadores",
-      "experimentos",
-      "sugerencias",
+  it("groups the member's sections by what they are for", () => {
+    expect(shape(navGroups(mods()))).toEqual([
+      ["Inicio", ["resumen"]],
+      ["Mi búsqueda", ["postulaciones", "analisis", "busqueda"]],
+      ["Mi desarrollo", ["plan", "cv", "red", "visibilidad"]],
+      ["Mi acompañante", ["tareas", "agenda"]],
     ]);
   });
 
-  it("gives the mobile sheet the primary tabs without a bar slot, then the \"Más\" tabs", () => {
-    expect(idsOf(mobileMoreTabs(mods()))).toEqual(["tareas", "plan", "cv", "red", "visibilidad", "busqueda", "agenda", "sugerencias"]);
+  it("adds Empleadores and Experimentos to Mi búsqueda only while their modules are on", () => {
+    expect(navGroups(mods({ empleadores: true, experimentos: true }))[1].tabs.map((t) => t.id)).toEqual([
+      "postulaciones",
+      "analisis",
+      "busqueda",
+      "empleadores",
+      "experimentos",
+    ]);
   });
 
-  it("keeps the member-only Agenda and Sugerencias out of the staff navigation", () => {
-    expect(idsOf(moreTabs(mods(), true))).toEqual(["red", "visibilidad", "busqueda"]);
+  it("never lists the new-application view or Sugerencias in the groups", () => {
+    const ids = navGroups(mods({ empleadores: true, experimentos: true })).flatMap((g) => g.tabs.map((t) => t.id));
+    expect(ids).not.toContain("nueva");
+    expect(ids).not.toContain("sugerencias");
+  });
+
+  it("leaves Mi acompañante out for owners and admins, who manage it in the admin panel", () => {
+    expect(navGroups(mods(), true).map((g) => g.label)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
     expect(resolveTab("sugerencias", blank().mods, true)).toBe("resumen");
     expect(resolveTab("sugerencias", blank().mods)).toBe("sugerencias");
   });

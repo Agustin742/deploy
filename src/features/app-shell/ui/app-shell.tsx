@@ -23,21 +23,12 @@ import { todayIso } from "@/shared/lib/dates";
 import { SiteFooter } from "@/shared/ui/site-footer";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 import { btn } from "@/shared/ui/styles";
-import {
-  initialsOf,
-  isTabId,
-  MOBILE_TAB_IDS,
-  mobileMoreTabs,
-  moreTabs,
-  primaryTabs,
-  resolveTab,
-  whoLine,
-  type TabId,
-} from "../domain/tabs";
+import { initialsOf, isTabId, navGroups, resolveTab, whoLine, type TabId } from "../domain/tabs";
 import { shellUi, useShellUi } from "../store/ui-store";
-import { AppHeader, type HeaderNav } from "./app-header";
+import { AppHeader } from "./app-header";
 import { AppSkeleton } from "./app-skeleton";
 import { MobileNav } from "./mobile-nav";
+import { SideNav, type NavGroupView } from "./side-nav";
 import { tabFromLocation, writeTabToLocation } from "./tab-url";
 
 export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean; email?: string }) {
@@ -89,17 +80,13 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
     if (fromUrl) shellUi.getState().setTab(fromUrl);
   }, []);
 
-  const wide = useMediaQuery("(min-width: 768px)");
+  // The side navigation needs room beside the content, so it starts at 1024px; below that, the bottom bar.
+  const wide = useMediaQuery("(min-width: 1024px)");
   const pendingCount = loaded ? computeReminders(apps, today).length : 0;
-  const nav: HeaderNav | null = loaded
-    ? {
-        primary: primaryTabs(mods, canAdmin).map((t) =>
-          t.id === "resumen" ? { ...t, badge: pendingCount } : t.id === "tareas" ? { ...t, badge: pendingTasks } : t,
-        ),
-        more: moreTabs(mods, canAdmin),
-      }
+  const badgeOf = (id: TabId) => (id === "resumen" ? pendingCount : id === "tareas" ? pendingTasks : 0);
+  const groups: NavGroupView[] | null = loaded
+    ? navGroups(mods, canAdmin).map((g) => ({ ...g, tabs: g.tabs.map((t) => ({ ...t, badge: badgeOf(t.id) })) }))
     : null;
-  const mobileItems = nav ? nav.primary.filter((t) => MOBILE_TAB_IDS.includes(t.id)) : [];
   const active = resolveTab(storedTab, mods, canAdmin);
 
   const go = (tab: TabId) => {
@@ -168,14 +155,17 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
       <AppHeader
         who={loaded ? whoLine(profile) : ""}
         initials={loaded ? initialsOf(profile.name, email) : ""}
-        nav={nav}
-        active={active}
-        onSelect={go}
+        ready={loaded}
+        onHome={() => go("resumen")}
         onNewApplication={() => go("nueva")}
+        onSuggestions={canAdmin ? undefined : () => go("sugerencias")}
         wide={wide}
+        menuKey={active}
         canAdmin={canAdmin}
       />
-      <div className="mx-auto max-w-[1180px] px-4">
+      <div className="mx-auto flex max-w-[1380px] gap-8 px-4">
+        {wide ? <SideNav groups={groups} active={active} onSelect={go} /> : null}
+        <div className="min-w-0 flex-1 pt-2">
         <main aria-busy={!loaded && status !== "error"}>
           {loaded ? (
             panel()
@@ -191,16 +181,9 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
           )}
         </main>
         <SiteFooter />
+        </div>
       </div>
-      {!wide && nav ? (
-        <MobileNav
-          items={mobileItems}
-          more={mobileMoreTabs(mods, canAdmin).map(({ id, label }) => ({ id, label }))}
-          active={active}
-          onSelect={go}
-          onNewApplication={() => go("nueva")}
-        />
-      ) : null}
+      {!wide && groups ? <MobileNav groups={groups} active={active} onSelect={go} onNewApplication={() => go("nueva")} /> : null}
       {toast ? (
         <div
           role="status"

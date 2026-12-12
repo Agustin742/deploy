@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 import { Menu, MenuItem } from "@/shared/ui/menu";
-import type { TabId } from "../domain/tabs";
-import { TabBadge, type HeaderTab } from "./app-header";
+import type { NavGroupId, TabId } from "../domain/tabs";
+import { TabBadge } from "./app-header";
+import type { NavGroupView } from "./side-nav";
 
 export interface MobileNavProps {
-  /** Tabs with their own slot in the bar. */
-  items: HeaderTab[];
-  /** Everything else, listed in the "Más" sheet. */
-  more: HeaderTab[];
+  groups: NavGroupView[];
   active: TabId;
   onSelect: (tab: TabId) => void;
   onNewApplication: () => void;
@@ -16,10 +14,11 @@ export interface MobileNavProps {
 const cell =
   "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-1 text-caption transition-colors";
 
-const ICONS: Partial<Record<TabId, ReactNode>> = {
-  resumen: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
-  postulaciones: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
-  analisis: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+const ICONS: Record<NavGroupId, ReactNode> = {
+  inicio: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
+  busqueda: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  desarrollo: <path d="m3 17 6-6 4 4 8-8M14 7h7v7" />,
+  acompanante: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M18 20a6 6 0 0 0-3-5.2" />,
 };
 
 function Icon({ children }: { children: ReactNode }) {
@@ -39,34 +38,61 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
-/** Fixed bottom bar for narrow screens: three destinations, "Más" and a central "load application" action. */
-export function MobileNav({ items, more, active, onSelect, onNewApplication }: MobileNavProps) {
-  const moreActive = more.some((t) => t.id === active);
+/**
+ * Fixed bottom bar for narrow screens: one slot per group and the central "load application" action.
+ * A group with one section opens it; a group with more opens a menu with its sections.
+ */
+export function MobileNav({ groups, active, onSelect, onNewApplication }: MobileNavProps) {
   const tone = (on: boolean) => (on ? "font-semibold text-accent" : "font-medium text-muted");
-  const [first, second, third] = items;
+  const [first, second, third, fourth] = groups;
 
-  const slot = (t: HeaderTab | undefined) =>
-    t ? (
-      <li key={t.id}>
-        <button
-          type="button"
-          aria-current={t.id === active ? "page" : undefined}
-          onClick={() => onSelect(t.id)}
-          className={`${cell} ${tone(t.id === active)}`}
-        >
-          <span className="relative">
-            <Icon>{ICONS[t.id]}</Icon>
-            {t.badge ? (
-              <span className="absolute -right-2.5 -top-1.5">
-                <TabBadge count={t.badge} part="dot" />
-              </span>
-            ) : null}
+  const face = (g: NavGroupView, badge: number) => (
+    <>
+      <span className="relative">
+        <Icon>{ICONS[g.id]}</Icon>
+        {badge ? (
+          <span className="absolute -right-2.5 -top-1.5">
+            <TabBadge count={badge} part="dot" />
           </span>
-          {t.label}
-          <TabBadge count={t.badge} part="label" />
-        </button>
+        ) : null}
+      </span>
+      {g.short}
+      <TabBadge count={badge} part="label" />
+    </>
+  );
+
+  const slot = (g: NavGroupView | undefined) => {
+    if (!g) return <li />;
+    const on = g.tabs.some((t) => t.id === active);
+    const badge = g.tabs.reduce((sum, t) => sum + (t.badge ?? 0), 0);
+    if (g.tabs.length === 1) {
+      const only = g.tabs[0];
+      return (
+        <li key={g.id}>
+          <button
+            type="button"
+            aria-current={on ? "page" : undefined}
+            onClick={() => onSelect(only.id)}
+            className={`${cell} ${tone(on)}`}
+          >
+            {face(g, badge)}
+          </button>
+        </li>
+      );
+    }
+    return (
+      <li key={g.id}>
+        <Menu triggerLabel={g.label} side="top" triggerClassName={`${cell} ${tone(on)}`} panelClassName="w-64" trigger={face(g, badge)}>
+          {g.tabs.map((t) => (
+            <MenuItem key={t.id} current={t.id === active} onSelect={() => onSelect(t.id)}>
+              {t.label}
+              {t.badge ? ` (${t.badge})` : ""}
+            </MenuItem>
+          ))}
+        </Menu>
       </li>
-    ) : null;
+    );
+  };
 
   return (
     <nav
@@ -87,28 +113,7 @@ export function MobileNav({ items, more, active, onSelect, onNewApplication }: M
           </button>
         </li>
         {slot(third)}
-        <li>
-          <Menu
-            triggerLabel="Más secciones"
-            side="top"
-            triggerClassName={`${cell} ${tone(moreActive)}`}
-            panelClassName="w-64"
-            trigger={
-              <>
-                <Icon>
-                  <path d="M5 12h.01M12 12h.01M19 12h.01" />
-                </Icon>
-                Más
-              </>
-            }
-          >
-            {more.map((t) => (
-              <MenuItem key={t.id} current={t.id === active} onSelect={() => onSelect(t.id)}>
-                {t.label}
-              </MenuItem>
-            ))}
-          </Menu>
-        </li>
+        {slot(fourth)}
       </ul>
     </nav>
   );

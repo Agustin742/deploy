@@ -17,23 +17,8 @@ import { loadMyCoachAreas } from "@/features/plan/infrastructure/coach-variable-
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
 const state = () => appStore.getState().state;
-const MORE_TABS = ["Red", "Visibilidad", "Búsqueda diaria", "Agenda", "Empleadores", "Experimentos", "Sugerencias"];
-
-/** The "Más" menu, opened when it is not yet. */
-const openMore = () => {
-  if (!screen.queryByRole("menu", { name: "Más secciones" })) {
-    fireEvent.click(screen.getByRole("button", { name: "Más secciones" }));
-  }
-};
-
-/** Navigation entry by name: a bar button, or an item of the "Más" menu (opened on demand). */
-const tab = (name: string) => {
-  if (MORE_TABS.includes(name)) {
-    openMore();
-    return screen.getByRole("menuitem", { name });
-  }
-  return screen.getByRole("button", { name });
-};
+/** Navigation entry by name: every section is a button of the side navigation. */
+const tab = (name: string) => within(screen.getByRole("navigation", { name: "Secciones" })).getByRole("button", { name });
 
 const openAccount = () => {
   if (!screen.queryByRole("menu", { name: "Cuenta" })) {
@@ -63,50 +48,47 @@ describe("AppShell", () => {
       unmount();
       render(<AppShell canAdmin />);
       openAccount();
-      expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin");
+      expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin/metricas");
     });
 
-    it("renders the primary navigation with the rest behind \"Más\", and Resumen active by default", () => {
+    it("shows every section at once, grouped by what it is for, with Resumen active by default", () => {
       render(<AppShell />);
-      const nav = screen.getByRole("navigation", { name: "Secciones" });
-      expect(within(nav).getAllByRole("button").map((b) => b.textContent)).toEqual([
-        "Resumen",
-        "Tareas",
-        "Postulaciones",
-        "Análisis",
-        "Plan",
-        "Mi CV",
-        "Más",
-      ]);
-      openMore();
-      const more = within(screen.getByRole("menu", { name: "Más secciones" }));
-      expect(more.getAllByRole("menuitem").map((b) => b.textContent)).toEqual([
-        "Red",
-        "Visibilidad",
-        "Búsqueda diaria",
-        "Agenda",
-        "Sugerencias",
-      ]);
+      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
+      const group = (name: string) => within(nav.getByRole("group", { name })).getAllByRole("button").map((b) => b.textContent);
+      expect(group("Inicio")).toEqual(["Resumen"]);
+      expect(group("Mi búsqueda")).toEqual(["Postulaciones", "Análisis", "Búsqueda diaria"]);
+      expect(group("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Visibilidad"]);
+      expect(group("Mi acompañante")).toEqual(["Tareas", "Agenda"]);
+      expect(screen.queryByRole("button", { name: "Más secciones" })).toBeNull();
       expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
       expect(screen.getByText(/no garantiza empleo ni resultados/)).toBeTruthy();
     });
 
-    it("opens the member's Agenda from \"Más\", with its own heading", async () => {
+    it("opens the member's Agenda from Mi acompañante, with its own heading", async () => {
       render(<AppShell />);
       fireEvent.click(tab("Agenda"));
       expect(screen.getByRole("heading", { level: 2, name: "Agenda" })).toBeTruthy();
       expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
     });
 
-    it("hides the member Agenda and Sugerencias from owners and admins, who manage them in the admin panel", () => {
+    it("opens Sugerencias from the account menu, since it is feedback for the Deploy team", () => {
+      render(<AppShell />);
+      openAccount();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Sugerencias" }));
+      expect(screen.getByRole("heading", { level: 2, name: "Sugerencias" })).toBeTruthy();
+    });
+
+    it("hides the member Agenda, Tareas and Sugerencias from owners and admins, who manage them in the admin panel", () => {
       window.history.replaceState(null, "", "/app?tab=agenda");
       render(<AppShell canAdmin />);
-      openMore();
-      const more = within(screen.getByRole("menu", { name: "Más secciones" }));
-      expect(more.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Red", "Visibilidad", "Búsqueda diaria"]);
+      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
+      expect(nav.getAllByRole("group")).toHaveLength(3);
+      expect(nav.queryByRole("group", { name: "Mi acompañante" })).toBeNull();
+      expect(nav.queryByRole("button", { name: /Tareas/ })).toBeNull();
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
-      expect(within(screen.getByRole("navigation", { name: "Secciones" })).queryByRole("button", { name: /Tareas/ })).toBeNull();
+      openAccount();
+      expect(screen.queryByRole("menuitem", { name: "Sugerencias" })).toBeNull();
       expect(loadMyTasks).not.toHaveBeenCalled();
     });
 
@@ -184,7 +166,7 @@ describe("AppShell", () => {
 
     it("moves focus through the menu items with the arrow keys", () => {
       render(<AppShell />);
-      openMore();
+      openAccount();
       const items = screen.getAllByRole("menuitem");
       expect(document.activeElement).toBe(items[0]);
       fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
@@ -522,8 +504,7 @@ describe("AppShell", () => {
     it("enabling a proposal adds its tab, and the direction block", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      openMore();
-      expect(screen.queryByRole("menuitem", { name: "Empleadores" })).toBeNull();
+      expect(within(screen.getByRole("navigation", { name: "Secciones" })).queryByRole("button", { name: "Empleadores" })).toBeNull();
       fireEvent.click(screen.getByRole("checkbox", { name: /Lista de empleadores objetivo/ }));
       expect(state().mods.empleadores).toBe(true);
       expect(tab("Empleadores")).toBeTruthy();
