@@ -351,10 +351,10 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       expect(screen.getByText("Todavía no elegiste un foco")).toBeTruthy();
-      fireEvent.click(focus(/Red de contactos/));
+      fireEvent.click(focus(/Networking estratégico/));
       const week = mondayOf(todayIso());
       expect(state().planVars[week]).toEqual(["networking"]);
-      expect(focus(/Red de contactos/).getAttribute("aria-pressed")).toBe("true");
+      expect(focus(/Networking estratégico/).getAttribute("aria-pressed")).toBe("true");
       expect(screen.getByText("Registros de la red cargados")).toBeTruthy();
     });
 
@@ -362,7 +362,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
       for (const name of [
-        /^Red de contactos/,
+        /^Networking estratégico/,
         /^Investigación de empresas/,
         /^Investigación de puestos/,
         /^Investigación de plataformas/,
@@ -470,7 +470,7 @@ describe("AppShell", () => {
     it("stores a personal goal typed on the board", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      fireEvent.click(screen.getByRole("button", { name: /^Red de contactos/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Networking estratégico/ }));
       fireEvent.change(screen.getByLabelText("Meta de Registros de la red cargados"), {
         target: { value: "4" },
       });
@@ -480,7 +480,7 @@ describe("AppShell", () => {
     it("jumps to the register of a variable from the board", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      fireEvent.click(screen.getByRole("button", { name: /^Red de contactos/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Networking estratégico/ }));
       fireEvent.click(screen.getByRole("button", { name: "Ir al registro →" }));
       expect(screen.getByRole("heading", { level: 2, name: "Red" })).toBeTruthy();
     });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import sample from "@/features/state/domain/__fixtures__/sample-state.json";
 import { blank } from "@/features/state/domain/state";
 import type { AppState, Mods, Objetivo } from "@/features/state/domain/types";
+import { asNow, RENAMED, withClientVars } from "./__fixtures__/client-vars";
 import golden from "./__fixtures__/legacy-plan.json";
 import { indicatorValue, MAX_VARS, nInd, VARS, type IndicatorContext } from "./indicators";
 import { objectiveWarnings, plazoObj } from "./objectives";
@@ -35,9 +36,24 @@ describe("constants", () => {
     expect(MAX_VARS).toBe(5);
   });
 
-  it("defines the 14 program variables in order", () => {
-    expect(VARS.map((v) => v.id)).toEqual(golden.modsOn.vars.map((v) => v.id));
-    expect(VARS).toHaveLength(14);
+  it("defines the 16 program variables in the client's order", () => {
+    expect(VARS.map((v) => v.id)).toEqual(withClientVars(golden.modsOn.vars.map((v) => v.id)));
+    expect(VARS).toHaveLength(16);
+  });
+
+  it("names the client's 10 base variables", () => {
+    expect(VARS.filter((v) => v.t === "actual").map((v) => v.n)).toEqual([
+      "Networking estratégico",
+      "Investigación de empresas del rubro",
+      "Investigación de puestos",
+      "Investigación de plataformas de empleo",
+      "Postulaciones (directas, LinkedIn, plataformas)",
+      "Participación en comunidades / publicaciones en LinkedIn (mín. 3x semana)",
+      "Gestión del tiempo y rutina",
+      "Mejora continua",
+      "Entrevistas (preparación y feedback)",
+      "Actualización profesional",
+    ]);
   });
 });
 
@@ -49,7 +65,7 @@ describe.each(Object.entries(scenarios))("indicators (%s)", (name, state) => {
       const v = VARS.find((x) => x.id === gv.id);
       expect(v).toBeDefined();
       if (!v) return;
-      expect(v.n).toBe(gv.n);
+      expect(v.n).toBe(RENAMED[gv.n] ?? gv.n);
       expect(v.t).toBe(gv.t);
       expect(v.mod ?? null).toBe(gv.mod);
       expect(v.tab).toBe(gv.tab);
@@ -63,8 +79,8 @@ describe.each(Object.entries(scenarios))("indicators (%s)", (name, state) => {
   });
 
   it("filters the visible variables by enabled modules", () => {
-    expect(visVars(state).map((v) => v.id)).toEqual(g.visVars);
-    expect(varNames(state)).toEqual(g.varNames);
+    expect(visVars(state).map((v) => v.id)).toEqual(withClientVars(g.visVars));
+    expect(varNames(state)).toEqual(withClientVars(g.varNames));
   });
 
   it("resolves the variables selected for a week, dropping hidden or unknown ones", () => {
@@ -74,14 +90,14 @@ describe.each(Object.entries(scenarios))("indicators (%s)", (name, state) => {
 
   it("offers variable names for an objective", () => {
     const it = (o: Partial<Objetivo>) => o as Objetivo;
-    expect(varOpts(state, it({ periodo: "Mensual" }), TODAY)).toEqual(g.varOptsMonthly);
+    expect(varOpts(state, it({ periodo: "Mensual" }), TODAY)).toEqual(withClientVars(g.varOptsMonthly));
     expect(varOpts(state, it({ periodo: "Semanal", semana: WEEK }), TODAY)).toEqual(
-      g.varOptsWeekly,
+      asNow(g.varOptsWeekly),
     );
     expect(varOpts(state, it({ periodo: "Semanal", semana: "2026-03-02" }), TODAY)).toEqual(
-      g.varOptsWeeklyNoSel,
+      withClientVars(g.varOptsWeeklyNoSel),
     );
-    expect(varOpts(state, it({ periodo: "Semanal" }), TODAY)).toEqual(g.varOptsWeeklyDefault);
+    expect(varOpts(state, it({ periodo: "Semanal" }), TODAY)).toEqual(withClientVars(g.varOptsWeeklyDefault));
   });
 
   it("derives network, post and skill metrics", () => {
@@ -90,6 +106,25 @@ describe.each(Object.entries(scenarios))("indicators (%s)", (name, state) => {
     expect(redDiff(state, "paginas")).toBe(g.redDiffPaginas);
     expect(lastRed(state)?.id ?? null).toBe(g.lastRedId);
     expect(g.postsWeek.map(([w]) => [w, postsWeek(state, w as string)])).toEqual(g.postsWeek);
+  });
+});
+
+describe("client variables measured by their objectives", () => {
+  const objective = (variable: string, estado: string) => ({ ...({} as Objetivo), id: variable + estado, variable, estado });
+  it.each([
+    ["tiempo", "Gestión del tiempo y rutina"],
+    ["mejora", "Mejora continua"],
+  ])("%s counts its objectives in progress or done, and those done", (id, name) => {
+    const v = VARS.find((x) => x.id === id);
+    expect(v).toMatchObject({ n: name, t: "actual", tab: "plan" });
+    if (!v) return;
+    const state = {
+      ...blank(),
+      objetivos: [objective(name, "En curso"), objective(name, "Hecho"), objective(name, "Pendiente"), objective("Otra", "Hecho")],
+    } as AppState;
+    const values = (list: typeof v.act) => list.map(([label, fn]) => [label, indicatorValue(fn, ctx(state))]);
+    expect(values(v.act)).toEqual([["Objetivos de esta área en curso o cumplidos", 2]]);
+    expect(values(v.res)).toEqual([["Objetivos de esta área cumplidos", 1]]);
   });
 });
 

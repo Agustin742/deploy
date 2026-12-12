@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import sample from "@/features/state/domain/__fixtures__/sample-state.json";
 import { blank } from "@/features/state/domain/state";
 import type { AppState } from "@/features/state/domain/types";
+import { asNow } from "@/features/plan/domain/__fixtures__/client-vars";
 import golden from "./__fixtures__/legacy-registries.json";
 import {
   createRegistryItem,
@@ -70,9 +71,9 @@ describe.each(Object.keys(golden).filter((k) => k !== "edge" && k !== "OPC"))("r
       if (gf.o === null) {
         expect(f.o).toBeUndefined();
       } else if (Array.isArray(gf.o)) {
-        expect(fieldOptions(f as never, probes[0] as never, { state, today: TODAY })).toEqual(gf.o);
+        expect(fieldOptions(f as never, probes[0] as never, { state, today: TODAY })).toEqual(asNow(gf.o));
       } else {
-        const expected = (gf.o as { fn: string[][] }).fn;
+        const expected = (gf.o as { fn: string[][] }).fn.map(asNow);
         expect(
           probes.map((p) => fieldOptions(f as never, p as never, { state, today: TODAY })),
         ).toEqual(expected);

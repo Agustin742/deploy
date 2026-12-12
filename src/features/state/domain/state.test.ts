@@ -83,6 +83,26 @@ describe("hydrate", () => {
     expect(s.objetivos[0].mes).toMatch(/^\d{4}-\d{2}$/);
   });
 
+  it("moves objectives and time blocks to the renamed client variables", () => {
+    const s = hydrate(
+      {
+        objetivos: [
+          { id: "a", periodo: "Semanal", variable: "Red de contactos" },
+          { id: "b", periodo: "Semanal", variable: "Participación en comunidades / publicaciones en LinkedIn" },
+          { id: "c", periodo: "Semanal", variable: "Investigación de puestos" },
+        ],
+        tiempos: [{ id: "t", actividad: "Red de contactos" }],
+      },
+      golden.today,
+    );
+    expect(s.objetivos.map((o) => o.variable)).toEqual([
+      "Networking estratégico",
+      "Participación en comunidades / publicaciones en LinkedIn (mín. 3x semana)",
+      "Investigación de puestos",
+    ]);
+    expect(s.tiempos[0].actividad).toBe("Networking estratégico");
+  });
+
   it("accepts garbage without throwing", () => {
     expect(() => hydrate(null as never)).not.toThrow();
     expect(hydrate({ apps: "bad" }).apps).toEqual([]);

@@ -62,6 +62,13 @@ export const blank = (): AppState => ({
 
 type Loose = Record<string, unknown>;
 
+/** Variables renamed to the client's base list (P12): saved links follow the new name. */
+const RENAMED_VARS: Record<string, string> = {
+  "Red de contactos": "Networking estratégico",
+  "Participación en comunidades / publicaciones en LinkedIn":
+    "Participación en comunidades / publicaciones en LinkedIn (mín. 3x semana)",
+};
+
 const isObject = (v: unknown): v is Loose => !!v && typeof v === "object" && !Array.isArray(v);
 
 /**
@@ -102,6 +109,12 @@ export function hydrate(raw: unknown, today: string = todayIso()): AppState {
       o.mes = (o.plazo || today).slice(0, 7);
       o.semana = "";
     }
+  });
+  state.objetivos.forEach((o) => {
+    if (RENAMED_VARS[o.variable]) o.variable = RENAMED_VARS[o.variable];
+  });
+  state.tiempos.forEach((t) => {
+    if (RENAMED_VARS[t.actividad]) t.actividad = RENAMED_VARS[t.actividad];
   });
   if (!Array.isArray(state.apps)) state.apps = [];
   state.apps.forEach((a) => {

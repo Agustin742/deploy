@@ -57,10 +57,24 @@ const filled = (o: object): number =>
 
 const SENT_STATES_ADVANCED = ["En revisión", "Entrevista", "Prueba técnica", "Oferta"];
 
+/** A program variable measured only through the objectives the person links to it. */
+function objectiveVar(id: string, n: string): IndicatorVar {
+  const linked = (ctx: IndicatorContext, states: string[]) =>
+    ctx.state.objetivos.filter((o) => o.variable === n && states.includes(o.estado)).length;
+  return {
+    id,
+    n,
+    t: "actual",
+    tab: "plan",
+    act: [["Objetivos de esta área en curso o cumplidos", (ctx) => linked(ctx, ["En curso", "Hecho"])]],
+    res: [["Objetivos de esta área cumplidos", (ctx) => linked(ctx, ["Hecho"])]],
+  };
+}
+
 export const VARS: IndicatorVar[] = [
   {
     id: "networking",
-    n: "Red de contactos",
+    n: "Networking estratégico",
     t: "actual",
     tab: "red",
     act: [
@@ -174,7 +188,7 @@ export const VARS: IndicatorVar[] = [
   },
   {
     id: "comunidades",
-    n: "Participación en comunidades / publicaciones en LinkedIn",
+    n: "Participación en comunidades / publicaciones en LinkedIn (mín. 3x semana)",
     t: "actual",
     tab: "visibilidad",
     act: [
@@ -198,6 +212,8 @@ export const VARS: IndicatorVar[] = [
       ],
     ],
   },
+  objectiveVar("tiempo", "Gestión del tiempo y rutina"),
+  objectiveVar("mejora", "Mejora continua"),
   {
     id: "entrevistas",
     n: "Entrevistas (preparación y feedback)",
