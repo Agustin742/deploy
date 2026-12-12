@@ -180,5 +180,14 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797021302455,
     "hash": "b37d4ecefbbe844665851642b3ae6498a14cba66371a34b614c851754c116f81"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `coach_variables` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`mentor_email` varchar(255),\n\t`name` varchar(80) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `coach_variables_id` PRIMARY KEY(`id`)\n);\n",
+      "\nCREATE INDEX `coach_variables_mentor_idx` ON `coach_variables` (`mentor_email`,`created_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797096397407,
+    "hash": "3398219a4307077cb7dd586bb6d626a87f893e05ac383a4319d5cd89d92c1627"
   }
 ];

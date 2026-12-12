@@ -1,4 +1,4 @@
-import { mysqlTable, primaryKey, varchar } from "drizzle-orm/mysql-core";
+import { bigint, index, mysqlTable, primaryKey, timestamp, varchar } from "drizzle-orm/mysql-core";
 import { clientId, dateText, long, ownerId, position, short } from "../../../shared/db/schema/columns";
 
 /** Indicator variables selected for a week (key: Monday, YYYY-MM-DD). */
@@ -47,4 +47,20 @@ export const objectives = mysqlTable(
     position: position(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.id] })],
+);
+
+/**
+ * Variables a companion adds for their own members (P12). `mentorEmail` is the admin's normalized email,
+ * or null for the owners' list, which reaches the members with no admin. Kept when an admin account goes
+ * away, like the member's link to them.
+ */
+export const coachVariables = mysqlTable(
+  "coach_variables",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    mentorEmail: varchar("mentor_email", { length: 255 }),
+    name: varchar("name", { length: 80 }).notNull(),
+    createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
+  },
+  (t) => [index("coach_variables_mentor_idx").on(t.mentorEmail, t.createdAt)],
 );

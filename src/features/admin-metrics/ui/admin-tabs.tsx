@@ -5,6 +5,7 @@ export const METRICS_PATH = "/app/admin/metricas";
 export const AGENDA_PATH = "/app/admin/agenda";
 export const SUGGESTIONS_PATH = "/app/admin/sugerencias";
 export const TASKS_PATH = "/app/admin/tareas";
+export const VARIABLES_PATH = "/app/admin/variables";
 export const memberPath = (id: string) => `/app/admin/usuarios/${encodeURIComponent(id)}`;
 
 /** `?ver=` values of the Métricas roster filter. */
@@ -24,6 +25,7 @@ const TABS = [
   { href: METRICS_PATH, label: "Métricas", ownerOnly: false },
   { href: AGENDA_PATH, label: "Agenda", ownerOnly: false },
   { href: TASKS_PATH, label: "Tareas", ownerOnly: false },
+  { href: VARIABLES_PATH, label: "Variables", ownerOnly: false },
   { href: SUGGESTIONS_PATH, label: "Sugerencias", ownerOnly: true },
 ] as const;
 

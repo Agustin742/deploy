@@ -12,6 +12,7 @@ import { shellUi } from "../store/ui-store";
 import { AppShell } from "./app-shell";
 import { pickOption } from "@/shared/ui/select-testing";
 import { loadMyTasks } from "@/features/member-tasks/infrastructure/member-task-actions";
+import { loadMyCoachVariableNames } from "@/features/plan/infrastructure/coach-variable-actions";
 
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
@@ -424,6 +425,17 @@ describe("AppShell", () => {
       expect(state().objetivos[0].estado).toBe("Hecho");
       expect(state().objetivos[0].doneAt).toBe(todayIso());
       expect(screen.getByText("1 de 1")).toBeTruthy();
+    });
+
+    it("offers the companion's own variables as areas of an objective", async () => {
+      vi.mocked(loadMyCoachVariableNames).mockResolvedValueOnce({ ok: true, names: ["Inglés"] });
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      await waitFor(() => expect(loadMyCoachVariableNames).toHaveBeenCalled());
+      await act(async () => {});
+      pickOption(screen.getByLabelText("Área"), "Inglés");
+      expect(state().objetivos[0].variable).toBe("Inglés");
     });
 
     it("keeps the SMART detail folded and still editable", () => {

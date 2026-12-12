@@ -33,6 +33,13 @@ vi.mock("@/features/member-tasks/infrastructure/member-task-actions", () => ({
   reopenMyTask: vi.fn(async () => ({ ok: false, error: "failed" })),
 }));
 
+vi.mock("@/features/plan/infrastructure/coach-variable-actions", () => ({
+  loadMyCoachVariableNames: vi.fn(async () => ({ ok: true, names: [] })),
+  loadCoachVariables: vi.fn(async () => ({ ok: false, error: "failed" })),
+  addCoachVariable: vi.fn(async () => ({ ok: false, error: "failed" })),
+  removeCoachVariable: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
 vi.mock("@/features/scheduling/infrastructure/agenda-actions", () => ({
   saveAvailability: vi.fn(async () => ({ ok: false, error: "failed" })),
   cancelSession: vi.fn(async () => ({ ok: false, error: "failed" })),

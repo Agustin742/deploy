@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { removeItem, setItemField } from "@/features/registries/domain/items";
 import { sortRegistry } from "@/features/registries/domain/registries";
 import { addRegistryItem } from "@/features/registries/ui/registry-container";
@@ -8,9 +8,11 @@ import type { ModKey } from "@/features/state/domain/types";
 import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { mondayOf, todayIso } from "@/shared/lib/dates";
 import { buildBoard } from "../domain/board";
+import { withCoachVariables } from "../domain/coach-variables";
 import { VARS } from "../domain/indicators";
 import { varOpts, visVars, weekVars } from "../domain/variables";
 import { shiftPlanMonth, shiftWeek, toggleWeekVar } from "../domain/week-selection";
+import { loadMyCoachVariableNames } from "../infrastructure/coach-variable-actions";
 import { PlanView, type PlanPeriod } from "./plan-view";
 
 const DIRECTION_FIELDS = [
@@ -42,6 +44,7 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
   const state = useAppStore((s) => s.state);
   const [today] = useState(todayIso);
   const [period, setPeriod] = useState<PlanPeriod>("Semanal");
+  const coachVariables = useCoachVariables();
   const [planMonth, setPlanMonth] = useState<string | null>(null);
   const currentWeek = mondayOf(today);
   const week = planWeek || currentWeek;
@@ -79,7 +82,7 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
         update(() => result.state, { immediate: true });
       }}
       objectives={objectives}
-      areaOptions={varOpts(state, { periodo: period, semana: week }, today)}
+      areaOptions={withCoachVariables(varOpts(state, { periodo: period, semana: week }, today), coachVariables)}
       onAddObjective={() =>
         addRegistryItem(
           "objetivos",
@@ -118,4 +121,21 @@ export function PlanTab({ planWeek, onPlanWeekChange, onNavigate, onNotify }: Pl
       onBrand={(key, value) => update((s) => ({ ...s, marca: { ...s.marca, [key]: value } }))}
     />
   );
+}
+
+/** The variables the member's companion added (P12). Loads once; without them the base ones still work. */
+function useCoachVariables(): string[] {
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    loadMyCoachVariableNames()
+      .then((result) => {
+        if (live && result.ok) setNames(result.names);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return names;
 }
