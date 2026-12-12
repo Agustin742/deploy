@@ -28,18 +28,16 @@ async function TasksContent() {
 export default function TasksPage() {
   return (
     <>
-      <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app" wide>
+      <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app">
         <Link href={APP_PATH} className="text-small text-muted hover:text-ink">
           ← Volver a la app
         </Link>
       </PageHeader>
-      <div className="mx-auto max-w-[1380px] px-4 pb-12 pt-6 lg:flex lg:gap-8">
+      <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
         <AdminNav current={TASKS_PATH} />
-        <div className="min-w-0 flex-1">
-          <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
-            <TasksContent />
-          </Suspense>
-        </div>
+        <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
+          <TasksContent />
+        </Suspense>
       </div>
     </>
   );
