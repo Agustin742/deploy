@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { newApp } from "@/features/applications/domain/applications";
 import { blank } from "@/features/state/domain/state";
 import { computeOverview } from "../domain/overview";
 import { computeTeam } from "../domain/team";
 import { computeUserDetail } from "../domain/user-detail";
-import { AdminTabs, METRICS_PATH } from "./admin-tabs";
+import { AdminTabs, METRICS_PATH, VARIABLES_PATH } from "./admin-tabs";
 import { MemberDetailView } from "./member-detail-view";
 import { metricsHref, MetricsOverviewView } from "./metrics-overview-view";
 
@@ -15,33 +15,37 @@ const NOW = new Date("2026-12-07T12:00:00");
 afterEach(cleanup);
 
 describe("AdminTabs", () => {
-  it("links every tab and marks the current one", () => {
-    render(<AdminTabs current={METRICS_PATH} owner />);
-    const nav = screen.getByRole("navigation", { name: "Administración" });
-    expect(within(nav).getByRole("link", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
-    expect(within(nav).getByRole("link", { name: "Métricas" }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
-    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
-    expect(within(nav).getByRole("link", { name: "Sugerencias" }).getAttribute("href")).toBe("/app/admin/sugerencias");
-    expect(within(nav).getByRole("link", { name: "Tareas" }).getAttribute("href")).toBe("/app/admin/tareas");
-    expect(within(nav).getByRole("link", { name: "Variables" }).getAttribute("href")).toBe("/app/admin/variables");
-  });
+  const navOf = () => within(screen.getByRole("navigation", { name: "Administración" }));
+  const linksOf = (group: string) => {
+    const nav = navOf();
+    if (!nav.queryByRole("group", { name: group })) fireEvent.click(nav.getByRole("button", { name: group }));
+    return within(nav.getByRole("group", { name: group })).getAllByRole("link");
+  };
 
-  it("puts the day-to-day tabs first and the setup ones apart", () => {
+  it("groups the day-to-day tabs and the setup ones, with the current group open", () => {
     render(<AdminTabs current={METRICS_PATH} owner />);
-    const nav = screen.getByRole("navigation", { name: "Administración" });
-    const group = (name: string) => within(within(nav).getByRole("group", { name })).getAllByRole("link").map((l) => l.textContent);
-    expect(group("Seguimiento")).toEqual(["Métricas", "Tareas", "Agenda"]);
-    expect(group("Configuración")).toEqual(["Accesos", "Variables", "Sugerencias"]);
+    const nav = navOf();
+    expect(nav.getByRole("button", { name: "Seguimiento" }).getAttribute("aria-expanded")).toBe("true");
+    expect(nav.getByRole("button", { name: "Configuración" }).getAttribute("aria-expanded")).toBe("false");
+    const follow = linksOf("Seguimiento");
+    expect(follow.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Métricas", "/app/admin/metricas"],
+      ["Tareas", "/app/admin/tareas"],
+      ["Agenda", "/app/admin/agenda"],
+    ]);
+    expect(follow[0].getAttribute("aria-current")).toBe("page");
+    expect(follow[2].getAttribute("aria-current")).toBeNull();
+    expect(linksOf("Configuración").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Accesos", "/app/admin"],
+      ["Variables", "/app/admin/variables"],
+      ["Sugerencias", "/app/admin/sugerencias"],
+    ]);
+    expect(nav.queryByRole("group", { name: "Seguimiento" })).toBeNull();
   });
 
   it("shows Sugerencias only to the owner", () => {
-    render(<AdminTabs current={METRICS_PATH} />);
-    const nav = screen.getByRole("navigation", { name: "Administración" });
-    expect(within(nav).queryByRole("link", { name: "Sugerencias" })).toBeNull();
-    expect(within(nav).getByRole("link", { name: "Agenda" })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: "Tareas" })).toBeTruthy();
-    expect(within(nav).getByRole("link", { name: "Variables" })).toBeTruthy();
+    render(<AdminTabs current={VARIABLES_PATH} />);
+    expect(linksOf("Configuración").map((l) => l.textContent)).toEqual(["Accesos", "Variables"]);
   });
 });
 

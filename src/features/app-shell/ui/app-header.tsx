@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { SignOutButton } from "@/features/auth/ui/sign-out-button";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
 import { BrandMark } from "@/shared/ui/brand-mark";
+import { TabBadge } from "@/shared/ui/tab-badge";
+
+export { TabBadge };
 import { Menu, MenuItem, MenuSeparator, menuItemClass, useMenuClose } from "@/shared/ui/menu";
 import { buttonClass } from "@/shared/ui/styles";
 import { METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
@@ -13,24 +16,6 @@ export interface HeaderTab {
   label: string;
   /** Things waiting in that tab (the reminders on Resumen); shown as a small count. */
   badge?: number;
-}
-
-/** Small count next to a tab label; screen readers hear "(N pendientes)" as part of the name. */
-export function TabBadge({ count, part = "both" }: { count?: number; part?: "both" | "dot" | "label" }) {
-  if (!count) return null;
-  const label = <span className="sr-only">{` (${count} ${count === 1 ? "pendiente" : "pendientes"})`}</span>;
-  if (part === "label") return label;
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className="inline-grid min-w-[1.125rem] place-items-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold leading-[1.125rem] text-bg"
-      >
-        {count}
-      </span>
-      {part === "both" ? label : null}
-    </>
-  );
 }
 
 export interface AppHeaderProps {

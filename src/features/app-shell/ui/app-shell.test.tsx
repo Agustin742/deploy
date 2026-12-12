@@ -17,8 +17,20 @@ import { loadMyCoachAreas } from "@/features/plan/infrastructure/coach-variable-
 const stored = (patch: Partial<AppState>) => resetAppStore(patch);
 
 const state = () => appStore.getState().state;
-/** Navigation entry by name: every section is a button of the side navigation. */
-const tab = (name: string) => within(screen.getByRole("navigation", { name: "Secciones" })).getByRole("button", { name });
+const sideNav = () => within(screen.getByRole("navigation", { name: "Secciones" }));
+
+/** Navigation entry by name: a section of the side navigation, opening its group when it is closed. */
+const tab = (name: string | RegExp) => {
+  const nav = sideNav();
+  const found = nav.queryByRole("button", { name });
+  if (found) return found;
+  for (const header of nav.queryAllByRole("button", { expanded: false })) {
+    fireEvent.click(header);
+    const inside = nav.queryByRole("button", { name });
+    if (inside) return inside;
+  }
+  throw new Error(`No section named ${String(name)}`);
+};
 
 const openAccount = () => {
   if (!screen.queryByRole("menu", { name: "Cuenta" })) {
@@ -51,18 +63,31 @@ describe("AppShell", () => {
       expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin/metricas");
     });
 
-    it("shows every section at once, grouped by what it is for, with Resumen active by default", () => {
+    it("groups the sections in collapsible groups, only the current one open, with Inicio active by default", () => {
       render(<AppShell />);
-      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
-      const group = (name: string) => within(nav.getByRole("group", { name })).getAllByRole("button").map((b) => b.textContent);
-      expect(group("Inicio")).toEqual(["Resumen"]);
-      expect(group("Mi búsqueda")).toEqual(["Postulaciones", "Análisis", "Búsqueda diaria"]);
-      expect(group("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Visibilidad"]);
-      expect(group("Mi acompañante")).toEqual(["Tareas", "Agenda"]);
+      const nav = sideNav();
+      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Mi acompañante"]);
+      expect(nav.getByRole("button", { name: "Inicio" }).getAttribute("aria-current")).toBe("page");
       expect(screen.queryByRole("button", { name: "Más secciones" })).toBeNull();
-      expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
       expect(screen.getByText(/no garantiza empleo ni resultados/)).toBeTruthy();
+
+      const items = (group: string) => within(nav.getByRole("group", { name: group })).getAllByRole("button").map((b) => b.textContent);
+      fireEvent.click(nav.getByRole("button", { name: "Mi búsqueda" }));
+      expect(items("Mi búsqueda")).toEqual(["Postulaciones", "Análisis", "Búsqueda diaria"]);
+      fireEvent.click(nav.getByRole("button", { name: "Mi desarrollo" }));
+      expect(nav.queryByRole("group", { name: "Mi búsqueda" })).toBeNull();
+      expect(items("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Visibilidad"]);
+      fireEvent.click(nav.getByRole("button", { name: "Mi acompañante" }));
+      expect(items("Mi acompañante")).toEqual(["Tareas", "Agenda"]);
+    });
+
+    it("opens the group of the current section", () => {
+      window.history.replaceState(null, "", "/app?tab=red");
+      render(<AppShell />);
+      const nav = sideNav();
+      expect(nav.getByRole("button", { name: "Mi desarrollo" }).getAttribute("aria-expanded")).toBe("true");
+      expect(nav.getByRole("button", { name: "Red" }).getAttribute("aria-current")).toBe("page");
     });
 
     it("opens the member's Agenda from Mi acompañante, with its own heading", async () => {
@@ -82,10 +107,9 @@ describe("AppShell", () => {
     it("hides the member Agenda, Tareas and Sugerencias from owners and admins, who manage them in the admin panel", () => {
       window.history.replaceState(null, "", "/app?tab=agenda");
       render(<AppShell canAdmin />);
-      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
-      expect(nav.getAllByRole("group")).toHaveLength(3);
-      expect(nav.queryByRole("group", { name: "Mi acompañante" })).toBeNull();
-      expect(nav.queryByRole("button", { name: /Tareas/ })).toBeNull();
+      const nav = sideNav();
+      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
+      expect(() => tab(/Tareas/)).toThrow();
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
       openAccount();
       expect(screen.queryByRole("menuitem", { name: "Sugerencias" })).toBeNull();
@@ -110,10 +134,11 @@ describe("AppShell", () => {
         ],
       });
       render(<AppShell />);
-      const nav = within(screen.getByRole("navigation", { name: "Secciones" }));
-      await waitFor(() => expect(nav.getByRole("button", { name: /^Tareas/ }).textContent).toContain("1"));
+      const nav = sideNav();
+      await waitFor(() => expect(nav.getByRole("button", { name: /^Mi acompañante/ }).textContent).toContain("1"));
       expect(screen.queryByRole("heading", { name: "Actualizar el titular" })).toBeNull();
-      fireEvent.click(nav.getByRole("button", { name: /^Tareas/ }));
+      expect(tab(/^Tareas/).textContent).toContain("1");
+      fireEvent.click(tab(/^Tareas/));
       expect(screen.getByRole("heading", { level: 2, name: "Tareas" })).toBeTruthy();
       expect(await screen.findByRole("heading", { name: "Actualizar el titular" })).toBeTruthy();
     });
@@ -183,7 +208,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       openAccount();
       expect(screen.getByText("Ana Pérez · Frontend")).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Postulaciones" })).toBeTruthy();
+      expect(tab("Postulaciones")).toBeTruthy();
     });
 
     it("asks for the CV while there is no name", () => {
@@ -197,7 +222,7 @@ describe("AppShell", () => {
       fireEvent.click(tab("Plan"));
       expect(screen.getByRole("heading", { level: 2, name: "Plan" })).toBeTruthy();
       expect(tab("Plan").getAttribute("aria-current")).toBe("page");
-      expect(tab("Resumen").getAttribute("aria-current")).toBeNull();
+      expect(tab("Inicio").getAttribute("aria-current")).toBeNull();
       expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
       fireEvent.click(tab("Red"));
       expect(screen.getByRole("heading", { level: 2, name: "Red" })).toBeTruthy();
@@ -220,7 +245,7 @@ describe("AppShell", () => {
       shellUi.setState(shellUi.getInitialState(), true);
       window.history.replaceState(null, "", "/app?tab=nope");
       render(<AppShell />);
-      expect(tab("Resumen").getAttribute("aria-current")).toBe("page");
+      expect(tab("Inicio").getAttribute("aria-current")).toBe("page");
     });
 
     it("keeps the active tab while the shell is remounted", () => {
@@ -261,7 +286,7 @@ describe("AppShell", () => {
       render(<AppShell />);
       fireEvent.click(screen.getByRole("button", { name: "Cargar mi primera postulación" }));
       expect(screen.getByRole("heading", { level: 2, name: "Cargar postulación" })).toBeTruthy();
-      fireEvent.click(tab("Resumen"));
+      fireEvent.click(tab("Inicio"));
       fireEvent.click(screen.getByRole("button", { name: "Cargar mi CV" }));
       expect(screen.getByRole("heading", { level: 2, name: "Mi CV" })).toBeTruthy();
     });
@@ -274,7 +299,7 @@ describe("AppShell", () => {
       const since = `${eightDaysAgo.getFullYear()}-${String(eightDaysAgo.getMonth() + 1).padStart(2, "0")}-${String(eightDaysAgo.getDate()).padStart(2, "0")}`;
       stored({ apps: [newApp({ empresa: "Acme", estado: "Postulado", estadoDesde: since }, since)] });
       render(<AppShell />);
-      expect(screen.getByRole("button", { name: /^Resumen\s*\(1 pendiente\)$/ })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /^Inicio\s*\(1 pendiente\)$/ })).toBeTruthy();
       const card = screen.getByRole("region", { name: /Pendientes/ });
       expect(within(card).getByText("¿Te respondieron de Acme?")).toBeTruthy();
       expect(card.compareDocumentPosition(screen.getByText("Tu mes")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -504,7 +529,8 @@ describe("AppShell", () => {
     it("enabling a proposal adds its tab, and the direction block", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
-      expect(within(screen.getByRole("navigation", { name: "Secciones" })).queryByRole("button", { name: "Empleadores" })).toBeNull();
+      expect(() => tab("Empleadores")).toThrow();
+      fireEvent.click(tab("Plan"));
       fireEvent.click(screen.getByRole("checkbox", { name: /Lista de empleadores objetivo/ }));
       expect(state().mods.empleadores).toBe(true);
       expect(tab("Empleadores")).toBeTruthy();
@@ -660,7 +686,7 @@ describe("AppShell", () => {
 
     it("sends the edits still waiting when the page is hidden", () => {
       render(<AppShell />);
-      fireEvent.click(tab("Resumen"));
+      fireEvent.click(tab("Inicio"));
       act(() => appStore.getState().update((s) => ({ ...s, goal: 7, goalSet: true })));
       expect(sentCommands()).toEqual([]);
       act(() => {

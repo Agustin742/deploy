@@ -23,16 +23,18 @@ async function SuggestionsContent() {
 export default function SuggestionsPage() {
   return (
     <>
-      <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app">
+      <PageHeader href={APP_PATH} label="Deploy your Career, ir a la app" wide>
         <Link href={APP_PATH} className="text-small text-muted hover:text-ink">
           ← Volver a la app
         </Link>
       </PageHeader>
-      <div className="mx-auto max-w-[1180px] px-4 pb-12 pt-6">
+      <div className="mx-auto max-w-[1380px] px-4 pb-12 pt-6 lg:flex lg:gap-8">
         <AdminNav current={SUGGESTIONS_PATH} />
-        <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
-          <SuggestionsContent />
-        </Suspense>
+        <div className="min-w-0 flex-1">
+          <Suspense fallback={<p className="text-small text-muted">Cargando…</p>}>
+            <SuggestionsContent />
+          </Suspense>
+        </div>
       </div>
     </>
   );
