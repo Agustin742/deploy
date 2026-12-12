@@ -60,7 +60,7 @@ describe("AppShell", () => {
       unmount();
       render(<AppShell canAdmin />);
       openAccount();
-      expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin/metricas");
+      expect(screen.getByRole("menuitem", { name: "Panel de administración" }).getAttribute("href")).toBe("/app/admin");
     });
 
     it("groups the sections in collapsible groups, only the current one open, with Inicio active by default", () => {

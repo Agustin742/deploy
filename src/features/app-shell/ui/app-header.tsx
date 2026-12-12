@@ -8,7 +8,6 @@ import { TabBadge } from "@/shared/ui/tab-badge";
 export { TabBadge };
 import { Menu, MenuItem, MenuSeparator, menuItemClass, useMenuClose } from "@/shared/ui/menu";
 import { buttonClass } from "@/shared/ui/styles";
-import { METRICS_PATH } from "@/features/admin-metrics/ui/admin-tabs";
 import type { TabId } from "../domain/tabs";
 
 export interface HeaderTab {
@@ -88,7 +87,7 @@ export function AppHeader({ who, initials, ready, onHome, onNewApplication, onSu
           <CloseOnActivate>
             <ThemeToggle variant="menuitem" />
             {canAdmin ? (
-              <Link href={METRICS_PATH} role="menuitem" tabIndex={-1} className={menuItemClass}>
+              <Link href="/app/admin" role="menuitem" tabIndex={-1} className={menuItemClass}>
                 Panel de administración
               </Link>
             ) : null}

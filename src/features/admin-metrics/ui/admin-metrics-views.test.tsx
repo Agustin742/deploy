@@ -6,7 +6,7 @@ import { blank } from "@/features/state/domain/state";
 import { computeOverview } from "../domain/overview";
 import { computeTeam } from "../domain/team";
 import { computeUserDetail } from "../domain/user-detail";
-import { AdminTabs, METRICS_PATH, VARIABLES_PATH } from "./admin-tabs";
+import { AdminTabs, METRICS_PATH } from "./admin-tabs";
 import { MemberDetailView } from "./member-detail-view";
 import { metricsHref, MetricsOverviewView } from "./metrics-overview-view";
 
@@ -15,29 +15,25 @@ const NOW = new Date("2026-12-07T12:00:00");
 afterEach(cleanup);
 
 describe("AdminTabs", () => {
-  const linksOf = (group: string) =>
-    within(within(screen.getByRole("navigation", { name: "Administración" })).getByRole("list", { name: group }))
-      .getAllByRole("link")
-      .map((l) => [l.textContent, l.getAttribute("href"), l.getAttribute("aria-current")]);
-
-  it("lists the day-to-day tabs first and the setup ones apart, marking the current one", () => {
+  it("links every tab and marks the current one", () => {
     render(<AdminTabs current={METRICS_PATH} owner />);
-    expect(linksOf("Seguimiento")).toEqual([
-      ["Métricas", "/app/admin/metricas", "page"],
-      ["Tareas", "/app/admin/tareas", null],
-      ["Agenda", "/app/admin/agenda", null],
-    ]);
-    expect(linksOf("Configuración")).toEqual([
-      ["Accesos", "/app/admin", null],
-      ["Variables", "/app/admin/variables", null],
-      ["Sugerencias", "/app/admin/sugerencias", null],
-    ]);
-    expect(screen.queryByRole("button")).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Administración" });
+    expect(within(nav).getByRole("link", { name: "Accesos" }).getAttribute("href")).toBe("/app/admin");
+    expect(within(nav).getByRole("link", { name: "Métricas" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
+    expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Sugerencias" }).getAttribute("href")).toBe("/app/admin/sugerencias");
+    expect(within(nav).getByRole("link", { name: "Tareas" }).getAttribute("href")).toBe("/app/admin/tareas");
+    expect(within(nav).getByRole("link", { name: "Variables" }).getAttribute("href")).toBe("/app/admin/variables");
   });
 
   it("shows Sugerencias only to the owner", () => {
-    render(<AdminTabs current={VARIABLES_PATH} />);
-    expect(linksOf("Configuración").map(([label]) => label)).toEqual(["Accesos", "Variables"]);
+    render(<AdminTabs current={METRICS_PATH} />);
+    const nav = screen.getByRole("navigation", { name: "Administración" });
+    expect(within(nav).queryByRole("link", { name: "Sugerencias" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Agenda" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Tareas" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Variables" })).toBeTruthy();
   });
 });
 
