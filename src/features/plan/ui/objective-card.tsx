@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { Bar, Notice, Select } from "@/shared/ui/primitives";
-import { btn, btnDanger, btnGhost, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
+import { btn, btnDanger, btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
 import type { CoachArea } from "../domain/coach-variables";
 import { addSuggestion, exampleFor, firstOpenStep, SMART_STEPS, smartDone, type SmartField } from "../domain/smart";
 
@@ -108,12 +108,19 @@ export function ObjectiveCard({
   objective: o,
   areaOptions,
   coachAreas,
+  open,
+  onOpen,
+  onClose,
   onField,
   onDelete,
 }: {
   objective: Objetivo;
   areaOptions: string[];
   coachAreas: CoachArea[];
+  /** Only one objective is open for editing; the others show a compact summary. */
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
   onField: ObjectiveField;
   onDelete: (id: string) => void;
 }) {
@@ -126,10 +133,40 @@ export function ObjectiveCard({
   const set = (field: keyof Objetivo, immediate = false) => (e: { target: { value: string } }) =>
     onField(o.id, field, e.target.value, immediate);
   const suggest = (field: SmartField) => (idea: string) => onField(o.id, field, addSuggestion(o[field], idea), true);
+  const done = smartDone(o);
+  const title = o.objetivo || "Objetivo sin redactar";
+
+  if (!open) {
+    return (
+      <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={title}>
+        <p className={`line-clamp-3 font-medium leading-snug ${o.objetivo ? "text-ink" : "text-muted"}`}>{title}</p>
+        {o.variable ? <p className="mt-1 text-small text-muted">{o.variable}</p> : null}
+        <div className="mt-3 flex items-center gap-1" aria-hidden="true">
+          {SMART_STEPS.map((s, i) => (
+            <span
+              key={s.letter}
+              className={`grid size-6 place-items-center rounded-full font-display text-[0.7rem] font-extrabold ${
+                done[i] ? "bg-accent text-accent-ink" : "bg-soft text-muted"
+              }`}
+            >
+              {s.letter}
+            </span>
+          ))}
+        </div>
+        <p className="mt-1 text-small text-muted">{done.filter(Boolean).length} de 5 partes escritas</p>
+        <div className={`${row} mt-3 justify-between border-t border-line pt-3`}>
+          <span className="text-small font-semibold">{discarded ? "Descartado" : o.estado}</span>
+          <button type="button" className={`${btn} ${btnSmall}`} onClick={onOpen}>
+            Editar
+          </button>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={o.objetivo || "Objetivo sin redactar"}>
-      <SmartLetters done={smartDone(o)} step={step} onStep={setStep} />
+    <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={title}>
+      <SmartLetters done={done} step={step} onStep={setStep} />
 
       <div className="mt-4 grid gap-3">
         {current.letter === "S" ? (
@@ -232,6 +269,9 @@ export function ObjectiveCard({
             )}
             <button type="button" className={`${btnGhost} ${btnSmall}`} onClick={() => setConfirm(true)}>
               Eliminar
+            </button>
+            <button type="button" className={`${btnPrimary} ${btnSmall}`} onClick={onClose}>
+              Listo
             </button>
           </>
         )}

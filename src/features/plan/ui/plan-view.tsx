@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { fmtDate, MESES } from "@/shared/lib/dates";
 import { Bar, Chip, EmptyState, Notice, PageHead, Tag } from "@/shared/ui/primitives";
@@ -118,6 +118,39 @@ function PeriodSwitch({ period, onPeriod }: Pick<PlanViewProps, "period" | "onPe
         >
           {p === "Semanal" ? "Semana" : "Mes"}
         </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Objectives as compact cards in a grid; the one being edited opens across the row. A card never stretches
+ * to its neighbour's height, and a new (blank) objective opens on its own.
+ */
+function ObjectiveGrid({ p }: { p: PlanViewProps }) {
+  const blank = p.objectives.find((o) => !o.objetivo.trim() && o.estado !== "Descartado")?.id ?? null;
+  // The open card: a new (blank) objective when one appears, then whichever the person opens or closes.
+  const [openId, setOpenId] = useState<string | null>(blank);
+  const [seenBlank, setSeenBlank] = useState<string | null>(blank);
+  if (blank !== seenBlank) {
+    setSeenBlank(blank);
+    if (blank) setOpenId(blank);
+  }
+  return (
+    <div className="grid grid-flow-row-dense items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {p.objectives.map((o) => (
+        <div key={o.id} className={o.id === openId ? "sm:col-span-2 xl:col-span-3" : ""}>
+          <ObjectiveCard
+            objective={o}
+            areaOptions={p.areaOptions}
+            coachAreas={p.coachAreas}
+            open={o.id === openId}
+            onOpen={() => setOpenId(o.id)}
+            onClose={() => setOpenId(null)}
+            onField={p.onObjectiveField}
+            onDelete={p.onDeleteObjective}
+          />
+        </div>
       ))}
     </div>
   );
@@ -274,11 +307,7 @@ export function PlanView(p: PlanViewProps) {
         }
       >
         {p.objectives.length ? (
-          <div className="grid max-w-3xl gap-4">
-            {p.objectives.map((o) => (
-              <ObjectiveCard key={o.id} objective={o} areaOptions={p.areaOptions} coachAreas={p.coachAreas} onField={p.onObjectiveField} onDelete={p.onDeleteObjective} />
-            ))}
-          </div>
+          <ObjectiveGrid p={p} />
         ) : (
           <EmptyState title={weekly ? "Sin objetivos semanales" : "Sin objetivos mensuales"}>
             Escribí uno con “{weekly ? "+ Objetivo semanal" : "+ Objetivo mensual"}”.

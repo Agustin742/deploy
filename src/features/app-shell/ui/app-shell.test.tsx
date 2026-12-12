@@ -474,6 +474,23 @@ describe("AppShell", () => {
       expect(list.getByText("Mejora continua").closest("li")?.textContent).toContain("0 de 1 hecho (0%)");
     });
 
+    it("keeps one objective open at a time; the others stay compact", () => {
+      render(<AppShell />);
+      fireEvent.click(tab("Plan"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      fireEvent.change(screen.getByLabelText("¿Qué vas a hacer, concretamente?"), { target: { value: "Postular a 5 ofertas" } });
+      fireEvent.click(screen.getByRole("button", { name: "+ Objetivo semanal" }));
+      // The new one opens; the first one folds into a summary.
+      expect(screen.getAllByRole("group", { name: "Método SMART" })).toHaveLength(1);
+      const first = within(screen.getByRole("article", { name: "Postular a 5 ofertas" }));
+      expect(first.getByText("2 de 5 partes escritas")).toBeTruthy();
+      fireEvent.click(first.getByRole("button", { name: "Editar" }));
+      expect(within(screen.getByRole("article", { name: "Postular a 5 ofertas" })).getByRole("group", { name: "Método SMART" })).toBeTruthy();
+      expect(screen.getAllByRole("group", { name: "Método SMART" })).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Listo" }));
+      expect(screen.queryByRole("group", { name: "Método SMART" })).toBeNull();
+    });
+
     it("shows an example objective that fits the chosen area", () => {
       render(<AppShell />);
       fireEvent.click(tab("Plan"));
