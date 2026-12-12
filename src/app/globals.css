@@ -579,3 +579,32 @@ html:has(dialog[open]) {
     animation: reminders-dot 2.4s ease-in-out infinite;
   }
 }
+
+/*
+ * Plan objectives: opening, closing or adding one moves the cards smoothly instead of jumping
+ * (View Transitions; see withViewTransition). The page itself does not fade, only the cards move.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-image-pair(*) {
+  overflow: clip;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

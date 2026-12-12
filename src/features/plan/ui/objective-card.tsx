@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Objetivo } from "@/features/state/domain/types";
 import { Bar, Notice, Select } from "@/shared/ui/primitives";
 import { btn, btnDanger, btnGhost, btnPrimary, btnSmall, fieldLabel, input, panel, row } from "@/shared/ui/styles";
+import { withViewTransition } from "@/shared/lib/view-transition";
 import type { CoachArea } from "../domain/coach-variables";
 import { addSuggestion, exampleFor, firstOpenStep, SMART_STEPS, smartDone, type SmartField } from "../domain/smart";
 
@@ -166,7 +167,7 @@ export function ObjectiveCard({
 
   return (
     <article className={`${panel} ${discarded ? "opacity-60" : ""}`} aria-label={title}>
-      <SmartLetters done={done} step={step} onStep={setStep} />
+      <SmartLetters done={done} step={step} onStep={(i) => withViewTransition(() => setStep(i))} />
 
       <div className="mt-4 grid gap-3">
         {current.letter === "S" ? (
@@ -222,7 +223,7 @@ export function ObjectiveCard({
         )}
         {next ? (
           <div className="flex justify-end">
-            <button type="button" className={`${btn} ${btnSmall}`} onClick={() => setStep(step + 1)}>
+            <button type="button" className={`${btn} ${btnSmall}`} onClick={() => withViewTransition(() => setStep(step + 1))}>
               Siguiente: {next.letter} · {next.name}
             </button>
           </div>

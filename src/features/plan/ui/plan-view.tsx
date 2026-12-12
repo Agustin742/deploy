@@ -9,6 +9,7 @@ import type { BoardVariable } from "../domain/board";
 import { MAX_VARS } from "../domain/indicators";
 import type { CoachArea } from "../domain/coach-variables";
 import type { AreaProgress } from "../domain/radar";
+import { withViewTransition } from "@/shared/lib/view-transition";
 import { ObjectiveCard, type ObjectiveField } from "./objective-card";
 import { SmartRadar } from "./smart-radar";
 
@@ -139,14 +140,18 @@ function ObjectiveGrid({ p }: { p: PlanViewProps }) {
   return (
     <div className="grid grid-flow-row-dense items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {p.objectives.map((o) => (
-        <div key={o.id} className={o.id === openId ? "sm:col-span-2 xl:col-span-3" : ""}>
+        <div
+          key={o.id}
+          className={o.id === openId ? "sm:col-span-2 xl:col-span-3" : undefined}
+          style={{ viewTransitionName: `objective-${o.id}` }}
+        >
           <ObjectiveCard
             objective={o}
             areaOptions={p.areaOptions}
             coachAreas={p.coachAreas}
             open={o.id === openId}
-            onOpen={() => setOpenId(o.id)}
-            onClose={() => setOpenId(null)}
+            onOpen={() => withViewTransition(() => setOpenId(o.id))}
+            onClose={() => withViewTransition(() => setOpenId(null))}
             onField={p.onObjectiveField}
             onDelete={p.onDeleteObjective}
           />
@@ -301,7 +306,7 @@ export function PlanView(p: PlanViewProps) {
         title={weekly ? "Tus objetivos de la semana" : "Tus objetivos del mes"}
         hint="Pocos y concretos: qué vas a hacer, cuánto y para cuándo."
         action={
-          <button type="button" className={btnPrimary} onClick={p.onAddObjective}>
+          <button type="button" className={btnPrimary} onClick={() => withViewTransition(p.onAddObjective)}>
             {weekly ? "+ Objetivo semanal" : "+ Objetivo mensual"}
           </button>
         }
