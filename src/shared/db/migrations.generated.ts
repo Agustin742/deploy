@@ -197,5 +197,18 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797099471237,
     "hash": "46549f32115d76aa42e52b017e5937343305e80729ecec531567f7c9eb1084f3"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `event_attendance` (\n\t`event_id` bigint unsigned NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `event_attendance_event_id_user_id_pk` PRIMARY KEY(`event_id`,`user_id`)\n);\n",
+      "\nCREATE TABLE `events` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`name` varchar(255) NOT NULL DEFAULT '',\n\t`date` varchar(32) NOT NULL DEFAULT '',\n\t`time` varchar(5) NOT NULL DEFAULT '',\n\t`online` boolean NOT NULL DEFAULT false,\n\t`place` varchar(255) NOT NULL DEFAULT '',\n\t`link` varchar(500) NOT NULL,\n\t`host_going` boolean NOT NULL DEFAULT false,\n\t`image` mediumtext NOT NULL DEFAULT (''),\n\t`image_version` varchar(16) NOT NULL DEFAULT '',\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `events_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `event_attendance` ADD CONSTRAINT `event_attendance_event_id_events_id_fk` FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `event_attendance` ADD CONSTRAINT `event_attendance_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `event_attendance_user_idx` ON `event_attendance` (`user_id`);",
+      "\nCREATE INDEX `events_date_idx` ON `events` (`date`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797440115022,
+    "hash": "20a94b3d5ba8c1d53d5ee9245ab474d238890b7344761fa1bfb8c895e9a34a76"
   }
 ];

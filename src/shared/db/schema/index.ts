@@ -16,3 +16,4 @@ export * from "../../../features/scheduling/infrastructure/schema";
 export * from "../../../features/reminders/infrastructure/schema";
 export * from "../../../features/suggestions/infrastructure/schema";
 export * from "../../../features/member-tasks/infrastructure/schema";
+export * from "../../../features/events/infrastructure/schema";
