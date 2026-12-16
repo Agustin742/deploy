@@ -54,6 +54,11 @@ export function PrivacyPolicy() {
             <b>Los eventos a los que vas:</b> en la página pública se ve cuántas personas van, nunca quiénes.
           </li>
           <li>
+            <b>Tu perfil de la comunidad, solo si lo publicás:</b> lo que escribas en él (nombre, ocupación, ciudad, con
+            qué das una mano, qué buscás, links) y tu foto. Lo ven las personas con cuenta en la app, nunca el público. Tu
+            CV, tu email y tus postulaciones no aparecen ahí, y podés dejar de mostrarlo cuando quieras.
+          </li>
+          <li>
             <b>Tu actividad:</b> cuándo ingresás, cuándo subís un CV y cuándo guardás un informe.
           </li>
           <li>

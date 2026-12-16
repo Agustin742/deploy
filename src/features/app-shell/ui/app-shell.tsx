@@ -7,6 +7,7 @@ import { AnalysisTab } from "@/features/analysis/ui/analysis-tab";
 import { ApplicationsTab } from "@/features/applications/ui/applications-tab";
 import { applicationsUi } from "@/features/applications/store/applications-ui";
 import type { Notify } from "@/features/applications/ui/application-detail";
+import { CommunityContainer } from "@/features/community/ui/community-container";
 import { CvTab } from "@/features/cv/ui/cv-tab";
 import { DailySearchTab } from "@/features/daily-search/ui/daily-search-tab";
 import { EmployersTab } from "@/features/employers/ui/employers-tab";
@@ -153,6 +154,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <MyTasksContainer onPendingChange={setPendingTasks} />;
       case "eventos":
         return <AttendEventsContainer heading={<PageHead title="Eventos">Tocá &quot;Voy&quot; y sumate a la cuenta. Tu nombre no se muestra.</PageHead>} />;
+      case "comunidad":
+        return <CommunityContainer />;
     }
   };
 

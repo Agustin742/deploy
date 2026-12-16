@@ -41,6 +41,12 @@ vi.mock("@/features/events/infrastructure/event-actions", () => ({
   removeEvent: vi.fn(async () => ({ ok: false, error: "failed" })),
 }));
 
+vi.mock("@/features/community/infrastructure/community-actions", () => ({
+  loadPeople: vi.fn(async () => ({ ok: true, people: [], more: false, mine: null })),
+  publishMyProfile: vi.fn(async () => ({ ok: false, error: "failed" })),
+  hideMyProfile: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
 vi.mock("@/features/plan/infrastructure/coach-variable-actions", () => ({
   loadMyCoachAreas: vi.fn(async () => ({ ok: true, areas: [] })),
   loadCoachVariables: vi.fn(async () => ({ ok: false, error: "failed" })),

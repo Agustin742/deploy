@@ -66,7 +66,7 @@ describe("AppShell", () => {
     it("groups the sections in collapsible groups, only the current one open, with Inicio active by default", () => {
       render(<AppShell />);
       const nav = sideNav();
-      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Eventos", "Mi acompañante"]);
+      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Eventos", "Comunidad", "Mi acompañante"]);
       expect(nav.getByRole("button", { name: "Inicio" }).getAttribute("aria-current")).toBe("page");
       expect(screen.queryByRole("button", { name: "Más secciones" })).toBeNull();
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
@@ -115,7 +115,7 @@ describe("AppShell", () => {
       window.history.replaceState(null, "", "/app?tab=agenda");
       render(<AppShell canAdmin />);
       const nav = sideNav();
-      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
+      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Comunidad"]);
       expect(() => tab(/Tareas/)).toThrow();
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
       openAccount();

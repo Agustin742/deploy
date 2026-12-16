@@ -15,7 +15,8 @@ export type TabId =
   | "agenda"
   | "sugerencias"
   | "tareas"
-  | "eventos";
+  | "eventos"
+  | "comunidad";
 
 export interface TabDef {
   id: TabId;
@@ -57,10 +58,11 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
       { id: "eventos", label: "Eventos" },
     );
   }
+  tabs.push({ id: "comunidad", label: "Comunidad" });
   return tabs;
 }
 
-export type NavGroupId = "inicio" | "busqueda" | "desarrollo" | "eventos" | "acompanante";
+export type NavGroupId = "inicio" | "busqueda" | "desarrollo" | "eventos" | "comunidad" | "acompanante";
 
 export interface NavGroup {
   id: NavGroupId;
@@ -80,7 +82,8 @@ const GROUPS: readonly { id: NavGroupId; label: string; short: string; tabs: rea
   { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "visibilidad"] },
   // On its own, always in sight: inside a closed group nobody found it.
   { id: "eventos", label: "Eventos", short: "Eventos", tabs: ["eventos"] },
-  { id: "acompanante", label: "Mi acompañante", short: "Acompañante", tabs: ["tareas", "agenda"] },
+  { id: "comunidad", label: "Comunidad", short: "Comunidad", tabs: ["comunidad"] },
+  { id: "acompanante", label: "Mi acompañante", short: "Mentoría", tabs: ["tareas", "agenda"] },
 ];
 
 /** The groups with the sections this person can see; a group left empty (staff have no companion and see the events in the admin panel) is dropped. */
@@ -89,6 +92,15 @@ export function navGroups(mods: Mods, staff = false): NavGroup[] {
   return GROUPS.map((g) => ({ ...g, tabs: g.tabs.flatMap((id) => all.find((t) => t.id === id) ?? []) })).filter(
     (g) => g.tabs.length > 0,
   );
+}
+
+/** The bottom bar has no room for a sixth slot: Eventos goes inside Comunidad, which then opens a menu with both. */
+export function mobileGroups<T extends TabDef, G extends { id: NavGroupId; tabs: T[] }>(groups: (G & { tabs: T[] })[]): (G & { tabs: T[] })[] {
+  const events = groups.find((g) => g.id === "eventos");
+  if (!events) return groups;
+  return groups
+    .filter((g) => g !== events)
+    .map((g) => (g.id === "comunidad" ? { ...g, tabs: [...g.tabs.map((t) => ({ ...t, label: "Personas" })), ...events.tabs] } : g));
 }
 
 const ALL_MODS_ON: Mods = {

@@ -24,3 +24,6 @@ Visual source of truth (approved 2026-12-16): `.impeccable/prototypes/perfiles.h
 
 - L1 2026-12-16 Owner: "Bien, vamos con esto de los perfiles y sí, vamos con esto."
 - 2026-12-16 Owner on v2 of the prototype: "Bien me gusta, pero en lugar de persona en el side bar que diga comunidad"
+- 2026-12-16 T1 done in eec1a33 (8 db tests green).
+- 2026-12-16 T2: seen in Chrome against the local database (23 invented people): list, "Ver más", search without accents, profile with and without photo, publishing with a photo, host with the frog, desktop and 390px, light and dark. The photo route answers 404 without a session (curl).
+- No independent review was run.

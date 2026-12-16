@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { blank } from "@/features/state/domain/state";
-import { initialsOf, isTabId, navGroups, resolveTab, visibleTabs, whoLine, type NavGroup } from "./tabs";
+import { initialsOf, isTabId, mobileGroups, navGroups, resolveTab, visibleTabs, whoLine, type NavGroup } from "./tabs";
 
 const ids = (mods: Partial<ReturnType<typeof blank>["mods"]> = {}) =>
   visibleTabs({ ...blank().mods, ...mods }).map((t) => t.id);
@@ -21,6 +21,7 @@ describe("visibleTabs", () => {
       "sugerencias",
       "tareas",
       "eventos",
+      "comunidad",
     ]);
   });
 
@@ -49,6 +50,7 @@ describe("navigation groups", () => {
       ["Mi búsqueda", ["postulaciones", "analisis", "busqueda"]],
       ["Mi desarrollo", ["plan", "cv", "red", "visibilidad"]],
       ["Eventos", ["eventos"]],
+      ["Comunidad", ["comunidad"]],
       ["Mi acompañante", ["tareas", "agenda"]],
     ]);
   });
@@ -63,6 +65,12 @@ describe("navigation groups", () => {
     ]);
   });
 
+  it("fits the bottom bar: Eventos goes inside Comunidad, and staff keep a single Comunidad", () => {
+    const bar = (staff: boolean) => mobileGroups(navGroups(mods(), staff)).map((g) => [g.short, g.tabs.map((t) => t.label)]);
+    expect(bar(false).slice(3)).toEqual([["Comunidad", ["Personas", "Eventos"]], ["Mentoría", ["Tareas", "Agenda"]]]);
+    expect(bar(true).slice(3)).toEqual([["Comunidad", ["Comunidad"]]]);
+  });
+
   it("never lists the new-application view or Sugerencias in the groups", () => {
     const ids = navGroups(mods({ empleadores: true, experimentos: true })).flatMap((g) => g.tabs.map((t) => t.id));
     expect(ids).not.toContain("nueva");
@@ -70,7 +78,7 @@ describe("navigation groups", () => {
   });
 
   it("leaves Eventos and Mi acompañante out for owners and admins, who have them in the admin panel", () => {
-    expect(navGroups(mods(), true).map((g) => g.label)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
+    expect(navGroups(mods(), true).map((g) => g.label)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Comunidad"]);
     expect(resolveTab("sugerencias", blank().mods, true)).toBe("resumen");
     expect(resolveTab("eventos", blank().mods, true)).toBe("resumen");
     expect(resolveTab("sugerencias", blank().mods)).toBe("sugerencias");

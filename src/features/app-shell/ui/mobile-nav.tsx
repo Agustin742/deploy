@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Menu, MenuItem } from "@/shared/ui/menu";
-import type { NavGroupId, TabId } from "../domain/tabs";
+import { mobileGroups, type NavGroupId, type TabId } from "../domain/tabs";
 import { TabBadge } from "./app-header";
 import type { NavGroupView } from "./side-nav";
 
@@ -19,7 +19,8 @@ const ICONS: Record<NavGroupId, ReactNode> = {
   busqueda: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   desarrollo: <path d="m3 17 6-6 4 4 8-8M14 7h7v7" />,
   eventos: <path d="M5 6h14v14H5zM5 11h14M9 3v5M15 3v5" />,
-  acompanante: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M18 20a6 6 0 0 0-3-5.2" />,
+  comunidad: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M18 20a6 6 0 0 0-3-5.2" />,
+  acompanante: <path d="M4 5h16v11H9l-5 4Z" />,
 };
 
 function Icon({ children }: { children: ReactNode }) {
@@ -45,7 +46,7 @@ function Icon({ children }: { children: ReactNode }) {
  */
 export function MobileNav({ groups, active, onSelect, onNewApplication }: MobileNavProps) {
   const tone = (on: boolean) => (on ? "font-semibold text-accent" : "font-medium text-muted");
-  const [first, second, third, fourth, fifth] = groups;
+  const [first, second, third, fourth, fifth] = mobileGroups(groups);
 
   const face = (g: NavGroupView, badge: number) => (
     <>

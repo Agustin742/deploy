@@ -58,11 +58,7 @@ export async function listPeople(db: Database, viewer: Viewer, words: string[], 
     .orderBy(desc(isOwner(viewer.owners)), desc(p.publishedAt), desc(p.id))
     .limit(PAGE_SIZE + 1)
     .offset(offset);
-  const people = rows.slice(0, PAGE_SIZE).map((row) => {
-    const { published: _published, ...person } = toView(row, viewer);
-    return person;
-  });
-  return { people, more: rows.length > PAGE_SIZE };
+  return { people: rows.slice(0, PAGE_SIZE).map((row) => toView(row, viewer)), more: rows.length > PAGE_SIZE };
 }
 
 export async function findMine(db: Database, viewer: Viewer): Promise<MyProfileView | null> {
