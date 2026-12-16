@@ -22,3 +22,6 @@ Visual source of truth (approved 2026-12-16): `.impeccable/prototypes/eventos.ht
 ## Log
 
 - L1 2026-12-16 Owner approved the prototype: "Perfecto, me encanta. El único error que noto es que al hacer hover el cursor se empieza a alternar [...] Pero fuera de eso, está perfecto."
+- 2026-12-16 T1 done in e427a38 (17 unit and 7 db tests green).
+- 2026-12-16 T2: seen in Chrome against the local database: owner list, public page, landing banner and member tab, desktop and 390px. The banner's hit area has no gaps at rest (sampled every 20px). Owner editor exercised by script and tests, not looked at.
+- 2026-12-16 Change from the prototype: with only the host going, the count is left out ("Va 1 persona" repeated "Va Francisca Casas").

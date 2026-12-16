@@ -51,6 +51,9 @@ export function PrivacyPolicy() {
             notas.
           </li>
           <li>
+            <b>Los eventos a los que vas:</b> en la página pública se ve cuántas personas van, nunca quiénes.
+          </li>
+          <li>
             <b>Tu actividad:</b> cuándo ingresás, cuándo subís un CV y cuándo guardás un informe.
           </li>
           <li>

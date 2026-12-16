@@ -264,6 +264,120 @@
   text-decoration-thickness: 1px;
 }
 
+/* ---- Events banner: an invitation inside the container, not a section. The whole box opens the events page ---- */
+.landing .lp-invite-wrap {
+  padding-block: 2rem clamp(4rem, 7vw, 6rem);
+}
+.landing .lp-invite {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 3rem clamp(1.5rem, 4vw, 3.25rem);
+  border-radius: 1.5rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.landing .lp-invite h2 {
+  max-width: 16ch;
+  font-size: clamp(2rem, 3.9vw, 3.125rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+.landing .lp-invite-lead {
+  max-width: 34ch;
+  margin-block: 1rem 1.625rem;
+  font-size: 1.1875rem;
+}
+.landing .lp-invite-next {
+  max-width: 34ch;
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+/* The link's ::after covers the box. A transform or filter on the link would make it the box of its own
+   ::after: the hit area would shrink to the button on hover or press, and the cursor would flicker. */
+.landing .lp-invite .btn,
+.landing .lp-invite .btn:hover,
+.landing .lp-invite .btn:active {
+  filter: none;
+  transform: none;
+}
+.landing .lp-invite .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 1.5rem;
+}
+.landing .lp-invite .btn:focus-visible {
+  outline: none;
+}
+.landing .lp-invite .btn:focus-visible::after {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: -8px;
+}
+.landing .lp-hand {
+  position: relative;
+  top: -2rem;
+  height: 20.5rem;
+}
+.landing .lp-held {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(21rem, 92%);
+  border: 5px solid #fff;
+  border-radius: 1.1875rem;
+  background: #fff;
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.28);
+  translate: -50% -50%;
+}
+.landing .lp-held .event-date {
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+.landing .lp-held:nth-child(1) { z-index: 3; transform: translate(-9%, 30%) rotate(-5deg); }
+.landing .lp-held:nth-child(2) { z-index: 2; transform: translate(17%, -22%) rotate(6deg); }
+.landing .lp-held:nth-child(3) { z-index: 1; transform: translate(-22%, -66%) rotate(-9deg); }
+.landing [data-cards="1"] .lp-held:nth-child(1) { transform: rotate(-4deg); }
+.landing [data-cards="2"] .lp-held:nth-child(2) { transform: translate(14%, -40%) rotate(6deg); }
+.landing .lp-frog {
+  position: absolute;
+  right: 0;
+  bottom: -2.75rem;
+  z-index: 4;
+  width: 8.75rem;
+  height: 8.75rem;
+  border: 6px solid var(--accent);
+  border-radius: 999px;
+  background: var(--lime);
+}
+@media (max-width: 860px) {
+  .landing .lp-invite-wrap { padding-top: 4rem; }
+  .landing .lp-invite { grid-template-columns: 1fr; gap: 0.5rem; padding-block: 2rem 1.75rem; }
+  .landing .lp-invite .btn { width: 100%; }
+  .landing .lp-hand { order: -1; top: 0; height: 18rem; margin-top: -3.5rem; }
+  .landing .lp-held { width: min(17rem, 80%); }
+  .landing .lp-frog { bottom: 0; width: 5.75rem; height: 5.75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .lp-held { transition: transform 0.9s var(--ease-premium); }
+  .landing .lp-frog { transition: transform 0.6s 0.25s var(--ease-premium); }
+  .landing .is-closed .lp-hand .lp-held:nth-child(n) { transform: rotate(-2deg); }
+  .landing .is-closed .lp-frog { transform: scale(0.6) rotate(-30deg); }
+  @media (hover: hover) {
+    .landing .lp-invite:hover .lp-held { transition-duration: 0.5s; }
+    .landing .lp-invite:hover .lp-held:nth-child(1) { transform: translate(-13%, 36%) rotate(-7deg); }
+    .landing .lp-invite:hover .lp-held:nth-child(2) { transform: translate(22%, -24%) rotate(9deg); }
+    .landing .lp-invite:hover .lp-held:nth-child(3) { transform: translate(-27%, -76%) rotate(-12deg); }
+    .landing .lp-invite:hover [data-cards="1"] .lp-held:nth-child(1) { transform: rotate(-1deg); }
+    .landing .lp-invite:hover [data-cards="2"] .lp-held:nth-child(2) { transform: translate(19%, -46%) rotate(9deg); }
+    .landing .lp-invite:hover .lp-frog { transform: rotate(-10deg); }
+  }
+}
+
 /* ---- Film grain: fixed, inert, very low opacity, stepped so it reads as film not noise ---- */
 .landing .lp-grain {
   position: fixed;

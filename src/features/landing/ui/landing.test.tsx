@@ -31,6 +31,7 @@ describe("LandingPage", () => {
       "#producto",
       "#acceso",
       "#preguntas",
+      "/eventos",
     ]);
     const header = screen.getByRole("banner");
     expect(within(header).getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/app");

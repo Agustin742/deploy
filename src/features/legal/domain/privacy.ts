@@ -8,7 +8,7 @@ export const CONTROLLER = {
 export const PRIVACY_PATH = "/privacidad";
 
 /** Date of the policy text shown on the page; change it with every edit of the policy. */
-export const PRIVACY_UPDATED = "7 de diciembre de 2026";
+export const PRIVACY_UPDATED = "16 de diciembre de 2026";
 
 /**
  * Informative legend required by Resolución AAIP 14/2018, art. 3, quoted as published:

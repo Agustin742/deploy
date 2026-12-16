@@ -10,6 +10,7 @@ import type { Notify } from "@/features/applications/ui/application-detail";
 import { CvTab } from "@/features/cv/ui/cv-tab";
 import { DailySearchTab } from "@/features/daily-search/ui/daily-search-tab";
 import { EmployersTab } from "@/features/employers/ui/employers-tab";
+import { AttendEventsContainer } from "@/features/events/ui/attend-events-container";
 import { ExperimentsTab } from "@/features/experiments/ui/experiments-tab";
 import { NewOfferTab } from "@/features/new-offer/ui/new-offer-tab";
 import { NetworkTab } from "@/features/network/ui/network-tab";
@@ -21,6 +22,7 @@ import { appStore, useAppStore } from "@/features/state/store/use-app-store";
 import { SummaryTab } from "@/features/summary/ui/summary-tab";
 import { VisibilityTab } from "@/features/visibility/ui/visibility-tab";
 import { todayIso } from "@/shared/lib/dates";
+import { PageHead } from "@/shared/ui/primitives";
 import { SiteFooter } from "@/shared/ui/site-footer";
 import { useMediaQuery } from "@/shared/lib/use-media-query";
 import { btn } from "@/shared/ui/styles";
@@ -149,6 +151,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <SuggestionsContainer />;
       case "tareas":
         return <MyTasksContainer onPendingChange={setPendingTasks} />;
+      case "eventos":
+        return <AttendEventsContainer heading={<PageHead title="Eventos">Tocá &quot;Voy&quot; y sumate a la cuenta. Tu nombre no se muestra.</PageHead>} />;
     }
   };
 

@@ -77,7 +77,7 @@ describe("AppShell", () => {
       expect(items("Mi búsqueda")).toEqual(["Postulaciones", "Análisis", "Búsqueda diaria"]);
       fireEvent.click(nav.getByRole("button", { name: "Mi desarrollo" }));
       expect(nav.queryByRole("group", { name: "Mi búsqueda" })).toBeNull();
-      expect(items("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Visibilidad"]);
+      expect(items("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Eventos", "Visibilidad"]);
       fireEvent.click(nav.getByRole("button", { name: "Mi acompañante" }));
       expect(items("Mi acompañante")).toEqual(["Tareas", "Agenda"]);
     });

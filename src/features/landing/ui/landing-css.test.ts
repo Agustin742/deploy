@@ -15,3 +15,11 @@ describe("landing entrance animations", () => {
     expect(gated).toEqual([]);
   });
 });
+
+describe("events banner", () => {
+  // A transform or filter on the link shrinks its ::after to the button, and the cursor flickers on hover.
+  it.each(["", ":hover", ":active"])("keeps the whole box as one hit area (link%s)", (state) => {
+    const rule = css.split("}").find((r) => r.split("{")[0].includes(`.lp-invite .btn${state}`) && r.includes("filter: none"));
+    expect(rule).toContain("transform: none");
+  });
+});

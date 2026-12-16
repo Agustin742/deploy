@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CoachingSection } from "./coaching-section";
 import { FaqSection } from "./faq-section";
 import { HeroSection } from "./hero-section";
@@ -8,7 +9,8 @@ import { PricingSection } from "./pricing-section";
 import { ProductSection } from "./value-sections";
 import "./landing.css";
 
-export function LandingPage() {
+/** `events` is the invitation to the events page; it comes from the database, so the page passes it in. */
+export function LandingPage({ events }: { events?: ReactNode }) {
   return (
     <div className="landing" data-landing>
       <LandingMotion />
@@ -19,6 +21,7 @@ export function LandingPage() {
         <CoachingSection />
         <ProductSection />
         <PricingSection />
+        {events}
         <FaqSection />
         <FinalCta />
       </main>

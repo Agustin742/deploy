@@ -20,6 +20,7 @@ describe("visibleTabs", () => {
       "agenda",
       "sugerencias",
       "tareas",
+      "eventos",
     ]);
   });
 
@@ -46,7 +47,7 @@ describe("navigation groups", () => {
     expect(shape(navGroups(mods()))).toEqual([
       ["Inicio", ["resumen"]],
       ["Mi búsqueda", ["postulaciones", "analisis", "busqueda"]],
-      ["Mi desarrollo", ["plan", "cv", "red", "visibilidad"]],
+      ["Mi desarrollo", ["plan", "cv", "red", "eventos", "visibilidad"]],
       ["Mi acompañante", ["tareas", "agenda"]],
     ]);
   });
@@ -70,6 +71,7 @@ describe("navigation groups", () => {
   it("leaves Mi acompañante out for owners and admins, who manage it in the admin panel", () => {
     expect(navGroups(mods(), true).map((g) => g.label)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
     expect(resolveTab("sugerencias", blank().mods, true)).toBe("resumen");
+    expect(resolveTab("eventos", blank().mods, true)).toBe("resumen");
     expect(resolveTab("sugerencias", blank().mods)).toBe("sugerencias");
   });
 });

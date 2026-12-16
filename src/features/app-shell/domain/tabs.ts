@@ -14,7 +14,8 @@ export type TabId =
   | "busqueda"
   | "agenda"
   | "sugerencias"
-  | "tareas";
+  | "tareas"
+  | "eventos";
 
 export interface TabDef {
   id: TabId;
@@ -29,8 +30,8 @@ export const FALLBACK_TAB: TabId = "resumen";
 /**
  * Every tab of the app, in legacy order. Empleadores and Experimentos only exist while their module is on.
  * The navigation itself is grouped by `navGroups`.
- * Agenda, Sugerencias and Tareas are member views, so owners and admins (`staff`) do not get them: they run the
- * agenda, read the suggestions and give the tasks from the admin panel.
+ * Agenda, Sugerencias, Tareas and Eventos are member views, so owners and admins (`staff`) do not get them: they run the
+ * agenda, read the suggestions, give the tasks and answer the events from the admin panel.
  */
 export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   const tabs: TabDef[] = [
@@ -48,7 +49,14 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
     { id: "cv", label: "Mi CV" },
     { id: "busqueda", label: "Búsqueda diaria" },
   );
-  if (!staff) tabs.push({ id: "agenda", label: "Agenda" }, { id: "sugerencias", label: "Sugerencias" }, { id: "tareas", label: "Tareas" });
+  if (!staff) {
+    tabs.push(
+      { id: "agenda", label: "Agenda" },
+      { id: "sugerencias", label: "Sugerencias" },
+      { id: "tareas", label: "Tareas" },
+      { id: "eventos", label: "Eventos" },
+    );
+  }
   return tabs;
 }
 
@@ -69,7 +77,7 @@ export interface NavGroup {
 const GROUPS: readonly { id: NavGroupId; label: string; short: string; tabs: readonly TabId[] }[] = [
   { id: "inicio", label: "Inicio", short: "Inicio", tabs: ["resumen"] },
   { id: "busqueda", label: "Mi búsqueda", short: "Búsqueda", tabs: ["postulaciones", "analisis", "busqueda", "empleadores", "experimentos"] },
-  { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "visibilidad"] },
+  { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "eventos", "visibilidad"] },
   { id: "acompanante", label: "Mi acompañante", short: "Acompañante", tabs: ["tareas", "agenda"] },
 ];
 

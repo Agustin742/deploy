@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EVENTS_PATH } from "@/features/events/domain/paths";
 import { contactLink } from "@/features/offer/domain/contact";
 import { ThemeToggle } from "@/features/theme/ui/theme-toggle";
 import { BrandMark } from "@/shared/ui/brand-mark";
@@ -30,6 +31,12 @@ export function LandingHeader() {
               {label}
             </a>
           ))}
+          <Link
+            href={EVENTS_PATH}
+            className="inline-flex min-h-10 items-center rounded-control px-3 font-medium text-muted hover:bg-soft hover:text-ink"
+          >
+            Eventos
+          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">

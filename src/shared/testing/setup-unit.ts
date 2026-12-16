@@ -33,6 +33,14 @@ vi.mock("@/features/member-tasks/infrastructure/member-task-actions", () => ({
   reopenMyTask: vi.fn(async () => ({ ok: false, error: "failed" })),
 }));
 
+vi.mock("@/features/events/infrastructure/event-actions", () => ({
+  loadEvents: vi.fn(async () => ({ ok: true, events: [] })),
+  setGoing: vi.fn(async () => ({ ok: false, error: "failed" })),
+  saveEvent: vi.fn(async () => ({ ok: false, error: "failed" })),
+  setHostGoing: vi.fn(async () => ({ ok: false, error: "failed" })),
+  removeEvent: vi.fn(async () => ({ ok: false, error: "failed" })),
+}));
+
 vi.mock("@/features/plan/infrastructure/coach-variable-actions", () => ({
   loadMyCoachAreas: vi.fn(async () => ({ ok: true, areas: [] })),
   loadCoachVariables: vi.fn(async () => ({ ok: false, error: "failed" })),
