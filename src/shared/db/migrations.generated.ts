@@ -210,5 +210,15 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797440115022,
     "hash": "20a94b3d5ba8c1d53d5ee9245ab474d238890b7344761fa1bfb8c895e9a34a76"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `member_profiles` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`name` varchar(255) NOT NULL DEFAULT '',\n\t`what` varchar(255) NOT NULL DEFAULT '',\n\t`city` varchar(255) NOT NULL DEFAULT '',\n\t`help` varchar(255) NOT NULL DEFAULT '',\n\t`seeks` varchar(255) NOT NULL DEFAULT '',\n\t`about` text NOT NULL DEFAULT (''),\n\t`linkedin` varchar(500) NOT NULL DEFAULT '',\n\t`portfolio` varchar(500) NOT NULL DEFAULT '',\n\t`published` boolean NOT NULL DEFAULT false,\n\t`published_at` timestamp(3) NOT NULL DEFAULT (now()),\n\t`photo` mediumtext NOT NULL DEFAULT (''),\n\t`photo_version` varchar(16) NOT NULL DEFAULT '',\n\tCONSTRAINT `member_profiles_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `member_profiles_user_idx` UNIQUE(`user_id`)\n);\n",
+      "\nALTER TABLE `member_profiles` ADD CONSTRAINT `member_profiles_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `member_profiles_published_idx` ON `member_profiles` (`published`,`published_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797455953718,
+    "hash": "0cbef2269e4e2e7088dbd5d78b1a2414caf7cade8bdc0842fcf4cd16a93accad"
   }
 ];

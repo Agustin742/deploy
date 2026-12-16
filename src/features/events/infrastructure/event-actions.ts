@@ -3,7 +3,8 @@
 import { requireAllowedSession, requireOwnerSession } from "@/features/auth/infrastructure/session";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
-import { checkEvent, eventsToday, jpegData, type EventFields, type EventView, type MyEventView } from "../domain/event";
+import { jpegData } from "@/shared/lib/jpeg";
+import { checkEvent, eventsToday, type EventFields, type EventView, type MyEventView } from "../domain/event";
 import { deleteEvent, insertEvent, listEvents, listEventsFor, setAttendance, updateEvent, type ImageChange } from "./events-repository";
 
 export type EventError = "unauthorized" | "invalid" | "invalid_image" | "not_found" | "failed";

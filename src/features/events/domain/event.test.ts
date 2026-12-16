@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEvent, companyLabel, dateParts, eventsToday, goingLabel, jpegData, MAX_IMAGE, whenLabel, whereLabel } from "./event";
+import { checkEvent, companyLabel, dateParts, eventsToday, goingLabel, whenLabel, whereLabel } from "./event";
 
 const good = { name: " Noche de código ", date: "2027-01-21", time: "19:00", online: false, place: "Buenos Aires", link: "https://example.com/e", hostGoing: true };
 const TODAY = "2026-12-16";
@@ -34,16 +34,6 @@ describe("checkEvent", () => {
 
   it("limits the length of the texts", () => {
     expect(issues({ name: "x".repeat(121), place: "x".repeat(121), link: `https://e.com/${"x".repeat(500)}` })).toEqual({ name: "long", place: "long", link: "long" });
-  });
-});
-
-describe("jpegData", () => {
-  it("takes a JPEG data URL and nothing else", () => {
-    expect(jpegData("data:image/jpeg;base64,/9j/AAAA")).toBe("/9j/AAAA");
-    expect(jpegData("data:image/svg+xml;base64,PHN2Zz4=")).toBeNull();
-    expect(jpegData("data:image/jpeg;base64,PHN2Zz4=")).toBeNull();
-    expect(jpegData(`data:image/jpeg;base64,/9j/${"A".repeat(MAX_IMAGE)}`)).toBeNull();
-    expect(jpegData(undefined)).toBeNull();
   });
 });
 

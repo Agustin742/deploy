@@ -3,9 +3,9 @@ const MAX_SIDE = 1280;
 const GOOD_SIZE = 600_000;
 
 /** Any picture the browser can open, as a JPEG data URL small enough to store. Rejects when it cannot be read. */
-export async function shrinkImage(file: Blob): Promise<string> {
+export async function shrinkImage(file: Blob, maxSide = MAX_SIDE): Promise<string> {
   const picture = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(picture.width, picture.height));
+  const scale = Math.min(1, maxSide / Math.max(picture.width, picture.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(picture.width * scale));
   canvas.height = Math.max(1, Math.round(picture.height * scale));

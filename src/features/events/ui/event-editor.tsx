@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { shrinkImage } from "@/shared/lib/shrink-image";
 import { Notice } from "@/shared/ui/primitives";
 import { btn, btnDanger, btnGhostDanger, btnPrimary, input, row } from "@/shared/ui/styles";
 import { checkEvent, MAX_LINK, MAX_NAME, MAX_PLACE, type EventField, type EventFields, type EventIssue, type EventView } from "../domain/event";
 import type { SaveEventInput } from "../infrastructure/event-actions";
 import { EventCard } from "./event-card";
-import { shrinkImage } from "./shrink-image";
 
 const ISSUE_TEXT: Record<EventField, Partial<Record<EventIssue, string>>> = {
   name: { missing: "Falta el nombre", long: `Hasta ${MAX_NAME} caracteres` },

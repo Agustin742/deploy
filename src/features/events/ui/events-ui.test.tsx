@@ -8,7 +8,7 @@ import { EventsBanner } from "./events-banner";
 import { OwnerEventsContainer } from "./owner-events-container";
 import { PublicEventsView } from "./public-events-view";
 
-vi.mock("./shrink-image", () => ({ shrinkImage: vi.fn(async () => "data:image/jpeg;base64,/9j/AAAA") }));
+vi.mock("@/shared/lib/shrink-image", () => ({ shrinkImage: vi.fn(async () => "data:image/jpeg;base64,/9j/AAAA") }));
 
 const event = (patch: Partial<EventView> = {}): EventView => ({
   id: 1, name: "Noche de código", date: "2027-01-21", time: "19:00", online: false, place: "Lima", link: "https://example.com/e", image: null, hostGoing: false, going: 0, ...patch,
