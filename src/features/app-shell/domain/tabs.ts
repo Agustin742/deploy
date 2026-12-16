@@ -60,7 +60,7 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
   return tabs;
 }
 
-export type NavGroupId = "inicio" | "busqueda" | "desarrollo" | "acompanante";
+export type NavGroupId = "inicio" | "busqueda" | "desarrollo" | "eventos" | "acompanante";
 
 export interface NavGroup {
   id: NavGroupId;
@@ -77,11 +77,13 @@ export interface NavGroup {
 const GROUPS: readonly { id: NavGroupId; label: string; short: string; tabs: readonly TabId[] }[] = [
   { id: "inicio", label: "Inicio", short: "Inicio", tabs: ["resumen"] },
   { id: "busqueda", label: "Mi búsqueda", short: "Búsqueda", tabs: ["postulaciones", "analisis", "busqueda", "empleadores", "experimentos"] },
-  { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "eventos", "visibilidad"] },
+  { id: "desarrollo", label: "Mi desarrollo", short: "Desarrollo", tabs: ["plan", "cv", "red", "visibilidad"] },
+  // On its own, always in sight: inside a closed group nobody found it.
+  { id: "eventos", label: "Eventos", short: "Eventos", tabs: ["eventos"] },
   { id: "acompanante", label: "Mi acompañante", short: "Acompañante", tabs: ["tareas", "agenda"] },
 ];
 
-/** The groups with the sections this person can see; a group left empty (staff have no companion) is dropped. */
+/** The groups with the sections this person can see; a group left empty (staff have no companion and see the events in the admin panel) is dropped. */
 export function navGroups(mods: Mods, staff = false): NavGroup[] {
   const all = visibleTabs(mods, staff);
   return GROUPS.map((g) => ({ ...g, tabs: g.tabs.flatMap((id) => all.find((t) => t.id === id) ?? []) })).filter(

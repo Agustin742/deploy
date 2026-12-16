@@ -12,12 +12,13 @@ export interface MobileNavProps {
 }
 
 const cell =
-  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-1 text-caption transition-colors";
+  "flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 px-0.5 text-caption transition-colors max-[359px]:px-0 max-[359px]:text-[0.625rem]";
 
 const ICONS: Record<NavGroupId, ReactNode> = {
   inicio: <path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10" />,
   busqueda: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   desarrollo: <path d="m3 17 6-6 4 4 8-8M14 7h7v7" />,
+  eventos: <path d="M5 6h14v14H5zM5 11h14M9 3v5M15 3v5" />,
   acompanante: <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M18 20a6 6 0 0 0-3-5.2" />,
 };
 
@@ -44,7 +45,7 @@ function Icon({ children }: { children: ReactNode }) {
  */
 export function MobileNav({ groups, active, onSelect, onNewApplication }: MobileNavProps) {
   const tone = (on: boolean) => (on ? "font-semibold text-accent" : "font-medium text-muted");
-  const [first, second, third, fourth] = groups;
+  const [first, second, third, fourth, fifth] = groups;
 
   const face = (g: NavGroupView, badge: number) => (
     <>
@@ -99,7 +100,7 @@ export function MobileNav({ groups, active, onSelect, onNewApplication }: Mobile
       aria-label="Secciones"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] shadow-raised"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-end">
+      <ul className={`mx-auto grid max-w-md items-end ${fifth ? "grid-cols-[repeat(6,auto)]" : "grid-cols-5"}`}>
         {slot(first)}
         {slot(second)}
         <li className="flex justify-center">
@@ -114,6 +115,7 @@ export function MobileNav({ groups, active, onSelect, onNewApplication }: Mobile
         </li>
         {slot(third)}
         {slot(fourth)}
+        {fifth ? slot(fifth) : null}
       </ul>
     </nav>
   );

@@ -66,7 +66,7 @@ describe("AppShell", () => {
     it("groups the sections in collapsible groups, only the current one open, with Inicio active by default", () => {
       render(<AppShell />);
       const nav = sideNav();
-      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Mi acompañante"]);
+      expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo", "Eventos", "Mi acompañante"]);
       expect(nav.getByRole("button", { name: "Inicio" }).getAttribute("aria-current")).toBe("page");
       expect(screen.queryByRole("button", { name: "Más secciones" })).toBeNull();
       expect(screen.getByRole("heading", { level: 2, name: "Resumen" })).toBeTruthy();
@@ -77,7 +77,7 @@ describe("AppShell", () => {
       expect(items("Mi búsqueda")).toEqual(["Postulaciones", "Análisis", "Búsqueda diaria"]);
       fireEvent.click(nav.getByRole("button", { name: "Mi desarrollo" }));
       expect(nav.queryByRole("group", { name: "Mi búsqueda" })).toBeNull();
-      expect(items("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Eventos", "Visibilidad"]);
+      expect(items("Mi desarrollo")).toEqual(["Plan", "Mi CV", "Red", "Visibilidad"]);
       fireEvent.click(nav.getByRole("button", { name: "Mi acompañante" }));
       expect(items("Mi acompañante")).toEqual(["Tareas", "Agenda"]);
     });
@@ -88,6 +88,13 @@ describe("AppShell", () => {
       const nav = sideNav();
       expect(nav.getByRole("button", { name: "Mi desarrollo" }).getAttribute("aria-expanded")).toBe("true");
       expect(nav.getByRole("button", { name: "Red" }).getAttribute("aria-current")).toBe("page");
+    });
+
+    it("opens Eventos from the menu in one tap", async () => {
+      render(<AppShell />);
+      fireEvent.click(sideNav().getByRole("button", { name: "Eventos" }));
+      expect(screen.getByRole("heading", { level: 2, name: "Eventos" })).toBeTruthy();
+      expect(await screen.findByText("No hay eventos por ahora")).toBeTruthy();
     });
 
     it("opens the member's Agenda from Mi acompañante, with its own heading", async () => {

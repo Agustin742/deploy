@@ -47,7 +47,8 @@ describe("navigation groups", () => {
     expect(shape(navGroups(mods()))).toEqual([
       ["Inicio", ["resumen"]],
       ["Mi búsqueda", ["postulaciones", "analisis", "busqueda"]],
-      ["Mi desarrollo", ["plan", "cv", "red", "eventos", "visibilidad"]],
+      ["Mi desarrollo", ["plan", "cv", "red", "visibilidad"]],
+      ["Eventos", ["eventos"]],
       ["Mi acompañante", ["tareas", "agenda"]],
     ]);
   });
@@ -68,7 +69,7 @@ describe("navigation groups", () => {
     expect(ids).not.toContain("sugerencias");
   });
 
-  it("leaves Mi acompañante out for owners and admins, who manage it in the admin panel", () => {
+  it("leaves Eventos and Mi acompañante out for owners and admins, who have them in the admin panel", () => {
     expect(navGroups(mods(), true).map((g) => g.label)).toEqual(["Inicio", "Mi búsqueda", "Mi desarrollo"]);
     expect(resolveTab("sugerencias", blank().mods, true)).toBe("resumen");
     expect(resolveTab("eventos", blank().mods, true)).toBe("resumen");

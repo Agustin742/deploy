@@ -39,7 +39,7 @@ export type AdminTabPath = (typeof TABS)[number]["href"];
  */
 export function AdminTabs({ current, owner = false }: { current: AdminTabPath; owner?: boolean }) {
   return (
-    <nav aria-label="Administración" className="mb-2 flex gap-1 border-b border-line">
+    <nav aria-label="Administración" className="mb-2 flex flex-wrap gap-x-1 border-b border-line">
       {TABS.filter((tab) => owner || !tab.ownerOnly).map((tab) => {
         const active = tab.href === current;
         return (

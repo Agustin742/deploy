@@ -25,3 +25,5 @@ Visual source of truth (approved 2026-12-16): `.impeccable/prototypes/eventos.ht
 - 2026-12-16 T1 done in e427a38 (17 unit and 7 db tests green).
 - 2026-12-16 T2: seen in Chrome against the local database: owner list, public page, landing banner and member tab, desktop and 390px. The banner's hit area has no gaps at rest (sampled every 20px). Owner editor exercised by script and tests, not looked at.
 - 2026-12-16 Change from the prototype: with only the host going, the count is left out ("Va 1 persona" repeated "Va Francisca Casas").
+- 2026-12-16 Owner: "desde el panel de un cliente, ¿cómo pongo que voy a ir a un evento? Porque no me aparece ninguna opción". The section sat inside the closed group "Mi desarrollo". It is now its own entry in the side menu and the mobile bar. Admin tabs wrap on phones instead of overflowing. Owner editor seen in Chrome, desktop and 390px.
+- Known, from before: at 320px the header and the summary chart are a few pixels too wide.
