@@ -271,15 +271,27 @@ describe("AppShell", () => {
       }
     });
 
-    it("opens the new application in its drawer after saving an offer, and closes the drawer when changing tab", () => {
+    it("opens the new application in its detail screen after saving an offer, and closes it when changing tab", () => {
       render(<AppShell />);
       fireEvent.click(newApplication());
       fireEvent.change(screen.getByLabelText("Empresa"), { target: { value: "Acme" } });
       fireEvent.click(screen.getByRole("button", { name: "Guardar postulación" }));
-      expect(screen.getByRole("complementary", { name: "Detalle de postulación" })).toBeTruthy();
+      expect(screen.getByRole("region", { name: "Detalle de postulación" })).toBeTruthy();
       expect(screen.getByRole("status").textContent).toBe("Postulación guardada");
       fireEvent.click(tab("Plan"));
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(screen.queryByRole("region", { name: "Detalle de postulación" })).toBeNull();
+    });
+
+    it("undoes a status change from the toast, with the day the old status was set", () => {
+      stored({ apps: [newApp({ empresa: "Acme", estado: "Postulado", estadoDesde: "2026-01-05", recordarDesde: "2026-01-20" }, "2026-01-05")] });
+      render(<AppShell />);
+      fireEvent.click(tab("Postulaciones"));
+      fireEvent.click(screen.getByText("Acme"));
+      fireEvent.click(screen.getByRole("button", { name: "Entrevista" }));
+      expect(appStore.getState().state.apps[0].estado).toBe("Entrevista");
+      fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+      expect(appStore.getState().state.apps[0]).toMatchObject({ estado: "Postulado", estadoDesde: "2026-01-05", recordarDesde: "2026-01-20" });
+      expect(screen.queryByRole("button", { name: "Deshacer" })).toBeNull();
     });
 
     it("lets the summary shortcuts navigate", () => {

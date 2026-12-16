@@ -17,6 +17,8 @@
   --warn: #a86a00;
   --bad: #bb3a2b;
   --info: #0360fe;
+  --tint-note: color-mix(in srgb, var(--lime) 60%, var(--surface));
+  --tint-prep: color-mix(in srgb, var(--accent) 16%, var(--surface));
   --shadow: 0 12px 40px rgba(30, 30, 30, 0.18);
   /* The --font-* variables come from next/font (see layout.tsx); the names are fallbacks. */
   --f-display: var(--font-exo), "Exo 2", "Segoe UI", system-ui, sans-serif;
@@ -46,6 +48,8 @@
     --warn: #e0a63a;
     --bad: #f07a6a;
     --info: #6cafff;
+    --tint-note: color-mix(in srgb, var(--lime) 20%, var(--surface));
+    --tint-prep: color-mix(in srgb, var(--accent) 24%, var(--surface));
     --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -66,6 +70,8 @@
   --warn: #e0a63a;
   --bad: #f07a6a;
   --info: #6cafff;
+  --tint-note: color-mix(in srgb, var(--lime) 20%, var(--surface));
+  --tint-prep: color-mix(in srgb, var(--accent) 24%, var(--surface));
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -88,6 +94,8 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --color-info: var(--info);
+  --color-tint-note: var(--tint-note);
+  --color-tint-prep: var(--tint-prep);
   --font-display: var(--f-display);
   --font-sans: var(--f-body);
   --font-mono: var(--f-mono);
@@ -422,6 +430,15 @@ html {
   .btn:active {
     transform: none;
   }
+}
+
+/* ---- Application detail: the blue "what to do now" card needs focus marks that show on the accent fill ---- */
+.next-step :focus-visible {
+  outline-color: var(--accent-ink);
+}
+.next-step .field-input:focus {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px var(--lime);
 }
 
 /* ---- FAQ accordion: native <details> with an animated panel where the browser supports it ---- */

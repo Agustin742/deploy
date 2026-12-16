@@ -50,7 +50,7 @@ describe("NewOfferTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Probar con una oferta de ejemplo" }));
     expect((screen.getByLabelText("Puesto") as HTMLInputElement).value).toBe("Frontend Developer");
     await waitFor(() => expect(screen.getByText(/^Match (alto|medio|bajo)$/)).toBeTruthy());
-    expect(screen.getByText("Skills que ya tenés y piden")).toBeTruthy();
+    expect(screen.getByText("Ya lo tenés")).toBeTruthy();
   });
 
   it("points to Mi CV when the CV is missing", () => {

@@ -2,9 +2,7 @@ import { Bar, Chip, EmptyState } from "@/shared/ui/primitives";
 import { band, ENG_TXT } from "../domain/engine";
 import type { MatchResult } from "@/features/state/domain/types";
 
-const CIRCUMFERENCE = 2 * Math.PI * 44;
-
-const sectionLabel = "mb-1 mt-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted";
+const sectionLabel = "mb-2 mt-5 font-semibold";
 
 export interface MatchViewProps {
   /** Null when nothing was calculated yet. */
@@ -13,7 +11,7 @@ export interface MatchViewProps {
   onGoCv?: () => void;
 }
 
-/** Result of the match engine: ring, components, skills and keywords. Presentational. */
+/** Result of the match engine: percentage, components, skills and keywords. Presentational. */
 export function MatchView({ match, onGoCv }: MatchViewProps) {
   if (!match) {
     return <EmptyState title="Todavía no hay porcentaje">Pegá el texto de la oferta y el cálculo aparece acá.</EmptyState>;
@@ -45,89 +43,52 @@ export function MatchView({ match, onGoCv }: MatchViewProps) {
   const have = match.hardM.concat(match.softM);
   const missing = match.hardX.concat(match.softX);
 
+  const chips = (title: string, list: readonly string[], chipTone?: "ok" | "bad") =>
+    list.length ? (
+      <>
+        <div className={sectionLabel}>{title}</div>
+        <div className="flex flex-wrap gap-1.5">
+          {list.map((s) => (
+            <Chip key={s} tone={chipTone}>
+              {s}
+            </Chip>
+          ))}
+        </div>
+      </>
+    ) : null;
+
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-[18px]">
-        <div>
-          <div className="relative size-[104px] flex-none">
-            <svg width="104" height="104" viewBox="0 0 104 104" className="-rotate-90" aria-hidden="true">
-              <circle cx="52" cy="52" r="44" fill="none" stroke="var(--soft)" strokeWidth="9" />
-              <circle
-                cx="52"
-                cy="52"
-                r="44"
-                fill="none"
-                stroke={`var(--${tone})`}
-                strokeWidth="9"
-                strokeLinecap="round"
-                strokeDasharray={`${((match.pct / 100) * CIRCUMFERENCE).toFixed(1)} ${CIRCUMFERENCE.toFixed(1)}`}
-              />
-            </svg>
-            <b className="absolute inset-0 grid place-items-center font-display text-[26px] font-semibold">{match.pct}%</b>
-          </div>
-          <small className="-mt-3.5 block text-center text-[11px] font-medium text-muted">Match {label.toLowerCase()}</small>
-        </div>
-        <div className="min-w-0 flex-[1_1_220px]">
-          {match.comps.map((c) =>
-            c.s === null ? (
-              <div key={c.k} className="my-[5px] grid grid-cols-[130px_1fr_40px] items-center gap-2 text-xs text-muted max-[560px]:grid-cols-[96px_1fr_38px]">
-                <span>{c.k}</span>
-                <span>{c.d}</span>
-                <span />
-              </div>
+      <p className="font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.03em] tabular-nums">
+        {match.pct}
+        <span className="text-[1.75rem]">%</span>
+      </p>
+      <p className="mt-1 text-[1.0625rem] font-semibold" style={{ color: `var(--${tone})` }}>
+        Match {label.toLowerCase()}
+      </p>
+      {chips("Te falta", missing, "bad")}
+      {chips("Ya lo tenés", have, "ok")}
+      {chips("Palabras de la oferta que no aparecen en tu CV", match.kwX)}
+      <div className={sectionLabel}>De dónde sale el número</div>
+      <div className="grid gap-2.5 text-small">
+        {match.comps.map((c) => (
+          <div key={c.k} className="grid grid-cols-[minmax(0,8.5rem)_1fr_2.75rem] items-center gap-x-3">
+            <span>{c.k}</span>
+            {c.s === null ? (
+              <span className="col-span-2 text-muted">{c.d}</span>
             ) : (
-              <div key={c.k}>
-                <div className="my-[5px] grid grid-cols-[130px_1fr_40px] items-center gap-2 text-xs max-[560px]:grid-cols-[96px_1fr_38px]">
-                  <span>{c.k}</span>
-                  <Bar pct={Math.round(c.s * 100)} tone={band(c.s * 100)[0]} />
-                  <span className="text-right font-mono tabular-nums">{Math.round(c.s * 100)}%</span>
-                </div>
-                <div className="-mt-[3px] mb-1 ml-[138px] text-xs text-muted">{c.d}</div>
-              </div>
-            ),
-          )}
-        </div>
+              <>
+                <Bar pct={Math.round(c.s * 100)} tone={band(c.s * 100)[0]} />
+                <span className="text-right font-mono tabular-nums">{Math.round(c.s * 100)}%</span>
+                <span className="col-start-2 text-muted">{c.d}</span>
+              </>
+            )}
+          </div>
+        ))}
       </div>
-      {match.hardM.length ? (
-        <>
-          <div className={sectionLabel}>Skills que ya tenés y piden</div>
-<div className="flex flex-wrap gap-1.5">
-            {have.map((s) => (
-              <Chip key={s} tone="ok">
-                {s}
-              </Chip>
-            ))}
-          </div>
-        </>
-      ) : null}
-      {missing.length ? (
-        <>
-          <div className={sectionLabel}>Skills que te faltan</div>
-<div className="flex flex-wrap gap-1.5">
-            {missing.map((s) => (
-              <Chip key={s} tone="bad">
-                {s}
-              </Chip>
-            ))}
-          </div>
-        </>
-      ) : null}
-      {match.kwX.length ? (
-        <>
-          <div className={sectionLabel}>Palabras de la oferta que no aparecen en tu CV</div>
-<div className="flex flex-wrap gap-1.5">
-            {match.kwX.map((s) => (
-              <Chip key={s}>{s}</Chip>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <div className={sectionLabel}>
-        Inglés · {match.eng.status}
-        {match.eng.req ? ` (piden ${ENG_TXT[match.eng.req]})` : ""}
-      </div>
-      <p className="mt-3 text-xs text-muted">
-        Estimación orientativa con reglas propias de esta herramienta. Sirve para ordenar tu lectura; la decisión de postularte es tuya.
+      <p className="mt-4 text-small text-muted">
+        Inglés: {match.eng.status.toLowerCase()}
+        {match.eng.req ? ` (piden ${ENG_TXT[match.eng.req]})` : ""}. Es una estimación orientativa; la decisión de postularte es tuya.
       </p>
     </div>
   );

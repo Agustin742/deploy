@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestHelp } from "@/features/follow-up/infrastructure/help-actions";
 import { JD_EXAMPLE } from "@/features/matching/domain/example";
 import { blank } from "@/features/state/domain/state";
 import type { AppState, Application, Profile } from "@/features/state/domain/types";
 import { resetAppStore, sentCommands } from "@/features/state/store/testing";
 import { appStore } from "@/features/state/store/use-app-store";
-import { todayIso } from "@/shared/lib/dates";
+import { addDays, todayIso } from "@/shared/lib/dates";
 import { newApp } from "../domain/applications";
 import { recalcOne } from "../domain/edit";
 import { applicationsUi } from "../store/applications-ui";
 import { ApplicationsTab } from "./applications-tab";
+import { NEVER } from "@/features/reminders/domain/answers";
 import { pickOption, selectedLabel } from "@/shared/ui/select-testing";
 
 const TODAY = todayIso();
@@ -23,7 +25,11 @@ function seed(apps: Application[], profile: Partial<Profile> = { cv: CV }) {
 }
 
 const state = () => appStore.getState().state;
-const drawer = () => screen.getByRole("complementary", { name: "Detalle de postulación" });
+const DETAIL = { name: "Detalle de postulación" };
+const detail = () => within(screen.getByRole("region", DETAIL));
+const field = (name: string) => detail().getByLabelText(name) as HTMLInputElement;
+const press = (name: string | RegExp) => fireEvent.click(detail().getByRole("button", { name }));
+const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 
 const acme = () => newApp({ id: "a", empresa: "Acme", puesto: "Frontend", fecha: "2026-10-01", estado: "Postulado", jd: JD_EXAMPLE }, TODAY);
 const beta = () => newApp({ id: "b", empresa: "Beta", puesto: "Backend", fecha: "2026-10-20", estado: "Entrevista" }, TODAY);
@@ -89,7 +95,7 @@ describe("ApplicationsTab", () => {
       seed([acme()]);
       renderTab();
       fireEvent.click(screen.getByRole("button", { name: /Acme/ }));
-      expect(drawer()).toBeTruthy();
+      expect(screen.getByRole("region", DETAIL)).toBeTruthy();
     });
 
     it("searches by company", () => {
@@ -115,7 +121,7 @@ describe("ApplicationsTab", () => {
       pickOption(within(row).getByLabelText("Estado"), "Oferta");
       expect(state().apps[0].estado).toBe("Oferta");
       await waitFor(() => expect(sentCommands()).toEqual([{ type: "app.setFields", id: "a", fields: { estado: "Oferta" } }]));
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(screen.queryByRole("region", DETAIL)).toBeNull();
     });
 
     it("navigates to the new-application view from the empty state", () => {
@@ -126,152 +132,259 @@ describe("ApplicationsTab", () => {
     });
   });
 
-  describe("detail drawer", () => {
-    const open = () => {
-      seed([acme()]);
+  describe("detail screen", () => {
+    const open = (over: Partial<Application> = {}, profile?: Partial<Profile>) => {
+      seed([{ ...acme(), ...over }], profile);
       const handlers = renderTab();
       fireEvent.click(screen.getByText("Acme"));
       return handlers;
     };
+    const app = () => state().apps[0];
 
-    it("opens on a row click with the match, and closes with the button, the overlay and Escape", () => {
+    it("takes the place of the list, shows the match, and goes back", () => {
       open();
-      const d = within(drawer());
-      expect(d.getByRole("heading", { level: 2, name: "Acme" })).toBeTruthy();
-      expect(d.getByText("Match con tu CV")).toBeTruthy();
-      fireEvent.click(d.getByRole("button", { name: "Cerrar" }));
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(detail().getByRole("heading", { level: 2, name: "Acme" })).toBeTruthy();
+      expect(detail().getByText("Match con tu CV")).toBeTruthy();
+      expect(screen.queryByLabelText("Buscar")).toBeNull();
+      press("Postulaciones");
+      expect(screen.queryByRole("region", DETAIL)).toBeNull();
+      expect(screen.getByLabelText("Buscar")).toBeTruthy();
+    });
 
-      fireEvent.click(screen.getByText("Acme"));
-      fireEvent.click(screen.getByTestId("drawer-overlay"));
-      expect(screen.queryByRole("complementary")).toBeNull();
-
-      fireEvent.click(screen.getByText("Acme"));
+    it("opens a card with the focus in it, and gives the focus back with Listo or Escape", () => {
+      open();
+      press("Escribir: Notas");
+      expect(document.activeElement?.textContent).toBe("Notas");
+      press("Listo");
+      expect(document.activeElement).toBe(detail().getByRole("button", { name: "Escribir: Notas" }));
+      press("Escribir: Notas");
       fireEvent.keyDown(document, { key: "Escape" });
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(detail().getByRole("button", { name: "Escribir: Notas" })).toBeTruthy();
     });
 
-    it("edits the fields and the status reaching the store", () => {
-      open();
-      const d = within(drawer());
-      fireEvent.change(d.getByLabelText("Empresa"), { target: { value: "Acme SA" } });
-      pickOption(d.getByLabelText("Estado"), "Rechazado");
-      fireEvent.change(d.getByLabelText("Comentarios"), { target: { value: "Llamar el lunes" } });
-      expect(state().apps[0]).toMatchObject({ empresa: "Acme SA", estado: "Rechazado", comentarios: "Llamar el lunes" });
-      expect(d.getByRole("heading", { level: 2, name: "Acme SA" })).toBeTruthy();
+    it("survives browsers where scrollIntoView returns a promise", () => {
+      const scroll = vi.fn(() => Promise.resolve());
+      Object.defineProperty(Element.prototype, "scrollIntoView", { value: scroll, configurable: true });
+      try {
+        open();
+        press("Escribir: Notas");
+        press("Listo");
+        expect(scroll).toHaveBeenCalled();
+        press("Escribir: Notas");
+        expect(field("¿Qué sigue?")).toBeTruthy();
+      } finally {
+        Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+      }
     });
 
-    it("detects the source from a pasted link", () => {
+    it("edits every simple field", () => {
       open();
-      fireEvent.change(within(drawer()).getByLabelText("Link de la oferta"), {
-        target: { value: "https://www.linkedin.com/jobs/view/9" },
+      press("Agregar: Contacto");
+      type("¿Quién lleva la búsqueda?", "Julieta");
+      type("¿Cómo le escribís?", "j@example.com");
+      type("¿Qué te respondieron?", "Me escribieron");
+      press("Listo");
+      press("Escribir: Notas");
+      type("¿Qué sigue?", "Llamar el lunes");
+      type("Algo más para recordar", "Equipo chico");
+      press("Listo");
+      expect(detail().getByText("Llamar el lunes")).toBeTruthy();
+      press("Editar: Oferta y empresa");
+      type("Empresa", "Acme SA");
+      type("Puesto", "Backend");
+      type("Fecha de postulación", "2026-10-02");
+      type("Industria", "Fintech");
+      type("Tamaño", "40");
+      type("Misión y valores", "v");
+      type("Cultura", "c");
+      type("Gente conocida y novedades", "n");
+      press("Remoto");
+      expect(app()).toMatchObject({
+        empresa: "Acme SA", puesto: "Backend", fecha: "2026-10-02", reclutador: "Julieta", contacto: "j@example.com",
+        respuesta: "Me escribieron", proximos: "Llamar el lunes", comentarios: "Equipo chico",
+        ficha: { industria: "Fintech", tamano: "40", modalidad: "Remoto", valores: "v", cultura: "c", notas: "n" },
       });
-      expect(state().apps[0].fuente).toBe("LinkedIn");
-      expect(within(drawer()).getByRole("link", { name: /Abrir la oferta/ })).toBeTruthy();
+      expect(detail().getByRole("heading", { level: 2, name: "Acme SA" })).toBeTruthy();
     });
 
-    it("recalculates the match after the job description changes, and clears it when emptied", async () => {
+    it("keeps a saved custom work mode editable", () => {
+      open({ ficha: { ...acme().ficha, modalidad: "Remoto, 2 viajes al año" } });
+      press("Editar: Oferta y empresa");
+      expect(field("Modalidad Otra").value).toBe("Remoto, 2 viajes al año");
+    });
+
+    it("detects the source from a pasted link and links to the offer", () => {
       open();
-      const jd = within(drawer()).getByPlaceholderText("Pegá la job description para calcular el match");
-      fireEvent.change(jd, { target: { value: "" } });
-      await waitFor(() => expect(state().apps[0].match).toBeNull());
-      fireEvent.change(jd, { target: { value: JD_EXAMPLE } });
-      await waitFor(() => expect(state().apps[0].match?.pct).toBeGreaterThan(0));
+      press("Editar: Oferta y empresa");
+      type("Link de la oferta", "https://www.linkedin.com/jobs/view/9");
+      expect(app().fuente).toBe("LinkedIn");
+      expect(detail().getByRole("link", { name: "Ver la oferta" })).toBeTruthy();
+    });
+
+    it("changes the status from the path and from the endings", () => {
+      const { onNotify } = open();
+      press("Oferta");
+      expect(app()).toMatchObject({ estado: "Oferta", estadoDesde: TODAY });
+      expect(detail().getByRole("button", { name: "Oferta" }).getAttribute("aria-current")).toBe("step");
+      press("Me rechazaron");
+      expect(app().estado).toBe("Rechazado");
+      expect(onNotify).toHaveBeenLastCalledWith('Pasó a "Rechazado"', expect.objectContaining({ label: "Deshacer" }));
+    });
+
+    describe("what to do now", () => {
+      it("calculates the match from a pasted description, then asks whether they applied", () => {
+        open({ estado: "Por postular", jd: "" });
+        type("Descripción del puesto", JD_EXAMPLE);
+        press("Ver mi match");
+        expect(app().match?.pct).toBeGreaterThan(0);
+        press("Sí, me postulé");
+        expect(app().estado).toBe("Postulado");
+      });
+
+      it("opens the match card when there is no CV to compare with", () => {
+        const { onNavigate } = open({ estado: "Por postular", jd: "" }, { cv: "" });
+        type("Descripción del puesto", JD_EXAMPLE);
+        press("Ver mi match");
+        expect(detail().getByText("Falta tu CV")).toBeTruthy();
+        fireEvent.click(detail().getByText("Cargalo acá"));
+        expect(onNavigate).toHaveBeenCalledWith("cv");
+      });
+
+      it("waits a week after 'Nada todavía'", () => {
+        const { onNotify } = open();
+        press("Nada todavía");
+        expect(app()).toMatchObject({ estado: "Postulado", recordarDesde: addDays(TODAY, 7) });
+        expect(onNotify).toHaveBeenCalledWith("Dale. Te volvemos a preguntar en 7 días.");
+      });
+
+      it("saves the interview date, moves to Entrevista and prepares one question at a time", () => {
+        open({ estado: "En revisión" });
+        const date = addDays(TODAY, 3);
+        type("Día de la entrevista", date);
+        press("Guardar fecha");
+        expect(app().estado).toBe("Entrevista");
+        expect(app().entrevistas).toMatchObject([{ fecha: date }]);
+        type("¿Quién te entrevista?", "Martín");
+        press("Guardar y seguir");
+        expect(app().pre?.quien).toEqual({ ok: true, txt: "Martín" });
+        expect(field("¿Cómo va a ser?").value).toBe("");
+        expect(detail().getByText("1 de 8 cosas averiguadas")).toBeTruthy();
+      });
+
+      it("tells the mentor about a test only when it really did", async () => {
+        const { onNotify } = open({ estado: "Prueba técnica" });
+        vi.mocked(requestHelp).mockResolvedValueOnce({ ok: true });
+        press("Necesito ayuda");
+        await waitFor(() => expect(onNotify).toHaveBeenLastCalledWith("Listo, le avisamos a tu acompañante."));
+        expect(requestHelp).toHaveBeenCalledWith("test", "Acme", "Frontend", "");
+        vi.mocked(requestHelp).mockResolvedValueOnce({ ok: false, error: "failed" });
+        press("Necesito ayuda");
+        await waitFor(() => expect(onNotify).toHaveBeenLastCalledWith(expect.stringMatching(/^No pudimos avisarle/)));
+      });
+
+      it("closes the question after accepting an offer", () => {
+        open({ estado: "Oferta" });
+        press("La acepté");
+        expect(app().recordarDesde).toBe(NEVER);
+        expect(detail().getByText("Ya tomaste tu decisión")).toBeTruthy();
+      });
+
+      it("adds what was learned to the notes, without losing them", () => {
+        open({ estado: "Rechazado", comentarios: "Equipo chico" });
+        type("Lo que aprendí", "Practicar SQL");
+        press("Guardar");
+        expect(app().comentarios).toBe("Equipo chico\nPracticar SQL");
+      });
+    });
+
+    it("moves to the next open question, and clearing an answer reopens it", () => {
+      open({ pre: { formato: { ok: true, txt: "Meet" } } });
+      press("Completar: Preparación");
+      type("¿Quién te entrevista?", "Martín");
+      press("Guardar y seguir");
+      expect(document.activeElement).toBe(field("¿Cuántas etapas tiene el proceso?"));
+      press(/¿Quién te entrevista\?/);
+      type("¿Quién te entrevista?", "");
+      expect(app().pre?.quien).toEqual({ ok: false, txt: "" });
+    });
+
+    it("adds, fills and removes interviews, going back to the list", () => {
+      open();
+      press("Agregar: Entrevistas");
+      press("Agregar entrevista");
+      press("Técnica");
+      type("¿Qué te preguntaron?", "SQL");
+      expect(app().entrevistas).toMatchObject([{ fecha: TODAY, etapa: "Técnica", preguntas: "SQL" }]);
+      press("Listo");
+      press(/Técnica.*Con notas/);
+      press("Eliminar entrevista");
+      expect(app().entrevistas).toHaveLength(0);
+      expect(detail().getByText("Cuando tengas una, anotá cómo te fue.")).toBeTruthy();
+    });
+
+    it("recalculates the match after the description changes, and clears it when emptied", async () => {
+      open();
+      press("Editar: Oferta y empresa");
+      type("Descripción del puesto", "");
+      await waitFor(() => expect(app().match).toBeNull());
+      type("Descripción del puesto", JD_EXAMPLE);
+      await waitFor(() => expect(app().match?.pct).toBeGreaterThan(0));
     });
 
     it("recalculates on demand and confirms with a toast", () => {
       const { onNotify } = open();
-      fireEvent.click(within(drawer()).getByRole("button", { name: "Recalcular" }));
+      press("Ver detalle: Match con tu CV");
+      press("Recalcular");
       expect(onNotify).toHaveBeenCalledWith("Match actualizado");
-    });
-
-    it("tracks the pre-interview checklist", () => {
-      open();
-      const d = within(drawer());
-      fireEvent.click(d.getByText(/Pre-entrevista: cosas para averiguar \(0 de 8\)/));
-      fireEvent.click(d.getByLabelText("Averiguado: ¿Quién me entrevista? (nombre, cargo, LinkedIn)"));
-      expect(state().apps[0].pre?.quien?.ok).toBe(true);
-      expect(d.getByText(/\(1 de 8\)/)).toBeTruthy();
-    });
-
-    it("adds and removes interviews", () => {
-      open();
-      const d = within(drawer());
-      expect(d.getByText("Todavía no registraste entrevistas para esta postulación.")).toBeTruthy();
-      fireEvent.click(d.getByRole("button", { name: "+ Agregar entrevista" }));
-      expect(state().apps[0].entrevistas).toHaveLength(1);
-      fireEvent.change(d.getByLabelText("Etapa o tipo"), { target: { value: "RR.HH." } });
-      expect(state().apps[0].entrevistas[0].etapa).toBe("RR.HH.");
-      fireEvent.click(d.getByRole("button", { name: "Eliminar" }));
-      expect(state().apps[0].entrevistas).toHaveLength(0);
-    });
-
-    it("edits the company profile", () => {
-      open();
-      const d = within(drawer());
-      fireEvent.click(d.getByText("Ficha de la empresa (antes de la entrevista)"));
-      fireEvent.change(d.getByLabelText("Industria / sector"), { target: { value: "Fintech" } });
-      expect(state().apps[0].ficha.industria).toBe("Fintech");
     });
 
     it("asks for confirmation before deleting, and can cancel", () => {
       const { onNotify } = open();
-      const d = within(drawer());
-      fireEvent.click(d.getByRole("button", { name: "Eliminar postulación" }));
-      expect(d.getByText("¿Eliminar esta postulación?")).toBeTruthy();
-      fireEvent.click(d.getByRole("button", { name: "Cancelar" }));
+      press("Editar: Oferta y empresa");
+      press("Eliminar postulación");
+      press("Cancelar");
       expect(state().apps).toHaveLength(1);
-
-      fireEvent.click(d.getByRole("button", { name: "Eliminar postulación" }));
-      fireEvent.click(d.getByRole("button", { name: "Sí, eliminar" }));
+      press("Eliminar postulación");
+      press("Sí, eliminar");
       expect(state().apps).toHaveLength(0);
-      expect(screen.queryByRole("complementary")).toBeNull();
+      expect(screen.queryByRole("region", DETAIL)).toBeNull();
       expect(onNotify).toHaveBeenCalledWith("Postulación eliminada");
-    });
-
-    it("does not offer to generate the AI report", () => {
-      open();
-      expect(within(drawer()).queryByRole("button", { name: /Generar informe/ })).toBeNull();
-      expect(
-        within(drawer()).getByText("En esta vista no se puede generar el informe dentro de la página. Copiá el prompt y pegalo en Claude."),
-      ).toBeTruthy();
     });
 
     it("warns what is shared before copying the prompt, then copies it", async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
       const { onNotify } = open();
-      const d = within(drawer());
-      fireEvent.click(d.getByRole("button", { name: "Copiar prompt completo" }));
-      expect(d.getByText("Antes de compartir con una IA")).toBeTruthy();
-      expect(d.getByText(/Tu nombre no se incluye/)).toBeTruthy();
-      fireEvent.click(d.getByRole("button", { name: "Entiendo, copiar prompt" }));
+      press("Ver detalle: Match con tu CV");
+      press("Copiar texto para la IA");
+      expect(detail().getByText("Antes de compartir con una IA")).toBeTruthy();
+      expect(detail().getByText(/Tu nombre no se incluye/)).toBeTruthy();
+      press("Entiendo, copiar");
       await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
       expect(writeText.mock.calls[0][0]).toContain("Prompt de Job Matching");
       expect(onNotify).toHaveBeenCalledWith("Prompt copiado. Pegalo solo en la IA que elijas.");
     });
 
-    it("explains what is missing instead of asking when there is no CV or description", () => {
-      seed([newApp({ id: "a", empresa: "Acme", jd: "" }, TODAY)], { cv: "" });
-      const { onNotify } = renderTab();
-      fireEvent.click(screen.getByText("Acme"));
-      fireEvent.click(within(drawer()).getByRole("button", { name: "Copiar prompt completo" }));
+    it("explains what is missing instead of asking when there is no description", () => {
+      const { onNotify } = open({ jd: "" }, { cv: "" });
+      press("Comparar: Match con tu CV");
+      press("Copiar texto para la IA");
       expect(onNotify).toHaveBeenCalledWith("Pegá primero la descripción del puesto");
-      expect(within(drawer()).queryByText("Antes de compartir con una IA")).toBeNull();
+      expect(detail().queryByText("Antes de compartir con una IA")).toBeNull();
     });
 
     it("shows a stored report rendered, with the verification fields while the AI module is on", () => {
-      const withReport = { ...acme(), report: "### Resumen\n- **Fuerte** en React\n\nTexto *final*" };
-      seed([withReport]);
+      seed([{ ...acme(), report: "### Resumen\n- **Fuerte** en React\n\nTexto *final*" }]);
       appStore.getState().update((s) => ({ ...s, mods: { ...s.mods, ia: true } }), { immediate: true });
       renderTab();
       fireEvent.click(screen.getByText("Acme"));
-      const d = within(drawer());
-      expect(d.getByRole("heading", { level: 3, name: "Resumen" })).toBeTruthy();
-      expect(d.getByText("Fuerte").tagName).toBe("B");
-      expect(d.getByRole("button", { name: "Copiar informe" })).toBeTruthy();
-      fireEvent.click(d.getByLabelText(/Revisé el informe contra mi CV/));
-      expect(state().apps[0].revisado).toBe(true);
+      press("Ver detalle: Match con tu CV");
+      expect(detail().getByRole("heading", { level: 3, name: "Resumen" })).toBeTruthy();
+      expect(detail().getByText("Fuerte").tagName).toBe("B");
+      expect(detail().getByRole("button", { name: "Copiar informe" })).toBeTruthy();
+      fireEvent.click(detail().getByLabelText(/Revisé el informe contra mi CV/));
+      type("Qué corregí o descarté", "Nada");
+      expect(app()).toMatchObject({ revisado: true, hallazgos: "Nada" });
     });
   });
 });

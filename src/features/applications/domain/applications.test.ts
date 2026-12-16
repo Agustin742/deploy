@@ -10,7 +10,6 @@ import {
   guessSource,
   newApp,
   PLATS,
-  PRE,
   recalcMatch,
   SIN_RESPUESTA,
   sources,
@@ -57,12 +56,6 @@ describe("application constants", () => {
     expect(PLATS.map((p) => p.id)).toContain("real-work-from-anywhere");
     expect(new Set(PLATS.map((p) => p.id)).size).toBe(PLATS.length);
     expect(PLATS[PLATS.length - 1].name).toBe("RemoteOK");
-  });
-
-  it("lists the pre-interview checklist", () => {
-    expect(PRE).toHaveLength(8);
-    expect(PRE[0]).toEqual(["quien", "¿Quién me entrevista? (nombre, cargo, LinkedIn)"]);
-    expect(PRE[7][0]).toBe("preguntas");
   });
 });
 

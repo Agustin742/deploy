@@ -6,12 +6,12 @@ import { todayIso } from "@/shared/lib/dates";
 import { applyAppEdit } from "../domain/edit";
 import { countByStatus, visibleApps } from "../domain/list";
 import { applicationsUi, useApplicationsUi } from "../store/applications-ui";
-import { ApplicationDrawer } from "./application-drawer";
+import { ApplicationDetail, type Notify } from "./application-detail";
 import { ApplicationsView } from "./applications-view";
 
 export interface ApplicationsTabProps {
   onNavigate: (tab: string) => void;
-  onNotify: (message: string) => void;
+  onNotify: Notify;
 }
 
 export function ApplicationsTab({ onNavigate, onNotify }: ApplicationsTabProps) {
@@ -20,11 +20,15 @@ export function ApplicationsTab({ onNavigate, onNotify }: ApplicationsTabProps) 
   const q = useApplicationsUi((s) => s.q);
   const sort = useApplicationsUi((s) => s.sort);
   const [today] = useState(todayIso);
+  const openId = useApplicationsUi((s) => s.openId);
   const ui = applicationsUi.getState();
 
+  if (openId && apps.some((a) => a.id === openId)) {
+    return <ApplicationDetail key={openId} id={openId} today={today} onNavigate={onNavigate} onNotify={onNotify} />;
+  }
+
   return (
-    <>
-      <ApplicationsView
+    <ApplicationsView
         apps={visibleApps(apps, { filter, q, sort })}
         total={apps.length}
         counts={countByStatus(apps)}
@@ -40,7 +44,5 @@ export function ApplicationsTab({ onNavigate, onNotify }: ApplicationsTabProps) 
         }
         onNew={() => onNavigate("nueva")}
       />
-      <ApplicationDrawer today={today} onNavigate={onNavigate} onNotify={onNotify} />
-    </>
   );
 }

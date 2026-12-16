@@ -38,18 +38,6 @@ export const SIN_RESPUESTA: readonly string[] = ["Por postular", "Postulado", "S
 
 export const EXTRA_FUENTES: readonly string[] = ["Referido", "Web de la empresa", "Otra"];
 
-/** Pre-interview checklist: things to find out before the interview. */
-export const PRE: ReadonlyArray<readonly [string, string]> = [
-  ["quien", "¿Quién me entrevista? (nombre, cargo, LinkedIn)"],
-  ["formato", "Formato, duración y herramienta (Meet, Zoom, presencial)"],
-  ["etapas", "Cuántas etapas tiene el proceso y qué viene después"],
-  ["puesto", "Qué se espera del puesto y del equipo en los primeros meses"],
-  ["empresa", "Qué hace la empresa, novedades recientes y cultura"],
-  ["salario", "Rango salarial y tipo de contratación"],
-  ["modalidad", "Modalidad, horarios y zona horaria"],
-  ["preguntas", "Preguntas que quiero hacerles a ellos"],
-];
-
 export function newApp(overrides: Partial<Application>, today: string): Application {
   return {
     id: uid(),

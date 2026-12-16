@@ -6,6 +6,7 @@ import { MyTasksContainer } from "@/features/member-tasks/ui/my-tasks-container"
 import { AnalysisTab } from "@/features/analysis/ui/analysis-tab";
 import { ApplicationsTab } from "@/features/applications/ui/applications-tab";
 import { applicationsUi } from "@/features/applications/store/applications-ui";
+import type { Notify } from "@/features/applications/ui/application-detail";
 import { CvTab } from "@/features/cv/ui/cv-tab";
 import { DailySearchTab } from "@/features/daily-search/ui/daily-search-tab";
 import { EmployersTab } from "@/features/employers/ui/employers-tab";
@@ -41,6 +42,7 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
   const storedTab = useShellUi((s) => s.tab);
   const planWeek = useShellUi((s) => s.planWeek);
   const toast = useShellUi((s) => s.toast);
+  const toastAction = useShellUi((s) => s.toastAction);
   const [pendingTasks, setPendingTasks] = useState(0);
 
   // The state lives on the server, per account. It is read once after mount (the server render never has it)
@@ -99,7 +101,7 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
     if (isTabId(tab)) go(tab);
   };
 
-  const notify = (message: string) => shellUi.getState().showToast(message);
+  const notify: Notify = (message, action) => shellUi.getState().showToast(message, action);
 
   const panel = () => {
     switch (active) {
@@ -187,9 +189,21 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
       {toast ? (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-[60] max-w-[calc(100%-32px)] -translate-x-1/2 rounded-control bg-ink px-4 py-2.5 text-small text-bg md:bottom-6"
+          className="fixed bottom-24 left-1/2 z-[60] w-max max-w-[calc(100%-32px)] -translate-x-1/2 rounded-control bg-ink px-4 py-2.5 text-small text-bg md:bottom-6"
         >
           {toast}
+          {toastAction ? (
+            <button
+              type="button"
+              className="-my-1 ml-3 min-h-8 cursor-pointer font-bold underline underline-offset-2"
+              onClick={() => {
+                toastAction.run();
+                shellUi.getState().hideToast();
+              }}
+            >
+              {toastAction.label}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
