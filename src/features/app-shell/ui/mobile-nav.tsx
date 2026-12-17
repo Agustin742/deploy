@@ -42,7 +42,8 @@ function Icon({ children }: { children: ReactNode }) {
 
 /**
  * Fixed bottom bar for narrow screens: one slot per group and the central "load application" action.
- * A group with one section opens it; a group with more opens a menu with its sections.
+ * A group with one section opens it; a group with more opens a menu with its sections,
+ * centered on the screen so it never runs past an edge.
  */
 export function MobileNav({ groups, active, onSelect, onNewApplication }: MobileNavProps) {
   const tone = (on: boolean) => (on ? "font-semibold text-accent" : "font-medium text-muted");
@@ -84,7 +85,7 @@ export function MobileNav({ groups, active, onSelect, onNewApplication }: Mobile
     }
     return (
       <li key={g.id}>
-        <Menu triggerLabel={g.label} side="top" triggerClassName={`${cell} ${tone(on)}`} panelClassName="w-64" trigger={face(g, badge)}>
+        <Menu triggerLabel={g.label} side="top" align="container" triggerClassName={`${cell} ${tone(on)}`} panelClassName="w-64" trigger={face(g, badge)}>
           {g.tabs.map((t) => (
             <MenuItem key={t.id} current={t.id === active} onSelect={() => onSelect(t.id)}>
               {t.label}

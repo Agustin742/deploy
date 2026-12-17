@@ -25,10 +25,13 @@ export interface MenuProps {
   triggerClassName?: string;
   /** Where the panel opens relative to the trigger. */
   side?: "bottom" | "top";
-  align?: "start" | "end";
+  /** `container` centers the panel in the nearest positioned ancestor instead of the trigger. */
+  align?: "start" | "end" | "container";
   panelClassName?: string;
   children: ReactNode;
 }
+
+const ALIGN = { start: "left-0", end: "right-0", container: "inset-x-0 mx-auto" };
 
 const ITEM_SELECTOR = '[role="menuitem"]:not([disabled])';
 
@@ -96,7 +99,7 @@ export function Menu({
   };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={align === "container" ? undefined : "relative"}>
       <button
         ref={triggerRef}
         type="button"
@@ -119,7 +122,7 @@ export function Menu({
           onKeyDown={onPanelKeyDown}
           className={`absolute z-50 min-w-56 max-w-[calc(100vw-2rem)] rounded-card border border-line-strong bg-surface p-1.5 shadow-raised ${
             side === "top" ? "bottom-full mb-2" : "top-full mt-2"
-          } ${align === "end" ? "right-0" : "left-0"} ${panelClassName}`.trim()}
+          } ${ALIGN[align]} ${panelClassName}`.trim()}
         >
           <MenuContext.Provider value={{ close }}>{children}</MenuContext.Provider>
         </div>
