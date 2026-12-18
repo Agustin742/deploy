@@ -6,7 +6,7 @@ import { publicEvents } from "@/features/events/infrastructure/public-events";
 import { PublicEventsView } from "@/features/events/ui/public-events-view";
 import { PageHeader } from "@/shared/ui/page-header";
 import { buttonClass } from "@/shared/ui/styles";
-import "@/features/landing/ui/landing.css";
+import "@/features/events/ui/events-page.css";
 
 const title = "Próximos eventos · Deploy your Career";
 const description = "Charlas y encuentros de tecnología a los que va la comunidad de Somos Deploy.";
@@ -16,10 +16,10 @@ async function Events() {
   return <PublicEventsView events={await publicEvents()} />;
 }
 
-/** Public: no account needed. `landing` gives it the landing's buttons. */
+/** Public: no account needed. `events-page` gives it its own buttons. */
 export default function EventsPage() {
   return (
-    <div className="landing min-h-screen">
+    <div className="events-page min-h-screen">
       <PageHeader href="/" label="Deploy your Career, inicio">
         <Link href={APP_PATH} className={buttonClass()}>
           Ingresar

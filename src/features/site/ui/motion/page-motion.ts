@@ -8,6 +8,8 @@ import type { Uniforms } from "../../infrastructure/skin/webgl-program";
  * place its own pieces, and paints the skin. A page describes itself with a `PageScene`.
  */
 
+/** A page that just arrived is still being put in its place (its top, a section, where it was left): not a scroll to follow. */
+const PLACING_MS = 400;
 export const NARROW_WIDTH = 820;
 const MAX_FRAME_SECONDS = 0.05;
 /** A jump longer than this many screens is not followed all the way. */
@@ -171,7 +173,7 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
     trail.target = scroll;
     const behind = scroll - trail.value;
     if (Math.abs(behind) > height * LONGEST_TRAIL) trail.value = scroll - Math.sign(behind) * height * LONGEST_TRAIL;
-    if (still) trail.jumpTo(scroll);
+    if (still || now - startedAt < PLACING_MS) trail.jumpTo(scroll);
     const position = trail.advance(dt);
     const unit = Math.min(height, window.innerWidth * 1.15);
     const width = document.documentElement.clientWidth;
@@ -230,16 +232,21 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
     request = requestAnimationFrame(tick);
   };
 
+  // Looked up inside the page: Next keeps other pages of the site hidden in the document, with the same ids.
+  const sectionOf = (hash: string | null | undefined) =>
+    hash && hash.length > 1 ? root.querySelector<HTMLElement>(`[id="${CSS.escape(hash.slice(1))}"]`) : null;
+
+  const goTo = (target: HTMLElement, behavior: ScrollBehavior) => {
+    const ownTop = target === footer ? document.documentElement.scrollHeight : boxOf(target).top - 60;
+    window.scrollTo({ top: scene.anchorTop?.(target) ?? ownTop, behavior });
+  };
+
   const scrollToAnchor = (event: MouseEvent) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href^='#']");
-    const id = link?.getAttribute("href")?.slice(1);
-    // Looked up inside the page: Next keeps other pages of the site hidden in the document, with the same ids.
-    const target = id ? root.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`) : null;
+    const target = sectionOf(link?.getAttribute("href"));
     if (!target) return;
     event.preventDefault();
-    const ownTop = target === footer ? document.documentElement.scrollHeight : boxOf(target).top - 60;
-    const top = scene.anchorTop?.(target) ?? ownTop;
-    window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
+    goTo(target, still ? "instant" : "smooth");
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };
@@ -251,6 +258,9 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
   document.fonts.ready.then(() => signal.aborted || measure());
 
   measure();
+  // The browser already jumped to the section of the address, but the page has just grown with its scenes.
+  const arrival = sectionOf(window.location.hash);
+  if (arrival) goTo(arrival, "instant");
   request = requestAnimationFrame(tick);
 
   return () => {

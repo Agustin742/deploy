@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView, MyEventView } from "../domain/event";
 import { loadEvents, removeEvent, saveEvent, setGoing, setHostGoing } from "../infrastructure/event-actions";
 import { AttendEventsContainer } from "./attend-events-container";
-import { EventsBanner } from "./events-banner";
 import { OwnerEventsContainer } from "./owner-events-container";
 import { PublicEventsView } from "./public-events-view";
 
@@ -49,19 +48,6 @@ describe("public page", () => {
     cleanup();
     render(<PublicEventsView events={null} />);
     expect(screen.getByText(/No pudimos cargar/)).toBeTruthy();
-  });
-});
-
-describe("landing banner", () => {
-  it("invites to the events page with the next event and at most three cards", () => {
-    const { container } = render(<EventsBanner events={[1, 2, 3, 4].map((id) => event({ id, hostGoing: true, going: 13 }))} />);
-    expect(screen.getByRole("link", { name: "Ver los eventos" }).getAttribute("href")).toBe("/eventos");
-    expect(container.textContent).toContain("El próximo: jueves 21 de enero, Lima. Va Francisca y 12 más de la comunidad.");
-    expect(container.querySelectorAll(".lp-held")).toHaveLength(3);
-  });
-
-  it("is not there without events", () => {
-    expect(render(<EventsBanner events={[]} />).container.innerHTML).toBe("");
   });
 });
 

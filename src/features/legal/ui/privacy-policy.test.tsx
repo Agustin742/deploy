@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SiteFooter } from "@/shared/ui/site-footer";
-import { LandingFooter } from "@/features/landing/ui/landing-footer";
+import { SitePage } from "@/features/site/ui/shell/site-page";
 import { PrivacyPolicy } from "./privacy-policy";
 
 afterEach(cleanup);
@@ -30,10 +30,14 @@ describe("PrivacyPolicy", () => {
 });
 
 describe("privacy links", () => {
-  it("are in the app footer and the landing footer", () => {
+  it("are in the app footer and the footer of the public site", () => {
     render(<SiteFooter />);
-    render(<LandingFooter />);
-    const links = screen.getAllByRole("link", { name: "Política de privacidad" });
+    render(
+      <SitePage sections={[]} motion={null} closing={null}>
+        {null}
+      </SitePage>,
+    );
+    const links = screen.getAllByRole("link", { name: /privacidad/i });
     expect(links).toHaveLength(2);
     for (const link of links) expect(link.getAttribute("href")).toBe("/privacidad");
   });

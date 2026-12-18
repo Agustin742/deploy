@@ -1,0 +1,132 @@
+/**
+ * Opening of the home: a line opens into a small picture of skin, and the picture takes the whole screen while the
+ * name travels to its place in the title. An inline script decides it before the first paint (`OPENING_SCRIPT`), so
+ * the page never shows itself complete and then hides.
+ */
+
+const ATTRIBUTE = "data-site-opening";
+const EASE = "cubic-bezier(.76, 0, .24, 1)";
+const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
+/** If the scripts of the page never arrive, the page shows itself anyway. */
+const GIVE_UP_MS = 6000;
+
+export const OPENING_SCRIPT = `(function(){
+  var root = document.documentElement;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || scrollY > 40 || location.hash) return;
+  root.setAttribute("${ATTRIBUTE}", "");
+  window.siteOpeningTimeout = setTimeout(function () { root.removeAttribute("${ATTRIBUTE}"); }, ${GIVE_UP_MS});
+})()`;
+
+declare global {
+  interface Window {
+    siteOpeningTimeout?: number;
+  }
+}
+
+export const isOpening = (): boolean => document.documentElement.hasAttribute(ATTRIBUTE);
+
+interface OpeningParts {
+  canvas: HTMLElement;
+  /** The two words that travel. */
+  words: HTMLElement[];
+  /** The two lines of the title they become. */
+  titleLines: HTMLElement[];
+  aside: HTMLElement;
+  links: HTMLElement[];
+  spring: string;
+  signal: AbortSignal;
+  /** The name starts its trip: the skin can take its place in the first screen. */
+  onTravel(): void;
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function travelTo(word: HTMLElement, line: HTMLElement): Promise<Animation> {
+  const from = word.getBoundingClientRect();
+  const to = line.getBoundingClientRect();
+  const shift = new DOMMatrix(getComputedStyle(word).transform).e;
+  return word.animate(
+    [
+      { opacity: 1, transform: `translate(${shift}px, 0) scale(1)` },
+      {
+        opacity: 1,
+        transform: `translate(${shift + to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`,
+      },
+    ],
+    { duration: 1250, easing: EASE, fill: "forwards" },
+  ).finished;
+}
+
+const part = (word: HTMLElement, distance: number, easing: string) =>
+  word.animate(
+    [
+      { opacity: 0, transform: "none" },
+      { opacity: 1, offset: 0.25 },
+      { opacity: 1, transform: `translateX(${distance}px)` },
+    ],
+    { duration: 1300, easing, fill: "forwards" },
+  );
+
+/** Resolves when the first screen is in place. Leaving the page in the middle also finishes it. */
+export async function playOpening(parts: OpeningParts): Promise<void> {
+  const { canvas, words, titleLines, aside, links, spring, signal, onTravel } = parts;
+  clearTimeout(window.siteOpeningTimeout);
+
+  const small = window.innerWidth < 700;
+  const gap = small ? 14 : 28;
+  const halfWidth = small ? 46 : Math.min(window.innerWidth * 0.085, 150);
+  const halfOpen = small ? 35 : 24;
+  const cut = (vertical: number, half: number) => {
+    const side = `calc(50% - ${half}px)`;
+    return `inset(${vertical}% ${side} ${vertical}% ${side})`;
+  };
+  const clip = (from: string, to: string, duration: number, easing = EASE) =>
+    canvas.animate({ clipPath: [from, to] }, { duration, easing, fill: "forwards" }).finished;
+
+  const finish = () => {
+    for (const element of [canvas, ...words]) element.getAnimations().forEach((animation) => animation.cancel());
+    canvas.style.clipPath = "";
+    document.documentElement.removeAttribute(ATTRIBUTE);
+  };
+  // React can stop the page and start it again at once (it always does in development). The opening is then played
+  // by the new start, which clears this timer, instead of being given up for good.
+  const stop = () => {
+    window.siteOpeningTimeout = window.setTimeout(finish);
+  };
+  signal.addEventListener("abort", stop, { once: true });
+
+  try {
+    canvas.style.clipPath = cut(50, 1);
+    await Promise.race([document.fonts.ready, wait(1500)]);
+    if (signal.aborted) return;
+    await clip(cut(50, 1), cut(halfOpen, 1), 600);
+    if (signal.aborted) return;
+    words.forEach((word, i) => part(word, (i ? 1 : -1) * (halfWidth + gap), spring));
+    await clip(cut(halfOpen, 1), cut(halfOpen, halfWidth), 1300, spring);
+    if (signal.aborted) return;
+    await wait(350);
+    if (signal.aborted) return;
+    onTravel();
+    await Promise.all([
+      clip(cut(halfOpen, halfWidth), "inset(0% 0px 0% 0px)", 1100),
+      ...words.map((word, i) => travelTo(word, titleLines[i])),
+    ]);
+  } catch {
+    // Cancelled animations reject: the page was left in the middle of the opening.
+    return;
+  }
+  signal.removeEventListener("abort", stop);
+  finish();
+
+  aside.animate(
+    { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
+    { duration: 850, delay: 100, easing: SETTLE, fill: "backwards" },
+  );
+  links.forEach((link, i) =>
+    link.animate(
+      { opacity: [0, 0.75], transform: ["translateY(26px)", "none"] },
+      { duration: 1300, delay: 400 + i * 120, easing: spring, fill: "backwards" },
+    ),
+  );
+  await wait(800);
+}
