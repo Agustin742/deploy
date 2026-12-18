@@ -1,0 +1,317 @@
+/*
+ * /empleo. Without script, or with reduced motion, the page is plain: a first screen, then the steps on blue.
+ * `data-armed` (set by the movement) turns the steps into openings of the skin and hides what is not lit yet.
+ */
+
+/* ---- Opening: a skin full of closed spots; the scroll opens one, and then each step ---- */
+.hero[data-armed] {
+  height: 450vh;
+}
+.hero:not([data-armed]) .stage {
+  position: static;
+  height: auto;
+  min-height: 0;
+}
+.first {
+  height: 100svh;
+  min-height: 600px;
+}
+.hero .first h1 {
+  max-width: 8em;
+}
+.signIn {
+  margin-left: 26px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+/* The steps, flat on blue */
+.story {
+  padding: 12vh var(--pad);
+  background: var(--blue);
+  color: #fff;
+}
+.behindSpot h2 {
+  max-width: 9em;
+  font-size: clamp(2.9rem, min(6.6vw, 14vh), 6.8rem);
+}
+.behindSpot p,
+.stepText p {
+  max-width: 27em;
+  margin-top: 18px;
+}
+.steps li {
+  margin-top: 60px;
+}
+.steps h3 {
+  font-size: 2.6rem;
+  letter-spacing: -0.05em;
+  line-height: 1.6;
+}
+
+/* What is behind the spot is already there: the opening uncovers it. Each step is an opening of its own. */
+.hero[data-armed] .story {
+  display: contents;
+}
+.hero[data-armed] .behindSpot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px var(--pad) 40px 51vw;
+  pointer-events: none;
+  visibility: hidden;
+}
+.hero[data-armed] .behindSpot p {
+  margin-top: 28px;
+  color: #eef0ff;
+  font-size: clamp(18px, 1.45vw, 21px);
+}
+.hero[data-armed] .steps li {
+  position: absolute;
+  inset: 0;
+  margin-top: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.hero[data-armed] .stepText {
+  position: absolute;
+  width: var(--w);
+  translate: -50% -50%;
+}
+.hero[data-armed] .steps h3 {
+  font-size: clamp(2rem, min(5vw, 9.4vh), 5.4rem);
+  line-height: 0.98;
+}
+.hero[data-armed] .stepText p {
+  margin-top: 18px;
+  color: #eef0ff;
+  font-size: clamp(16px, min(1.4vw, 2.5vh), 21px);
+  line-height: 1.45;
+}
+
+/* ---- The tool: one screen at a time, like sheets on a table ---- */
+.tool {
+  padding: 14vh var(--pad) 0;
+}
+.hero[data-armed] + .tool {
+  margin-top: -34vh;
+}
+.tool > h2 {
+  max-width: 9em;
+}
+.tool > p {
+  max-width: 31em;
+  margin-top: 26px;
+  color: var(--muted);
+}
+.screen {
+  padding: 44px 0;
+}
+.screen h3 {
+  font-size: clamp(2.6rem, 5.6vw, 5.8rem);
+  line-height: 1;
+}
+.screen p {
+  max-width: 23em;
+  margin-top: 18px;
+}
+.screen img {
+  width: 100%;
+  height: auto;
+  margin-top: 24px;
+  border-radius: 12px;
+}
+.pile {
+  display: none;
+}
+.pile img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  translate: 0 110vh;
+  rotate: 9deg;
+  transition:
+    translate 1s var(--heavy),
+    rotate 1.2s var(--heavy);
+}
+.pile img[data-on] {
+  translate: 0 0;
+  rotate: var(--tilt);
+}
+.also {
+  padding: clamp(60px, 12vh, 130px) var(--pad) 0;
+}
+.also p {
+  max-width: 23em;
+  font-size: clamp(1.5rem, 2.7vw, 2.6rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
+}
+
+/* ---- Extra services: the word is painted with the skin ---- */
+.extras {
+  padding: 0 var(--pad) clamp(80px, 14vh, 150px);
+}
+.extras > p {
+  max-width: 30em;
+  margin: -14px 0 5vh;
+  color: var(--muted);
+}
+.extras li {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: clamp(20px, 5vw, 80px);
+  align-items: center;
+}
+.extras h3 {
+  position: relative;
+  width: max-content;
+  padding: 0.02em 0 0.1em;
+  font-size: clamp(3.4rem, min(11.4vw, 21vh), 12rem);
+  letter-spacing: -0.065em;
+  line-height: 1.08;
+}
+/* The same word, filled with the skin; it shows when the service is lit */
+.extras h3 span {
+  position: absolute;
+  inset: 0 -0.08em 0 0;
+  padding: inherit;
+  background: url(/site/skin-blue-letters.webp) 50% 50% / 130% auto;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.extras li div {
+  transition:
+    opacity 0.35s,
+    translate 0.8s var(--heavy);
+}
+.extras li p {
+  max-width: 23em;
+  color: #d5d9e8;
+}
+.extras li a {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--lime);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.extras li[data-on] span {
+  opacity: 1;
+}
+.extras li[data-on] h3 {
+  color: transparent;
+}
+/* With a mouse the explanation waits for the pointer; on touch screens it is always there */
+@media (min-width: 821px) and (not (hover: none)) {
+  .extras[data-armed] li:not([data-on]) div {
+    opacity: 0;
+    translate: -24px 0;
+  }
+}
+
+/* ---- The free review: one lime spot ---- */
+.gift {
+  padding: 0 var(--pad) clamp(60px, 10vh, 110px);
+  overflow: clip;
+}
+.gift > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 1180px);
+  min-height: min(82vh, 52vw);
+  margin: 0 auto;
+  padding: clamp(60px, 8vw, 120px) 12%;
+  border-radius: 53% 47% 45% 55% / 56% 48% 52% 44%;
+  background: var(--lime);
+  color: var(--ink);
+  text-align: center;
+  scale: var(--grown, 1);
+}
+.gift h2 {
+  max-width: 9em;
+}
+.gift p {
+  max-width: 26em;
+  margin: 24px 0 30px;
+}
+.gift a {
+  background: var(--ink);
+  color: #fff;
+}
+.gift a:hover {
+  background: var(--blue);
+}
+
+@media (min-width: 821px) {
+  .desk[data-armed] {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr;
+    gap: clamp(40px, 7vw, 120px);
+  }
+  .desk[data-armed] .screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 72vh;
+    padding: 0;
+    color: #4a5172;
+    transition: color 0.5s;
+  }
+  .desk[data-armed] .screen[data-lit] {
+    color: #fff;
+  }
+  .desk[data-armed] .screen img {
+    display: none;
+  }
+  .desk[data-armed] .pile {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100vh;
+  }
+}
+
+@media (max-width: 820px) {
+  .hero .first h1 {
+    font-size: clamp(2.7rem, min(12.4vw, 7vh), 4.2rem);
+  }
+  .hero .first small {
+    display: none;
+  }
+  .signIn {
+    display: inline-block;
+    margin: 16px 0 0;
+  }
+  .hero[data-armed] .behindSpot {
+    padding: 34vh var(--pad) 30px;
+  }
+  .extras li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 16px 0;
+  }
+  .extras h3 {
+    font-size: min(16.5vw, 5rem);
+  }
+  .gift > div {
+    width: calc(100% + 30px);
+    min-height: 520px;
+    margin-left: -15px;
+    padding: 70px 13%;
+  }
+}
