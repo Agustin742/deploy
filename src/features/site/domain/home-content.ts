@@ -85,7 +85,7 @@ export const HOME_TEAM = {
     {
       ...AGUSTIN,
       about:
-        "AI engineer. Hizo la herramienta con la que ordenás tu búsqueda de trabajo, y arma sistemas que le sacan tareas de encima a un negocio.",
+        "AI engineer. Mira qué te saca tiempo y busca la forma más simple de resolverlo.",
     },
   ],
 };

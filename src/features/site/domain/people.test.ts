@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGUSTIN, countedValue, FRANCISCA } from "./people";
+import { AGUSTIN, countedValue, FRANCISCA, isFigure } from "./people";
 
 describe("countedValue", () => {
   it("ends exactly on the written value", () => {
@@ -13,6 +13,8 @@ describe("countedValue", () => {
 
   it("leaves words alone", () => {
     expect(countedValue("ACT", 0)).toBe("ACT");
-    expect(countedValue("3D", 0)).toBe("3D");
+    expect(countedValue("Por qué", 0)).toBe("Por qué");
+    expect(isFigure("ACT")).toBe(false);
+    expect(isFigure("+200")).toBe(true);
   });
 });

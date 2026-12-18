@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { countedValue, type PersonFact } from "../../domain/people";
+import { countedValue, isFigure, type PersonFact } from "../../domain/people";
 import styles from "./person-facts.module.css";
 
 const COUNT_MS = 1400;
@@ -27,17 +27,23 @@ export function PersonFacts({ facts }: { facts: readonly PersonFact[] }) {
     <ul ref={list} className={styles.facts}>
       {facts.map(({ value, label }) => (
         <li key={value}>
-          {/* The figure changes while it counts, so screen readers get the final one. */}
-          <strong>
-            <span aria-hidden="true" data-value={value}>
-              {value}
-            </span>
-            <span className="sr-only">{value}</span>
-          </strong>
+          <strong>{isFigure(value) ? <Figure value={value} /> : value}</strong>
           <span>{label}</span>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** It changes while it counts, so screen readers get only the final figure. */
+function Figure({ value }: { value: string }) {
+  return (
+    <>
+      <span aria-hidden="true" data-value={value}>
+        {value}
+      </span>
+      <span className="sr-only">{value}</span>
+    </>
   );
 }
 
@@ -62,7 +68,8 @@ function growWhenSeen(list: HTMLElement): () => void {
         if (!isIntersecting) continue;
         observer.unobserve(target);
         target.toggleAttribute("data-grown", true);
-        count(target.querySelector<HTMLElement>("[data-value]")!);
+        const figure = target.querySelector<HTMLElement>("[data-value]");
+        if (figure) count(figure);
       }
     },
     { threshold: SEEN },

@@ -10,7 +10,7 @@
   container-type: size;
 }
 .facts li {
-  --size: min(44cqw, 62cqh, 330px);
+  --size: min(48cqw, 62cqh, 330px);
   position: absolute;
   isolation: isolate;
   display: flex;
@@ -19,16 +19,16 @@
   align-items: center;
   width: var(--size);
   height: calc(var(--size) * 0.8);
-  padding: 0 calc(var(--size) * 0.13);
+  padding: 0 calc(var(--size) * 0.1);
   text-align: center;
 }
 .facts li:nth-child(1) {
   top: 9%;
-  left: 4%;
+  left: 2%;
 }
 .facts li:nth-child(2) {
   top: 14%;
-  right: 4%;
+  right: 2%;
 }
 .facts li:nth-child(3) {
   bottom: 0;
