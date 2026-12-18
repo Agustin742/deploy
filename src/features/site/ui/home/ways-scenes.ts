@@ -1,12 +1,11 @@
 import { clamp, mix, progressAlong, smooth } from "../../domain/motion";
-import { openingStart, ScenePicker, sceneScroll, SceneSequence, type SceneStretch } from "../../domain/scene-picker";
+import { openingStart, PICTURE_GROWTH_PX, ScenePicker, sceneRest, SceneSequence, type SceneStretch } from "../../domain/scene-picker";
 import type { PaintArea } from "../../infrastructure/skin/skin-canvas";
 import { setFlag, type Box, type Frame, type SceneTools } from "../motion/page-motion";
 
 /** Extra scroll of the first scene on mouse screens; it has to match `--first` in the style sheet. */
-const FIRST_EXTRA_PX = 240;
-const FIRST_EXTRA_TOUCH = 0.3;
-const PICTURE_GROWTH_PX = 380;
+const FIRST_EXTRA_PX = 120;
+const FIRST_EXTRA_TOUCH = 0.15;
 const CHANGE_SECONDS = 1.3;
 
 export interface WaysState {
@@ -40,8 +39,9 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
   let nextTop = 0;
   let stretch: SceneStretch = { step: 1, firstExtra: 0, screenHeight: 1 };
   let immediateUntil = 0;
+  let fingerDown = false;
 
-  const scrollOf = (index: number) => box.top + sceneScroll(stretch, index);
+  const scrollOf = (index: number) => box.top + sceneRest(stretch, index, scenes.length);
   const isOn = (index: number) => scenes[index].hasAttribute("data-on");
 
   const showFocused = (index: number) => (event: FocusEvent) => {
@@ -55,6 +55,21 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
     const target = event.target as HTMLElement;
     if (target.closest("a") || !target.closest("[data-opens-page]")) return;
     if (!pinned || isOn(index)) scenes[index].querySelector("a")?.click();
+  };
+
+  const followFinger = (event: TouchEvent) => {
+    fingerDown = event.touches.length > 0;
+  };
+  for (const type of ["touchstart", "touchend", "touchcancel"] as const) {
+    window.addEventListener(type, followFinger, { passive: true, signal });
+  }
+
+  /** Between gestures only: it never moves the page while the person is scrolling. */
+  const settle = () => {
+    const rest = fingerDown || performance.now() < immediateUntil ? null : picker.restingPlace(stretch);
+    if (rest === null) return;
+    window.scrollTo({ top: box.top + rest, behavior: "instant" });
+    picker.settleAt(window.scrollY - box.top);
   };
 
   scenes.forEach((scene, i) => {
@@ -88,7 +103,7 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
       box = boxOf(section);
       nextTop = boxOf(next).top;
       const firstExtra = touch ? screenHeight * FIRST_EXTRA_TOUCH : FIRST_EXTRA_PX;
-      stretch = { step: (box.height - screenHeight + 120 - firstExtra) / scenes.length, firstExtra, screenHeight };
+      stretch = { step: (box.height - screenHeight - firstExtra) / scenes.length, firstExtra, screenHeight };
     },
     get box() {
       return box;
@@ -111,6 +126,8 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
         if (pinned) scenes.forEach((scene) => setFlag(scene, "data-on", false));
         return OUTSIDE;
       }
+
+      settle();
 
       const opened = smooth(progressAlong(trail - box.top, openingStart(height), PICTURE_GROWTH_PX));
       const inset = pictureInset(frame, opened);

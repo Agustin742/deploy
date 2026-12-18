@@ -78,9 +78,10 @@ function createHomeScene(tools: SceneTools): PageScene {
   const letters = createTitleLetters(title, pointer, !still && !touch);
   const workWindow = createWorkWindow(tools, pointer);
   const stairs = createMethodStairs(tools);
-  const reading = createReading(tools, (box, height) => ({
-    start: box.top - height * 0.84,
-    length: height * 0.42 + box.height * 0.7,
+  const reading = createReading(tools, (_, height) => ({
+    // The text is already in the middle: once the white closes it is lit to the end, wherever the scroll stops.
+    start: statementBox.top + height * 0.05,
+    length: height * 0.1,
   }));
   const attractLink = createMagneticLink(part("footer-content").querySelector("a")!, pointer);
 
@@ -103,7 +104,7 @@ function createHomeScene(tools: SceneTools): PageScene {
   const measure = () => {
     ways.measure(window.innerHeight, work);
     heroBox = boxOf(hero);
-    statementBox = boxOf(statementText);
+    statementBox = boxOf(statement);
     workBox = boxOf(work);
     methodBox = boxOf(method);
     teamBox = boxOf(team);

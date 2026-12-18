@@ -4,14 +4,15 @@ import {
   BUSINESS_CLOSING,
   BUSINESS_HAND_OVER,
   BUSINESS_HERO,
-  BUSINESS_PERSON,
+  BUSINESS_PEOPLE,
   BUSINESS_PRICE,
   BUSINESS_PROGRAM,
   BUSINESS_QUESTIONS,
   BUSINESS_THOUGHTS,
 } from "../../domain/business-content";
 import { SITE_CONTACT } from "../../domain/contact";
-import { Cta, FranciscaSection, Intro, Questions, Reading } from "../shell/sections";
+import { Cta, Intro, Questions, Reading } from "../shell/sections";
+import { People } from "../shell/people";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
 import { BusinessMotion } from "./business-motion";
@@ -54,7 +55,7 @@ export function BusinessPage() {
       </section>
       <Price />
       <HandOver />
-      <FranciscaSection image="/site/skin-blue-tall.webp" paragraphs={BUSINESS_PERSON} />
+      <People {...BUSINESS_PEOPLE} />
       <Questions questions={BUSINESS_QUESTIONS} />
     </SitePage>
   );

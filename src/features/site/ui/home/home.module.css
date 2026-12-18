@@ -159,6 +159,29 @@ html[data-site-opening] canvas:has(~ main .opening) {
   color: #b4b9c9;
 }
 
+/*
+ * With movement the text waits in the middle of the screen: it appears as the white closes, is lit there, and stays a
+ * while. `home-motion.tsx` lights it along the first part of the stretch.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .statement {
+    height: 168vh;
+    margin-top: -116vh;
+    padding-block: 0;
+    pointer-events: none;
+  }
+  .statement[data-solid] {
+    pointer-events: auto;
+  }
+  .statement > div {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    min-height: 100svh;
+  }
+}
+
 /* ---- The four ways. As plain text first: one under the other ---- */
 .ways {
   margin-top: -1px;
@@ -255,14 +278,14 @@ html[data-site-opening] canvas:has(~ main .opening) {
 }
 
 /*
- * With movement the screen stays and everything on it changes. A scene lasts --step, about one turn of the wheel in
- * pixels, whatever the height of the window. `ways-scenes.ts` reads these lengths from the layout.
+ * With movement the screen stays and everything on it changes. One gesture changes one scene; --step is longer than
+ * a turn of the wheel, so that a strong one does not skip any (see `scene-picker.ts`). `ways-scenes.ts` reads these lengths from the layout.
  */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .ways {
-    --step: 490px;
-    --first: 240px;
-    height: calc(100vh + 4 * var(--step) + var(--first) - 120px);
+    --step: 700px;
+    --first: 120px;
+    height: calc(100vh + 4 * var(--step) + var(--first));
     background: none;
   }
   .waysStage {
@@ -343,8 +366,8 @@ html[data-site-opening] canvas:has(~ main .opening) {
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (hover: none) {
   .ways {
-    --step: 70vh;
-    --first: 30vh;
+    --step: 110vh;
+    --first: 15vh;
   }
 }
 

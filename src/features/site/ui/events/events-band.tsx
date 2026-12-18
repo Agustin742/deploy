@@ -23,6 +23,7 @@ export function EventsBand({ events }: { events: readonly EventView[] }) {
       <section className={styles.band} data-tone="lime">
         <div>
           <h2>{EVENTS_TEXT.title}</h2>
+          <p className={styles.notOurs}>{EVENTS_TEXT.notOurs}</p>
           <ul onPointerLeave={leave}>
             {shown.map((event, i) => (
               <li key={event.id} data-on={i === chosen || undefined} onPointerMove={follow(i)}>

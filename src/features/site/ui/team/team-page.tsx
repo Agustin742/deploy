@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { SITE_CONTACT } from "../../domain/contact";
 import {
   TEAM_CLOSING,
@@ -10,6 +9,7 @@ import {
   TEAM_TOPICS,
 } from "../../domain/team-content";
 import { Cta, Draft, Intro, Questions, Reading } from "../shell/sections";
+import { People } from "../shell/people";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
 import styles from "./team.module.css";
@@ -43,7 +43,7 @@ export function TeamPage() {
       <Reading id="como" className={styles.how} {...TEAM_HOW}>
         {askForMeeting}
       </Reading>
-      <People />
+      <People {...TEAM_PEOPLE} />
       <Questions questions={TEAM_QUESTIONS} />
     </SitePage>
   );
@@ -85,30 +85,6 @@ function Topics() {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function People() {
-  const { title, photoSlot, people } = TEAM_PEOPLE;
-  return (
-    <section className={styles.people}>
-      <h2 className={`${shell.kicker} ${styles.peopleTitle}`}>{title}</h2>
-      {people.map(({ name, description, image, profile }) => (
-        <article key={name.join(" ")} className={styles.person}>
-          <Image src={image} alt="" fill sizes="(max-width: 820px) 100vw, 50vw" className={styles.photo} />
-          <span className={styles.slot}>{photoSlot}</span>
-          <div>
-            <h3>
-              {name[0]}
-              <br />
-              {name[1]}
-            </h3>
-            <p>{description}</p>
-            {profile && <a {...profile.link}>{profile.label}</a>}
-          </div>
-        </article>
-      ))}
     </section>
   );
 }

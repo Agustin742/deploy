@@ -57,12 +57,17 @@
   grid-template-columns: 1.15fr 1fr;
   align-items: center;
   gap: clamp(40px, 6vw, 110px);
-  padding: clamp(90px, 16vh, 170px) var(--pad) clamp(50px, 8vh, 90px);
+  padding: clamp(70px, 10vh, 120px) var(--pad) clamp(40px, 6vh, 70px);
   background: var(--lime);
   color: var(--ink);
 }
+.notOurs {
+  max-width: 27em;
+  margin-top: 22px;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
 .band ul {
-  margin: clamp(36px, 7vh, 76px) 0 clamp(30px, 5vh, 52px);
+  margin: clamp(22px, 4vh, 46px) 0 clamp(24px, 4vh, 46px);
 }
 .band li a {
   display: block;
@@ -139,7 +144,7 @@
   padding: 130px var(--pad) clamp(60px, 11vh, 120px);
 }
 .hero h1 {
-  max-width: 6em;
+  max-width: 8em;
 }
 .hero p {
   max-width: 27em;

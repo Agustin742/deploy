@@ -7,7 +7,7 @@ export const SITE_CONTACT = {
   general: ask("Hola, quiero consultar por Somos Deploy"),
   business: ask("Hola, quiero consultar por Deploy Your Business"),
   handOver: ask("Hola, quiero consultar por algo que hoy hago a mano en mi negocio"),
-  events: ask("Hola, vi los eventos de Somos Deploy y quiero ir a uno"),
+  events: ask("Hola, vi un evento en la página de Somos Deploy y quiero ir"),
   team: ask("Hola, quiero consultar por formación para mi equipo"),
   yourself: ask("Hola, quiero consultar por Deploy Yourself"),
 } as const;

@@ -1,10 +1,10 @@
 /**
- * Which of the pinned scenes of the home is on, read from the scroll. It never moves the scroll.
+ * Which of the pinned scenes of the home is on, read from the scroll.
  *
  * Scene 0 is the small picture before the first one; 1 to `sceneCount` are the scenes.
- * A turn of the wheel is 300 to 500 px long, so fixed marks alone would skip a scene or ask for a second turn
- * depending on where the last one ended. Each turn may therefore change one scene a bit before its mark; a longer
- * turn goes on mark by mark.
+ * One gesture changes one scene, short or long: a turn of the wheel can be 100 or 900 px. When the gesture ends, the
+ * page goes to the resting place of the scene (`sceneRest`), so the next one always starts from the same point. Nobody
+ * sees that move, because the screen is pinned. Only a much longer gesture goes on, mark by mark.
  */
 
 export interface SceneStretch {
@@ -18,6 +18,10 @@ export interface SceneStretch {
 /** A pause this long between scroll events starts a new turn. */
 const TURN_PAUSE_SECONDS = 0.25;
 const FULL_PICTURE_PX = 200;
+/** Scroll the picture takes to fill the screen. */
+export const PICTURE_GROWTH_PX = 380;
+/** Less than this is a hand resting on the wheel, not a gesture. One press of an arrow key is 40. */
+const GESTURE_PX = 30;
 
 /** Where the picture starts to grow, before the scenes are pinned. */
 export const openingStart = (screenHeight: number): number => -screenHeight * 0.24;
@@ -28,9 +32,15 @@ export function sceneMarks({ step, firstExtra, screenHeight }: SceneStretch, sce
   return [openingStart(screenHeight) + FULL_PICTURE_PX, ...later];
 }
 
-/** Scroll where a link to a scene lands: the middle of its stretch. */
-export const sceneScroll = ({ step, firstExtra }: SceneStretch, index: number): number =>
-  step * (index + 0.5) + firstExtra * (index ? 1 : 0.5);
+/**
+ * Where the page rests while a scene is on: the first as soon as the picture is open, the last right before the next
+ * section comes in, so that leaving never asks for a blind stretch of scroll.
+ */
+export function sceneRest({ step, firstExtra, screenHeight }: SceneStretch, index: number, sceneCount: number): number {
+  if (index === 0) return openingStart(screenHeight) + PICTURE_GROWTH_PX + 40;
+  if (index === sceneCount - 1) return step * sceneCount + firstExtra - 2;
+  return step * (index + 0.5) + firstExtra;
+}
 
 export class ScenePicker {
   private current = -1;
@@ -41,6 +51,22 @@ export class ScenePicker {
   private pause = 1;
 
   constructor(private readonly sceneCount: number) {}
+
+  /** Where the page should go now that the gesture ended, or `null` to leave it where it is. */
+  restingPlace(stretch: SceneStretch): number | null {
+    const end = stretch.step * this.sceneCount + stretch.firstExtra;
+    const scroll = this.lastScroll;
+    if (this.pause <= TURN_PAUSE_SECONDS || this.current < 1 || scroll < 0 || scroll > end) return null;
+    const rest = sceneRest(stretch, this.current - 1, this.sceneCount);
+    const leavingUpwards = this.current === 1 && this.direction < 0 && scroll < rest;
+    return leavingUpwards || Math.abs(scroll - rest) <= 2 ? null : rest;
+  }
+
+  /** The page was moved to the resting place: that was not a gesture. */
+  settleAt(scroll: number): void {
+    this.lastScroll = scroll;
+    this.startTurn(scroll, false);
+  }
 
   /** `scroll` is measured from the top of the pinned section. */
   pick(scroll: number, seconds: number, stretch: SceneStretch): number {
@@ -85,10 +111,10 @@ export class ScenePicker {
     const past = (scroll - marks[index]) * this.direction;
     if (index === 0) return past >= 0;
     const travelled = Math.abs(scroll - this.turnStart);
-    const slack = step * 0.75;
+    const slack = step;
     if (past >= slack) return true;
     if (this.turnChangedScene) return past >= 0 && travelled >= step * 1.1;
-    return (past >= 0 && travelled >= 60) || (past >= -slack && travelled >= 150);
+    return past >= -slack && travelled >= GESTURE_PX;
   }
 }
 
