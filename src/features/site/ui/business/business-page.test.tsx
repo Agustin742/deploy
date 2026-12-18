@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
-import { BUSINESS_AUDIENCE, BUSINESS_PROGRAM, BUSINESS_QUESTIONS } from "../../domain/business-content";
+import { BUSINESS_AUDIENCE, BUSINESS_HAND_OVER, BUSINESS_PROGRAM, BUSINESS_QUESTIONS } from "../../domain/business-content";
 import { BusinessPage } from "./business-page";
 
 describe("BusinessPage", () => {
@@ -37,5 +37,14 @@ describe("BusinessPage", () => {
     expect(opened()).toEqual(["true", "false", "false", "false", "false", "false"]);
     fireEvent.click(sessionButtons[3]);
     expect(opened()).toEqual(["false", "false", "false", "true", "false", "false"]);
+  });
+
+  it("says who does each task the owner hands over, and lets them ask without the program", () => {
+    render(<BusinessPage />);
+    for (const { task, after } of BUSINESS_HAND_OVER.tasks) {
+      expect(screen.getByRole("heading", { level: 3, name: task })).toBeTruthy();
+      expect(screen.getByText(after)).toBeTruthy();
+    }
+    expect(screen.getByRole("link", { name: BUSINESS_HAND_OVER.action }).getAttribute("href")).toContain("https://wa.me/");
   });
 });

@@ -1,15 +1,13 @@
-import Image from "next/image";
 import {
   BUSINESS_AUDIENCE,
   BUSINESS_CHANGE,
   BUSINESS_CLOSING,
-  BUSINESS_HELP,
+  BUSINESS_HAND_OVER,
   BUSINESS_HERO,
   BUSINESS_PERSON,
   BUSINESS_PRICE,
   BUSINESS_PROGRAM,
   BUSINESS_QUESTIONS,
-  BUSINESS_SOFTWARE,
   BUSINESS_THOUGHTS,
 } from "../../domain/business-content";
 import { SITE_CONTACT } from "../../domain/contact";
@@ -22,12 +20,12 @@ import { ProgramSessions } from "./program-sessions";
 
 const SECTIONS: SectionLink[] = [
   { href: "#programa", label: "El programa" },
-  { href: "#software", label: "Software" },
+  { href: "#soltar", label: "Soltar tareas" },
 ];
 
 const bookCall = <Cta link={SITE_CONTACT.business}>{BUSINESS_HERO.action}</Cta>;
 
-/** /negocios: the program for business owners, and the software on its own. */
+/** /negocios: the program for business owners, and the tasks an owner can hand over. */
 export function BusinessPage() {
   return (
     <SitePage
@@ -55,8 +53,7 @@ export function BusinessPage() {
         <ProgramSessions sessions={BUSINESS_PROGRAM.sessions} />
       </section>
       <Price />
-      <Help />
-      <Software />
+      <HandOver />
       <FranciscaSection image="/site/skin-blue-tall.webp" paragraphs={BUSINESS_PERSON} />
       <Questions questions={BUSINESS_QUESTIONS} />
     </SitePage>
@@ -130,36 +127,25 @@ function Price() {
   );
 }
 
-function Help() {
+/** Each task is crossed out as it goes up the screen, and who does it now appears beside it. */
+function HandOver() {
+  const { title, tasks, terms, action } = BUSINESS_HAND_OVER;
   return (
-    <section className={styles.help}>
-      <h2 className={shell.kicker}>{BUSINESS_HELP.title}</h2>
+    <section id="soltar" className={styles.handOver} data-tone="paper" data-part="hand-over">
+      <h2 className={shell.kicker}>{title}</h2>
       <ul>
-        {BUSINESS_HELP.items.map(({ problem, help }) => (
-          <li key={problem}>
-            <h3>{problem}</h3>
-            <p>{help}</p>
+        {tasks.map(({ task, after }) => (
+          <li key={task} data-part="task">
+            <h3>
+              <span>{task}</span>
+            </h3>
+            <p>{after}</p>
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function Software() {
-  const { title, lead, terms, action, imageAlt, caption } = BUSINESS_SOFTWARE;
-  return (
-    <section id="software" className={styles.software} data-tone="blue">
-      <div>
-        <h2>{title}</h2>
-        <p>{lead}</p>
-        <p>{terms}</p>
-        <Cta link={SITE_CONTACT.software}>{action}</Cta>
-      </div>
-      <figure data-part="software-figure">
-        <Image src="/site/tool.webp" width={1360} height={900} alt={imageAlt} sizes="(max-width: 820px) 100vw, 60vw" />
-        <figcaption>{caption}</figcaption>
-      </figure>
+      <p>
+        {terms} <a {...SITE_CONTACT.handOver}>{action}</a>
+      </p>
     </section>
   );
 }

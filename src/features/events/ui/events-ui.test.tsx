@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventView, MyEventView } from "../domain/event";
 import { loadEvents, removeEvent, saveEvent, setGoing, setHostGoing } from "../infrastructure/event-actions";
 import { AttendEventsContainer } from "./attend-events-container";
 import { OwnerEventsContainer } from "./owner-events-container";
-import { PublicEventsView } from "./public-events-view";
 
 vi.mock("@/shared/lib/shrink-image", () => ({ shrinkImage: vi.fn(async () => "data:image/jpeg;base64,/9j/AAAA") }));
 
@@ -21,35 +20,6 @@ beforeEach(() => {
   window.scrollTo = vi.fn() as never;
 });
 afterEach(cleanup);
-
-describe("public page", () => {
-  it("shows when, where, the link, the host by name and the others as a number", () => {
-    render(<PublicEventsView events={[event({ hostGoing: true, going: 13 }), event({ id: 2, name: "Otro" })]} />);
-    const [first, second] = screen.getAllByRole("article");
-    expect(first.textContent).toContain("Jueves 21 de enero, 19:00");
-    expect(first.textContent).toContain("Va Francisca Casas");
-    expect(first.textContent).toContain("Van 13 personas de Somos Deploy");
-    expect(first.querySelector("img[src*=brand-mark]")).toBeTruthy();
-    expect(within(first).getByRole("link", { name: "Ver el evento: Noche de código" }).getAttribute("href")).toBe("https://example.com/e");
-    expect(second.textContent).not.toMatch(/Francisca|personas/);
-    expect(second.querySelector("img")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("does not count the host again when nobody else goes", () => {
-    render(<PublicEventsView events={[event({ hostGoing: true, going: 1 })]} />);
-    expect(screen.getByText("Va Francisca Casas")).toBeTruthy();
-    expect(screen.queryByText(/persona/)).toBeNull();
-  });
-
-  it("says so with no events, and when they could not be read", () => {
-    render(<PublicEventsView events={[]} />);
-    expect(screen.getByText(/Todavía no hay fechas nuevas/)).toBeTruthy();
-    cleanup();
-    render(<PublicEventsView events={null} />);
-    expect(screen.getByText(/No pudimos cargar/)).toBeTruthy();
-  });
-});
 
 describe("members and admins", () => {
   const mine = (patch: Partial<MyEventView> = {}): MyEventView => ({ ...event({ going: 5 }), mine: false, ...patch });

@@ -145,7 +145,6 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
   const header = part("header");
   const footer = part("footer");
   const footerContent = part("footer-content");
-  const tonedSections = [...root.querySelectorAll<HTMLElement>("section[data-tone], div[data-tone]")];
   let zones: (Box & { tone: SectionTone })[] = [];
   let footerBox: Box = { top: Infinity, height: 0 };
 
@@ -156,6 +155,8 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
 
   const measure = () => {
     skin?.fitToWindow();
+    // Looked up each time: what waits for the database arrives later.
+    const tonedSections = [...root.querySelectorAll<HTMLElement>("section[data-tone], div[data-tone]")];
     zones = tonedSections.map((el) => ({ ...boxOf(el), tone: el.dataset.tone as SectionTone }));
     footerBox = boxOf(footer);
     scene.measure();

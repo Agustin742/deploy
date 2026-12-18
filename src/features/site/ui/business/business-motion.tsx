@@ -37,15 +37,17 @@ function createBusinessScene(tools: SceneTools): PageScene {
   const thoughtsSection = part("thoughts");
   const thoughts = parts("thought");
   const change = part("change");
-  const figure = part("software-figure");
+  const handOver = part("hand-over");
+  const tasks = parts("task");
   const reading = createReading(tools);
 
   let heroBox = NOWHERE;
   let thoughtsBox = NOWHERE;
   let changeBox = NOWHERE;
-  let softwareBox = NOWHERE;
   let thoughtBoxes: Box[] = [];
+  let taskBoxes: Box[] = [];
   setFlag(thoughtsSection, "data-armed", !still);
+  setFlag(handOver, "data-armed", !still);
 
   const moveContent = (frame: Frame, progress: number) => {
     const { trail, height } = frame;
@@ -58,8 +60,9 @@ function createBusinessScene(tools: SceneTools): PageScene {
     reading.update(frame);
     const opened = still ? 1 : smooth(progressAlong(trail, changeBox.top - height * 0.95, height * 0.6));
     change.style.setProperty("--opened", String(opened));
-    const arrived = still ? 1 : smooth(progressAlong(trail, softwareBox.top - height, height * 0.85));
-    figure.style.setProperty("--away", String(1 - arrived));
+    tasks.forEach((task, i) => {
+      setFlag(task, "data-lit", still || taskBoxes[i].top + taskBoxes[i].height / 2 - trail < height * 0.62);
+    });
   };
 
   return {
@@ -67,8 +70,8 @@ function createBusinessScene(tools: SceneTools): PageScene {
       heroBox = boxOf(hero);
       thoughtsBox = boxOf(thoughtsSection);
       changeBox = boxOf(change);
-      softwareBox = boxOf(figure.parentElement!);
       thoughtBoxes = thoughts.map(boxOf);
+      taskBoxes = tasks.map(boxOf);
       reading.measure();
     },
     frame(frame) {

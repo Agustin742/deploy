@@ -93,8 +93,6 @@ export const HOME_TEAM = {
   ],
 };
 
-export const HOME_EVENTS = { title: "Próximos eventos", action: "Ver los eventos" };
-
 export const HOME_CLOSING = {
   title: "¿No sabés por dónde empezar?",
   lead: "Contanos tu caso y te decimos cuál de los cuatro caminos te sirve. O si no te sirve ninguno.",

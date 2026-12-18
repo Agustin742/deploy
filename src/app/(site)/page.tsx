@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { publicEvents } from "@/features/events/infrastructure/public-events";
 import { HOME_STATEMENT } from "@/features/site/domain/home-content";
-import { EventsBand } from "@/features/site/ui/home/events-band";
+import { EventsBand } from "@/features/site/ui/events/events-band";
 import { HomePage } from "@/features/site/ui/home/home-page";
 
 const title = "Somos Deploy";

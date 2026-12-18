@@ -134,17 +134,18 @@
 .sessions li:nth-child(even) {
   background: #10153a;
 }
-.sessions li::before,
-.sessions li::after {
-  content: "";
+/* One layer, so the flat lime and the skin fade together: faded apart, their overlap showed as a line */
+.sessionSkin {
   position: absolute;
   inset: 0;
   background: var(--lime);
   opacity: 0;
   transition: opacity 0.45s;
 }
-.sessions li::after {
-  top: max(47%, 290px);
+.sessionSkin::after {
+  content: "";
+  position: absolute;
+  inset: max(47%, 290px) 0 0;
   background: url(/site/skin-lime-edge.webp) 50% 0 / cover;
 }
 .sessions button {
@@ -197,8 +198,7 @@
 .sessions li[data-open] {
   flex-grow: 3.1;
 }
-.sessions li[data-open]::before,
-.sessions li[data-open]::after {
+.sessions li[data-open] .sessionSkin {
   opacity: 1;
 }
 .sessions li[data-open] button {
@@ -258,63 +258,62 @@
   letter-spacing: -0.04em;
 }
 
-/* What else: from what happens to them */
-.help {
-  padding: 0 var(--pad) clamp(90px, 17vh, 170px);
+/* What they can hand over: each task is crossed out, and who does it now appears beside it */
+.handOver {
+  padding: clamp(90px, 17vh, 180px) var(--pad);
+  background: var(--paper);
+  color: var(--ink);
 }
-.help li {
+.handOver li {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
-  align-items: baseline;
-  gap: clamp(20px, 7vw, 120px);
-  padding: clamp(18px, 3.6vh, 36px) 0;
-}
-.help h3 {
-  font-size: clamp(2.1rem, 4.9vw, 5rem);
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-.help li p {
-  max-width: 25em;
-  color: var(--muted);
-}
-
-/* Software: a place of its own */
-.software {
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
   align-items: center;
-  gap: clamp(40px, 6vw, 100px);
-  padding: clamp(80px, 15vh, 160px) 0 clamp(80px, 15vh, 160px) var(--pad);
-  overflow: clip;
-  background: var(--blue);
+  gap: clamp(20px, 6vw, 110px);
+  padding: clamp(20px, 4.2vh, 44px) 0;
 }
-.software p {
-  max-width: 25em;
-  margin-top: 24px;
-  color: #eef0ff;
+.handOver h3 {
+  color: #676d85;
+  font-size: clamp(2rem, 4.5vw, 4.6rem);
+  line-height: 1.06;
+  letter-spacing: -0.05em;
+  transition: color 0.6s 0.25s;
 }
-.software p:first-of-type {
-  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
-  line-height: 1.4;
+.handOver h3 span {
+  --stroke: clamp(3px, 0.35vw, 6px);
+
+  background: linear-gradient(var(--blue) 0 0) 0 56% / 100% var(--stroke) no-repeat;
+  transition: background-size 0.9s var(--heavy);
 }
-.software div a {
-  margin-top: 32px;
+.handOver li p {
+  max-width: 23em;
+  font-size: clamp(1.15rem, 1.55vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+  transition:
+    opacity 0.6s 0.35s,
+    translate 0.9s 0.35s var(--heavy);
 }
-.software figure {
-  transform: translateX(calc(var(--away, 0) * 130px)) rotate(calc(var(--away, 0) * 7deg));
+.handOver[data-armed] li:not([data-lit]) h3 {
+  color: var(--ink);
 }
-.software img {
-  width: 112%;
-  max-width: none;
-  height: auto;
-  box-shadow: 0 40px 80px -30px #03040caa;
+.handOver[data-armed] li:not([data-lit]) h3 span {
+  background-size: 0 var(--stroke);
 }
-.software figcaption {
-  margin-top: 16px;
-  padding-right: var(--pad);
-  color: #dfe3ff;
-  font-size: 15px;
+.handOver[data-armed] li:not([data-lit]) p {
+  opacity: 0;
+  translate: -28px 0;
+}
+.handOver > p {
+  max-width: 34em;
+  margin-top: clamp(36px, 7vh, 76px);
+}
+.handOver > p a {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 @media (max-width: 820px) {
@@ -352,7 +351,7 @@
   .sessions li {
     padding: 26px var(--pad) 30px;
   }
-  .sessions li::after {
+  .sessionSkin::after {
     display: none;
   }
   .sessions li button,
@@ -387,21 +386,11 @@
     transition: color 0.4s;
   }
   .price,
-  .help li,
-  .software {
+  .handOver li {
     grid-template-columns: minmax(0, 1fr);
   }
-  .help li {
-    gap: 10px;
-  }
-  .software {
-    padding-right: var(--pad);
-  }
-  .software img {
-    width: 100%;
-  }
-  .software figcaption {
-    padding: 0;
+  .handOver li {
+    gap: 14px;
   }
 }
 

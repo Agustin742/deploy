@@ -11,6 +11,6 @@ describe("site services", () => {
     expect(toneOfPath("/")).toBe("blue");
     expect(toneOfPath("/negocios")).toBe("lime");
     expect(toneOfPath("/app")).toBeNull();
-    expect(toneOfPath("/eventos")).toBeNull();
+    expect(toneOfPath("/eventos")).toBe("blue");
   });
 });

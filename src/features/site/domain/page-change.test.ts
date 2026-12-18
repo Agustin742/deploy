@@ -13,9 +13,9 @@ describe("pageChangeOf", () => {
   it.each([
     ["a section of the same page", "/empleo#precios", "/empleo"],
     ["the tool", "/app", "/"],
-    ["a page with its own look", "/eventos", "/"],
+    ["a page with its own look", "/privacidad", "/"],
     ["another site", "https://wa.me/1", "/"],
-    ["a click outside the site", "/negocios", "/eventos"],
+    ["a click outside the site", "/negocios", "/privacidad"],
   ])("leaves %s alone", (_, link, current) => {
     expect(change(link, current)).toBeNull();
   });

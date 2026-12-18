@@ -1,3 +1,4 @@
+import { EVENTS_PATH } from "@/features/events/domain/paths";
 import type { SkinTone } from "./tones";
 
 export interface SiteService {
@@ -20,6 +21,6 @@ export const HOME_PATH = "/";
 
 /** Skin of the page a path leads to, or `null` when the path is not part of the site. */
 export function toneOfPath(path: string): SkinTone | null {
-  if (path === HOME_PATH) return "blue";
+  if (path === HOME_PATH || path === EVENTS_PATH) return "blue";
   return SITE_SERVICES.find((service) => service.path === path)?.tone ?? null;
 }

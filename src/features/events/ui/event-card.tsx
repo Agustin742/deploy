@@ -3,14 +3,13 @@ import type { ReactNode } from "react";
 import { BrandMark } from "@/shared/ui/brand-mark";
 import { dateParts, goingLabel, HOST_NAME, whenLabel, whereLabel, type EventView } from "../domain/event";
 
-export type PictureSize = "thumb" | "card" | "lead";
+export type PictureSize = "thumb" | "card";
 
 const frogSize: Record<PictureSize, string> = {
   thumb: "-bottom-2 -right-2 size-9 border-[3px]",
   card: "-bottom-5 right-3.5 size-[68px] border-4",
-  lead: "-bottom-7 right-6 size-[88px] border-[6px] lg:size-[104px]",
 };
-const dateSize: Record<PictureSize, string> = { thumb: "text-2xl", card: "text-6xl", lead: "text-7xl lg:text-8xl" };
+const dateSize: Record<PictureSize, string> = { thumb: "text-2xl", card: "text-6xl" };
 
 /**
  * The event's image, or its date in big when it has none. The frog says at a glance that the host goes;
@@ -59,12 +58,12 @@ export function EventLink({ event, className }: { event: Pick<EventView, "link" 
   );
 }
 
-/** One event. `framed` draws the card's box (the app); the public page leaves it open. */
-export function EventCard({ event, framed = true, children }: { event: EventView; framed?: boolean; children: ReactNode }) {
+/** One event, in the app. */
+export function EventCard({ event, children }: { event: EventView; children: ReactNode }) {
   return (
-    <article className={`flex h-full min-w-0 flex-col ${framed ? "rounded-card border border-[color-mix(in_srgb,var(--ink)_20%,var(--bg))] bg-surface" : ""}`}>
-      <EventPicture event={event} frame={framed ? "border-surface" : "border-bg"} className={framed ? "rounded-t-[11px]" : "rounded-card"} />
-      <div className={`flex flex-1 flex-col items-start ${framed ? "p-[18px] pt-4" : "pt-4"}`}>
+    <article className="flex h-full min-w-0 flex-col rounded-card border border-[color-mix(in_srgb,var(--ink)_20%,var(--bg))] bg-surface">
+      <EventPicture event={event} className="rounded-t-[11px]" />
+      <div className="flex flex-1 flex-col items-start p-[18px] pt-4">
         <p className={`font-bold ${event.hostGoing ? "pr-[90px]" : ""}`}>{whenLabel(event) || "Fecha"}</p>
         <h3 className="mb-1.5 mt-1 max-w-full break-words text-xl font-extrabold leading-tight">{event.name || "Nombre del evento"}</h3>
         <p className="max-w-full break-words text-muted">{whereLabel(event) || "Lugar"}</p>

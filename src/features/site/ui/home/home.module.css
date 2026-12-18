@@ -593,30 +593,6 @@ html[data-site-opening] canvas:has(~ main .opening) {
   font-size: 15px;
 }
 
-/* ---- Events, only when there are any ---- */
-.events {
-  padding: clamp(90px, 17vh, 180px) var(--pad) 0;
-  background: var(--night);
-}
-.events li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 6px 40px;
-  padding: 18px 0;
-}
-.events h3 {
-  font-size: clamp(1.6rem, 2.5vw, 2.6rem);
-  line-height: 1.04;
-  letter-spacing: -0.04em;
-}
-.events p {
-  color: var(--muted);
-}
-.events p::first-letter {
-  text-transform: uppercase;
-}
-
 .closingTitle {
   font-size: clamp(2.8rem, min(6.6vw, 13vh), 6.8rem);
 }
@@ -735,9 +711,6 @@ div:has(> .closingTitle) {
   }
   .flood::after {
     display: none;
-  }
-  .events li {
-    grid-template-columns: minmax(0, 1fr);
   }
   .doors {
     flex-direction: column;

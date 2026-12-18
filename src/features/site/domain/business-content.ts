@@ -100,25 +100,29 @@ export const BUSINESS_PRICE = {
   after: "Una sesión de una hora por mes y WhatsApp para consultas cortas. Mínimo de 3 meses.",
 };
 
-export const BUSINESS_HELP = {
-  title: "También te ayudamos con esto",
-  items: [
+/** What an owner does by hand, and who does it afterwards: a person, or something we build. */
+export const BUSINESS_HAND_OVER = {
+  title: "También te ayudamos a soltar esto",
+  tasks: [
     {
-      problem: "No sé a quién sumar",
-      help: "Definimos el rol y el perfil con Francisca, que además de psicóloga es recruiter IT.",
+      task: "Buscar a quién sumar",
+      after: "Definimos el rol y el perfil con Francisca, que además de psicóloga es recruiter IT.",
     },
-    { problem: "Dependo de Instagram", help: "Armamos tu LinkedIn y tus primeros contactos fuera de esa red." },
-    { problem: "Pierdo horas en lo mismo", help: "Si una tarea se repite todas las semanas, puede hacerla un sistema." },
+    {
+      task: "Vender y contestar todo por Instagram",
+      after: "Te armamos un lugar propio donde te compran o reservan, y las respuestas que se repiten salen solas.",
+    },
+    {
+      task: "Confirmar turnos uno por uno",
+      after: "Los confirma un sistema. Vos abrís la agenda y ya está armada.",
+    },
+    {
+      task: "Pasar datos de una planilla a otra",
+      after: "Lo automatizamos, y vos mirás el resultado.",
+    },
   ],
-};
-
-export const BUSINESS_SOFTWARE = {
-  title: "Software para lo que hoy hacés a mano",
-  lead: "Planillas que se copian, turnos que se confirman uno por uno, datos que alguien pasa de un lado a otro. Lo miramos con vos y, si conviene, lo convertimos en un sistema.",
-  terms: "Lo podés contratar solo o junto con el programa.",
-  action: "Contanos qué hacés a mano",
-  imageAlt: "Pantalla de la herramienta de Deploy",
-  caption: "La herramienta que hicimos para las personas que acompañamos a buscar trabajo.",
+  terms: "Lo vemos con vos y te decimos si conviene. No hace falta que hagas el programa.",
+  action: "Contanos qué te gustaría soltar",
 };
 
 export const BUSINESS_PERSON = [

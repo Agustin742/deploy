@@ -61,7 +61,7 @@ function createPoseFollower(first: SkinPose) {
 }
 
 function createHomeScene(tools: SceneTools): PageScene {
-  const { root, part, parts, boxOf, still, touch, signal } = tools;
+  const { root, part, parts, boxOf, toneAt, still, touch, signal } = tools;
   const header = part("header");
   const hero = part("hero");
   const stage = part("stage");
@@ -170,13 +170,13 @@ function createHomeScene(tools: SceneTools): PageScene {
 
   const headerTone = ({ scroll, onFooter }: Frame): FrameResult["headerTone"] => {
     if (onFooter || scroll < heroBox.height * 0.5) return null;
-    return scroll + 34 > workBox.top ? "night" : "paper";
+    return scroll + 34 > workBox.top ? toneAt(scroll + 34) : "paper";
   };
 
   const trackTone = ({ scroll, height, onFooter }: Frame, progress: number, state: WaysState): FrameResult["trackTone"] => {
     const middle = scroll + height / 2;
     const inside = (box: Box) => middle > box.top && middle < box.top + box.height;
-    if (onFooter || inside(teamBox)) return "night";
+    if (onFooter || middle > teamBox.top) return toneAt(middle);
     if (!ways.pinned) return inside(statementBox) ? "paper" : "night";
     const overPaper = middle < ways.box.top + ways.box.height && progress >= 0.6 && !(state.inside && state.opened > 0.9);
     return overPaper ? "paper" : "night";

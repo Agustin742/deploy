@@ -6,7 +6,8 @@ const ask = (message: string): ContactLink => contactLink(whatsappUrl(message));
 export const SITE_CONTACT = {
   general: ask("Hola, quiero consultar por Somos Deploy"),
   business: ask("Hola, quiero consultar por Deploy Your Business"),
-  software: ask("Hola, quiero consultar por un software para mi negocio"),
+  handOver: ask("Hola, quiero consultar por algo que hoy hago a mano en mi negocio"),
+  events: ask("Hola, vi los eventos de Somos Deploy y quiero ir a uno"),
   team: ask("Hola, quiero consultar por formación para mi equipo"),
   yourself: ask("Hola, quiero consultar por Deploy Yourself"),
 } as const;
