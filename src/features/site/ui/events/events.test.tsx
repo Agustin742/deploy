@@ -25,6 +25,13 @@ describe("EventsList", () => {
     expect(within(screen.getByRole("navigation", { name: "Fechas" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["21 ene", "21 ene"]);
   });
 
+  it("gives each event its own leaf, and the last one to the frog", () => {
+    render(<EventsList events={[1, 2, 3, 4].map((id) => event({ id }))} />);
+    const leaves = screen.getAllByRole("article");
+    expect(leaves.map(({ dataset }) => dataset.kind)).toEqual(["classic", "airmail", "squared", "frog"]);
+    expect(leaves[0].dataset).toMatchObject({ day: "21", month: "enero", weekday: "jueves" });
+  });
+
   it("does not count the host again when nobody else goes", () => {
     render(<EventsList events={[event({ hostGoing: true, going: 1 })]} />);
     expect(screen.getByText("Va Francisca Casas")).toBeTruthy();

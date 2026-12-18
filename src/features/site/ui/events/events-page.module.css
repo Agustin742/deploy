@@ -5,11 +5,30 @@
 }
 .title p {
   margin-top: 4px;
-  color: var(--muted);
 }
 .events,
 .notice {
   padding: clamp(96px, 14vh, 150px) var(--pad) clamp(60px, 10vh, 110px);
+}
+.events {
+  background: var(--wall);
+  color: var(--on-wall);
+}
+.events[data-wall="blue"] {
+  --wall: var(--blue);
+  --on-wall: #fff;
+}
+.events[data-wall="coral"] {
+  --wall: var(--coral);
+  --on-wall: var(--ink);
+}
+.events[data-wall="lime"] {
+  --wall: var(--lime);
+  --on-wall: var(--ink);
+}
+.events[data-wall="paper"] {
+  --wall: var(--paper);
+  --on-wall: var(--ink);
 }
 .notice {
   min-height: 70svh;
@@ -22,46 +41,44 @@
   line-height: 1.2;
   letter-spacing: -0.03em;
 }
-.date,
-.dates {
+.leaf,
+.paper,
+.frog,
+.tongue,
+.dates,
+.finished {
   display: none;
 }
 .event {
-  display: block;
   margin-top: clamp(50px, 9vh, 100px);
 }
-.picture {
-  position: relative;
-  overflow: hidden;
+.plainLeaf {
   max-width: 640px;
   margin-bottom: 28px;
-  aspect-ratio: 16/9;
-}
-.picture img {
-  object-fit: cover;
 }
 .about h2 {
   display: -webkit-box;
   overflow: hidden;
-  max-width: 11em;
+  max-width: 9em;
   /* Room for the tails of the letters inside the clamp */
   padding-bottom: 0.12em;
-  font-size: clamp(2rem, min(3.8vw, 7vh), 4rem);
-  line-height: 1;
+  font-size: clamp(2.4rem, min(5.6vw, 10.5vh), 6rem);
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
 }
 .about > p {
-  margin-top: 12px;
-  color: #e2e5f1;
+  margin-top: 18px;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.45;
 }
 .going {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 18px;
+  margin-top: 22px;
   font-weight: 600;
+  line-height: 1.4;
 }
 .going img {
   width: 58px;
@@ -69,21 +86,20 @@
   border-radius: 50%;
 }
 .going p + p {
-  color: #e2e5f1;
   font-weight: 400;
 }
 .open {
   display: inline-block;
-  margin-top: 26px;
+  margin-top: 30px;
   padding: 15px 30px;
   border-radius: 99px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--on-wall);
+  color: var(--wall);
   font-weight: 600;
-  transition: background 0.3s;
 }
 .open:hover {
-  background: var(--lime);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .actions {
   display: flex;
@@ -97,249 +113,283 @@
   text-underline-offset: 5px;
 }
 
-/* The screen stays, and each event takes it in turn */
+/*
+ * The wall stays, and each gesture takes one leaf off the calendar.
+ * `data-plain` is there when the device cannot paint the calendar.
+ */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .events {
+  .events:not([data-plain]) {
     --step: 700px;
     height: calc(100svh + var(--count) * var(--step));
-    /* Room for the skin to go into the night before the close lights up */
-    margin-bottom: 45vh;
     padding: 0;
+    transition:
+      background 0.7s 0.15s,
+      color 0.4s 0.15s;
   }
-  .stage {
+  /* The night below starts like the edge of a torn leaf, in front of the frog */
+  .events:not([data-plain])::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 26px;
+    background: var(--night);
+    clip-path: polygon(0.0% 47%, 1.5% 30%, 4.2% 68%, 7.1% 49%, 10.1% 9%, 12.9% 57%, 16.0% 49%, 17.0% 18%, 18.2% 38%, 21.1% 32%, 23.2% 44%, 24.7% 54%, 26.1% 25%, 27.4% 63%, 30.1% 18%, 32.7% 12%, 33.9% 47%, 35.9% 16%, 36.8% 63%, 37.7% 57%, 39.1% 70%, 40.3% 18%, 41.9% 69%, 43.3% 64%, 45.7% 21%, 47.0% 69%, 49.5% 69%, 52.7% 32%, 54.2% 31%, 56.1% 67%, 57.3% 12%, 59.0% 60%, 61.3% 8%, 63.5% 53%, 65.2% 27%, 66.9% 27%, 68.9% 28%, 70.3% 38%, 72.8% 11%, 74.3% 68%, 75.2% 55%, 77.0% 33%, 77.9% 58%, 79.8% 32%, 82.0% 8%, 83.9% 53%, 85.3% 69%, 88.3% 15%, 91.0% 67%, 93.8% 37%, 95.5% 30%, 98.4% 24%, 100% 40%, 100% 100%, 0 100%);
+  }
+  .events:not([data-plain]) .stage {
+    --leaf: min(56svh, 35vw);
+    --leaf-right: calc(var(--pad) + 3vw);
     position: sticky;
     top: 0;
     display: grid;
     grid-template:
-      "title picture" auto
-      "date picture" auto
-      "about picture" 1fr
-      "dates dates" auto / minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: clamp(28px, 5vw, 90px);
+      "title" auto
+      "about" 1fr
+      "dates" auto / minmax(0, 1fr);
     height: 100svh;
-    min-height: 560px;
-    padding: clamp(84px, 12vh, 124px) var(--pad) clamp(18px, 4vh, 38px);
+    min-height: 540px;
+    padding: clamp(84px, 12vh, 124px) var(--pad) clamp(26px, 5vh, 46px);
     overflow: hidden;
   }
-  .title {
+  .events:not([data-plain]) .title {
     grid-area: title;
   }
-  .date {
-    display: flex;
-    grid-area: date;
-    align-items: flex-end;
-    gap: 0.09em;
-    margin: clamp(18px, 5vh, 56px) 0 clamp(18px, 4vh, 44px) -0.04em;
-    font-size: clamp(6rem, min(15vw, 27vh), 16rem);
-    font-weight: 500;
-    letter-spacing: -0.07em;
+  .events:not([data-plain]) .plainLeaf {
+    display: none;
   }
-  /* Its two pieces are placed straight on the stage */
-  .event {
-    display: contents;
+  .events:not([data-plain]) .event {
+    display: block;
+    grid-area: about;
+    align-self: center;
+    width: 48%;
+    margin: 0;
     visibility: hidden;
   }
-  .event[data-on] {
+  .events:not([data-plain]) .event[data-on] {
     visibility: visible;
   }
-  .about {
-    grid-area: about;
-  }
-  .about > * {
+  .events:not([data-plain]) .about > * {
+    --wait: 0.25s;
     opacity: 0;
-    translate: 0 34px;
-    transition:
-      opacity 0.2s,
-      translate 0s 0.2s,
-      background 0.3s;
+    transition: opacity 0.18s;
   }
-  [data-on] .about > * {
+  .events:not([data-plain]) .about > :nth-child(2) {
+    --wait: 0.33s;
+  }
+  .events:not([data-plain]) .about > :nth-child(3) {
+    --wait: 0.41s;
+  }
+  .events:not([data-plain]) .about > :nth-child(4) {
+    --wait: 0.49s;
+  }
+  /* Each kind of leaf brings its text in its own way */
+  .events:not([data-plain]) [data-kind="classic"] .about > * {
+    translate: 0 -40px;
+  }
+  .events:not([data-plain]) [data-kind="airmail"] .about > * {
+    translate: -90px 0;
+    rotate: -3deg;
+  }
+  .events:not([data-plain]) [data-kind="squared"] .about > * {
+    scale: 0.7;
+    transform-origin: 0 50%;
+  }
+  .events:not([data-plain]) [data-kind="frog"] .about > * {
+    translate: 0 70px;
+  }
+  .events:not([data-plain]) .event[data-on] .about > * {
     opacity: 1;
     translate: none;
+    rotate: none;
+    scale: none;
     transition:
-      opacity 0.5s var(--wait),
-      translate 1s var(--heavy) var(--wait),
-      background 0.3s;
+      opacity 0.4s var(--wait),
+      translate 0.9s var(--heavy) var(--wait),
+      rotate 0.9s var(--heavy) var(--wait),
+      scale 0.9s var(--spring) var(--wait);
   }
-  .about > * {
-    --wait: 0.28s;
+  .events:not([data-plain]) .leaf {
+    position: absolute;
+    z-index: 4;
+    top: calc(50% - var(--leaf) * 0.58);
+    right: var(--leaf-right);
+    display: block;
+    width: var(--leaf);
+    aspect-ratio: 1 / 1.32;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
   }
-  .about > :nth-child(2) {
-    --wait: 0.36s;
+  .events:not([data-plain]) .leaf[data-grabbed] {
+    cursor: grabbing;
   }
-  .about > :nth-child(3) {
-    --wait: 0.44s;
-  }
-  .about > :nth-child(4) {
-    --wait: 0.52s;
-  }
-  /* The picture opens from a spot and closes back into it */
-  .picture {
-    grid-area: picture;
-    align-self: center;
+  .events:not([data-plain]) .paper,
+  .events:not([data-plain]) .tongue {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: block;
     width: 100%;
-    max-width: none;
-    margin: 0;
-    rotate: 2deg;
+    height: 100%;
+    pointer-events: none;
+  }
+  .events:not([data-plain]) .tongue {
+    z-index: 3;
+    fill: none;
+    stroke: #ee4a62;
+    stroke-linecap: round;
+    visibility: hidden;
+  }
+  .events:not([data-plain]) .stage[data-tongue] .tongue {
     visibility: visible;
-    clip-path: circle(0 at 72% 62%);
-    transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.8, 0.4);
   }
-  .event:nth-of-type(even) .picture {
-    rotate: -2deg;
-    clip-path: circle(0 at 26% 34%);
+  .tongue circle {
+    fill: #ee4a62;
+    stroke: none;
   }
-  .event[data-on] .picture {
-    clip-path: circle(120% at 72% 62%);
-    transition: clip-path 1.3s var(--heavy) 0.3s;
+  /* The frog is painted with the calendar; this only says where */
+  .events:not([data-plain]) .frog {
+    position: absolute;
+    right: calc(var(--leaf-right) + var(--leaf) * 0.42);
+    bottom: 0;
+    display: block;
+    width: calc(var(--leaf) * 0.95);
+    aspect-ratio: 966 / 998;
+    visibility: hidden;
+    pointer-events: none;
   }
-  .event[data-on]:nth-of-type(even) .picture {
-    clip-path: circle(120% at 26% 34%);
-  }
-  .dates {
+  .events:not([data-plain]) .dates {
     position: relative;
+    z-index: 1;
     display: flex;
     grid-area: dates;
     gap: clamp(20px, 2.4vw, 40px);
+    max-width: 48%;
     overflow-x: auto;
     scrollbar-width: none;
   }
   .dates a {
     flex: none;
-    padding: 12px 0;
-    color: #8f96b4;
+    padding: 10px 0;
     font-weight: 500;
-    transition: color 0.3s;
   }
   .dates a:is(:hover, [aria-current]) {
-    color: #fff;
-  }
-  .dates a[aria-current] {
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 8px;
   }
+  .dates a[aria-current] {
+    font-weight: 700;
+  }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (hover: none) {
-  .events {
+  .events:not([data-plain]) {
     --step: 110vh;
   }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 820px) {
-  .stage {
+  .events:not([data-plain]) .stage {
+    --leaf: min(31svh, 66vw);
+    --leaf-right: calc(50% - var(--leaf) / 2);
     grid-template:
       "title" auto
-      "picture" var(--picture)
-      "date" auto
+      "." calc(var(--leaf) * 1.52 + 8px)
       "about" 1fr
       "dates" auto / minmax(0, 1fr);
-    --picture: min(27svh, 49vw);
-    padding-top: 76px;
+    padding-top: 72px;
+    padding-bottom: 30px;
   }
-  /* The title reads over the night, and the skin comes out below it */
-  .stage::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 190px;
-    background: linear-gradient(var(--night) 58%, transparent);
-  }
-  .title {
-    position: relative;
-  }
-  .title {
+  .events:not([data-plain]) .title {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0 14px;
-    padding-bottom: clamp(10px, 2.4vh, 24px);
   }
-  .title h1 {
+  .events:not([data-plain]) .title h1 {
     font-size: 1.5rem;
   }
-  .picture {
-    justify-self: center;
-    width: auto;
-    height: var(--picture);
+  .events:not([data-plain]) .title p {
+    font-size: 16px;
   }
-  .date {
-    margin: clamp(14px, 3vh, 30px) 0 clamp(10px, 2vh, 20px);
-    font-size: clamp(4rem, 13svh, 7.5rem);
+  .events:not([data-plain]) .leaf {
+    top: calc(106px + var(--leaf) * 0.17);
   }
-  .about h2 {
-    font-size: clamp(1.6rem, min(8vw, 4.4vh), 2.4rem);
+  .events:not([data-plain]) .event {
+    align-self: start;
+    width: 100%;
   }
-  .about > p {
-    margin-top: 8px;
-    line-height: 1.4;
+  .events:not([data-plain]) .about h2 {
+    max-width: none;
+    font-size: clamp(1.7rem, min(9vw, 4.8vh), 2.7rem);
+    -webkit-line-clamp: 3;
   }
-  .going {
-    margin-top: clamp(8px, 1.6vh, 16px);
+  .events:not([data-plain]) .about > p {
+    margin-top: clamp(4px, 1vh, 10px);
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .events:not([data-plain]) .going {
+    margin-top: clamp(6px, 1.3vh, 14px);
     font-size: 16px;
     line-height: 1.3;
   }
-  .going img {
-    width: 46px;
-    height: 46px;
+  .events:not([data-plain]) .going img {
+    width: 44px;
+    height: 44px;
   }
-  .open {
-    margin-top: clamp(10px, 2.2vh, 22px);
-    padding: 12px 26px;
+  .events:not([data-plain]) .open {
+    margin-top: clamp(8px, 1.8vh, 18px);
+    padding: 11px 24px;
+  }
+  .events:not([data-plain]) .frog {
+    right: -4vw;
+    width: min(64vw, 34svh);
+  }
+  .events:not([data-plain]) .dates {
+    max-width: none;
   }
 }
 
-/* Short screens: everything up to the button has to fit */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-height: 720px) {
-  .stage {
-    padding-top: 74px;
-    padding-bottom: 10px;
+/* Short and wide screens */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-height: 720px) and (min-width: 821px) {
+  .events:not([data-plain]) .stage {
+    padding-top: 78px;
+    padding-bottom: 18px;
   }
-  .title {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
+  .events:not([data-plain]) .about > p {
+    margin-top: 8px;
+    font-size: 17px;
   }
-  .title h1 {
-    font-size: 1.35rem;
+  .events:not([data-plain]) .going,
+  .events:not([data-plain]) .open {
+    margin-top: 14px;
   }
-  .title p {
+}
+
+/* Short phones: the button and the dates have to fit under the calendar */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-height: 720px) and (max-width: 820px) {
+  .events:not([data-plain]) .stage {
+    --leaf: 23svh;
+    padding-top: 76px;
+    padding-bottom: 14px;
+  }
+  .events:not([data-plain]) .title h1 {
+    font-size: 1.25rem;
+  }
+  .events:not([data-plain]) .title p {
     margin: 0;
     font-size: 15px;
   }
-  .date {
-    margin-block: 14px 12px;
-    font-size: clamp(3.4rem, min(15vw, 19vh), 8rem);
+  .events:not([data-plain]) .leaf {
+    top: calc(104px + var(--leaf) * 0.17);
   }
-  .about h2 {
-    font-size: clamp(1.45rem, 5.4vh, 2.5rem);
+  .events:not([data-plain]) .dates a {
+    padding: 6px 0;
   }
-  .about > p {
-    margin-top: 6px;
-    font-size: 16px;
-    line-height: 1.35;
-  }
-  .going {
-    margin-top: 8px;
-    font-size: 15px;
-    line-height: 1.25;
-  }
-  .going img {
-    width: 42px;
-    height: 42px;
-  }
-  .open {
-    margin-top: 12px;
-    padding: 9px 24px;
-  }
-  .dates a {
-    padding: 8px 0 12px;
-  }
-}
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-height: 720px) and (max-width: 820px) {
-  .stage {
-    --picture: min(23svh, 49vw);
+  .events:not([data-plain]) .frog {
+    right: -3vw;
+    width: 27svh;
   }
 }

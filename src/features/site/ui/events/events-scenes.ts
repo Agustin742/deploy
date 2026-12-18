@@ -1,18 +1,16 @@
 import { eventRest, EventSteps } from "../../domain/event-steps";
-import { clamp, mix } from "../../domain/motion";
+import type { LeafKind } from "../../domain/paper/leaf-kinds";
+import type { SectionTone } from "../../domain/tones";
 import { setFlag, type Box, type Frame, type SceneTools } from "../motion/page-motion";
+import { createAlmanac, type Almanac } from "./almanac";
 
-const CHANGE_SECONDS = 1.3;
+/** Colour of the wall behind each kind of leaf. */
+const WALLS: Record<LeafKind, SectionTone> = { classic: "blue", airmail: "coral", squared: "lime", frog: "paper" };
+const EMPTY_WALL: SectionTone = "paper";
 
-export interface EventsState {
-  /** Event on screen. */
-  index: number;
-  /** Light of the skin: it dims while one event gives way to another, and as the last one leaves. */
-  light: number;
-}
-
-/** The pinned screen where each event takes its turn. The list arrives later than the page, so it is looked up when measuring. */
-export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) {
+/** The pinned wall with the calendar: each gesture takes one leaf off. The list arrives later than the page, so it is looked up when measuring. */
+export function createEventsScenes(tools: SceneTools) {
+  const { parts, boxOf, still, signal } = tools;
   let section: HTMLElement | undefined;
   let events: HTMLElement[] = [];
   let dates: HTMLElement[] = [];
@@ -20,7 +18,8 @@ export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) 
   let step = 1;
   let steps = new EventSteps(1);
   let shown = -1;
-  let sinceChange = Infinity;
+  let almanac: Almanac | null = null;
+  let wall = EMPTY_WALL;
   let fingerDown = false;
 
   const followFinger = (event: TouchEvent) => {
@@ -32,9 +31,10 @@ export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) 
 
   const show = (index: number) => {
     if (index === shown) return;
-    if (shown >= 0) sinceChange = 0;
     shown = index;
-    section?.style.setProperty("--chosen", String(index));
+    wall = WALLS[events[index].dataset.kind as LeafKind] ?? EMPTY_WALL;
+    if (section) section.dataset.wall = wall;
+    almanac?.show(index);
     events.forEach((event, i) => setFlag(event, "data-on", i === index));
     dates.forEach((date, i) => {
       if (i === index) date.setAttribute("aria-current", "true");
@@ -53,6 +53,11 @@ export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) 
     steps.settleAt(window.scrollY - box.top);
   };
 
+  const goTo = (index: number) => {
+    steps.aim(index);
+    window.scrollTo({ top: box.top + eventRest(index, events.length, step), behavior: "instant" });
+  };
+
   return {
     measure() {
       const [found] = parts("events");
@@ -66,9 +71,18 @@ export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) 
         events = parts("event");
         dates = parts("event-date");
         steps = new EventSteps(events.length);
+        almanac?.dispose();
+        almanac = createAlmanac(tools, events.filter(({ dataset }) => dataset.kind), () => goTo(shown + 1));
+        // Without the calendar, the events are read one under the other.
+        if (!almanac) {
+          setFlag(found, "data-plain", true);
+          section = undefined;
+          return;
+        }
         shown = -1;
       }
       box = boxOf(found);
+      almanac?.measure();
       step = Math.max(1, (box.height - window.innerHeight) / events.length);
     },
     /** Where the link of a date should land. */
@@ -78,15 +92,14 @@ export function createEventsScenes({ parts, boxOf, still, signal }: SceneTools) 
       steps.aim(index);
       return box.top + eventRest(index, events.length, step);
     },
-    /** `null` when no event is on screen, or when they are plain text one under the other. */
-    update({ scroll, dt, height }: Frame): EventsState | null {
+    /** Colour of the wall, or `null` when it is not on screen or the events are plain text. */
+    update({ scroll, dt, height }: Frame): SectionTone | null {
       if (!section || scroll > box.top + box.height) return null;
       show(steps.pick(scroll - box.top, dt, step, height));
       settle();
-      sinceChange += dt;
-      const leaving = Math.max(0, scroll - (box.top + box.height - height)) / height;
-      const dim = sinceChange < CHANGE_SECONDS ? 1 - 0.6 * Math.sin((Math.PI * sinceChange) / CHANGE_SECONDS) : 1;
-      return { index: shown, light: mix(1, 0, clamp(leaving / 0.42)) * dim };
+      almanac?.update(dt);
+      return wall;
     },
+    dispose: () => almanac?.dispose(),
   };
 }

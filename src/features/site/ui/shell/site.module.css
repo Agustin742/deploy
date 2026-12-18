@@ -152,6 +152,10 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
 .header[data-tone="blue"] {
   background: var(--blue);
 }
+.header[data-tone="coral"] {
+  background: var(--coral);
+  color: var(--ink);
+}
 .header[data-tone="paper"] {
   background: var(--paper);
   color: var(--ink);
@@ -483,5 +487,21 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   }
   .footer {
     height: 100svh;
+  }
+}
+
+/* The narrowest phones: the menu stays in one line */
+@media (max-width: 380px) {
+  .header {
+    gap: 12px;
+  }
+  .brand {
+    gap: 8px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .nav {
+    gap: 16px;
+    font-size: 15px;
   }
 }

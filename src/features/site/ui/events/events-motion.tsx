@@ -1,6 +1,5 @@
 "use client";
 
-import { eventPose } from "../../domain/event-poses";
 import { footerPose } from "../../domain/home-poses";
 import { HOME_SKIN } from "../../infrastructure/skin/home-skin";
 import type { PageDefinition, PageScene, SceneTools } from "../motion/page-motion";
@@ -8,27 +7,21 @@ import { createPoseFollower } from "../motion/pose-follower";
 import { SkinMotion } from "../motion/skin-motion";
 import { createEventsScenes } from "./events-scenes";
 
+/** The calendar takes the page; the skin only waits behind the close, like on the rest of the site. */
 function createEventsPageScene(tools: SceneTools): PageScene {
   const scenes = createEventsScenes(tools);
-  const follower = createPoseFollower(eventPose(0, window.innerWidth / window.innerHeight));
-  let wasOnEvents = true;
+  const follower = createPoseFollower(footerPose(window.innerWidth / window.innerHeight));
   return {
     measure: scenes.measure,
     anchorTop: scenes.anchorTop,
+    dispose: scenes.dispose,
     frame(frame) {
-      const aspect = frame.halfWidth / frame.halfHeight;
-      const state = scenes.update(frame);
-      const onEvents = state !== null && !frame.onFooter;
-      if (onEvents) follower.aim(eventPose(state.index, aspect), !wasOnEvents);
-      else if (frame.onFooter) follower.aim(footerPose(aspect), true);
-      wasOnEvents = onEvents;
+      const wall = scenes.update(frame);
+      follower.aim(footerPose(frame.halfWidth / frame.halfHeight), true);
       return {
-        headerTone: null,
-        trackTone: "night",
-        skin:
-          onEvents || frame.onFooter
-            ? { uniforms: { ...follower.uniforms(frame.dt, 0), uPaper: 0, ...(onEvents && { uLight: state.light }) } }
-            : null,
+        headerTone: wall,
+        trackTone: wall ?? "night",
+        skin: frame.onFooter ? { uniforms: { ...follower.uniforms(frame.dt, 0), uPaper: 0 } } : null,
       };
     },
   };
