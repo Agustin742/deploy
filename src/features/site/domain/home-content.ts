@@ -73,7 +73,7 @@ export const HOME_METHOD = {
     { name: "Una charla", detail: "Nos contás qué pasa y te decimos si podemos ayudarte." },
     { name: "Un plan", detail: "Objetivos con fecha y por dónde empezar." },
     { name: "Sesiones", detail: "Con vos o con tu equipo, y tareas entre una y otra." },
-    { name: "Software, si hace falta", detail: "Cuando parte del problema se resuelve con un sistema." },
+    { name: "Soltar tareas", detail: "Si algo te saca horas todas las semanas, vemos cómo hacer para que deje de depender de vos." },
   ],
 };
 
