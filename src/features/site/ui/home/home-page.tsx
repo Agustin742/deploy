@@ -109,18 +109,12 @@ function Ways() {
 function Work() {
   return (
     <section className={styles.work} data-part="work">
-      <div className={styles.window} aria-hidden="true" data-part="work-window">
-        {HOME_WORK.items.map(({ name, image }, i) => (
-          <Image key={name} {...image} alt="" loading="lazy" unoptimized data-on={i === 0 || undefined} />
-        ))}
-      </div>
       <h2 className={shell.kicker}>{HOME_WORK.title}</h2>
-      <ul data-part="work-list">
-        {HOME_WORK.items.map(({ name, detail, image }) => (
-          <li key={name} data-part="work-row">
+      <ul>
+        {HOME_WORK.items.map(({ name, detail }) => (
+          <li key={name}>
             <h3>{name}</h3>
             <p>{detail}</p>
-            <Image {...image} alt={image.alt} sizes="(max-width: 820px) 100vw, 1px" />
           </li>
         ))}
       </ul>

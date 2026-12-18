@@ -53,17 +53,14 @@ export const HOME_WORK = {
     {
       name: "Acompañamiento",
       detail: "Sesiones uno a uno con una psicóloga que también es recruiter IT, con objetivos y tareas.",
-      image: { src: "/site/skin-blue.webp", width: 1200, height: 800, alt: "" },
     },
     {
       name: "Formación para equipos",
       detail: "Comunicación, criterio y trabajo en equipo para gente que empezó a usar IA todos los días.",
-      image: { src: "/site/skin-lime.webp", width: 1200, height: 800, alt: "" },
     },
     {
       name: "Software a medida",
       detail: "Sistemas para dejar de hacer a mano lo mismo todas las semanas.",
-      image: { src: "/site/tool.webp", width: 1360, height: 900, alt: "Una herramienta hecha por Deploy" },
     },
   ],
 };

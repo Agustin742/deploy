@@ -21,7 +21,6 @@ import { isOpening, playOpening } from "./opening";
 import { trackPointer } from "./pointer";
 import { createTitleLetters } from "./title-letters";
 import { createWaysScenes, type WaysState } from "./ways-scenes";
-import { createWorkWindow } from "./work-window";
 
 const NOWHERE: Box = { top: 0, height: 1 };
 /** Slower than the scroll: the skin changes place like something heavy. */
@@ -69,14 +68,12 @@ function createHomeScene(tools: SceneTools): PageScene {
   const statement = part("statement");
   const statementText = part("reading");
   const work = part("work");
-  const method = part("method");
   const team = part("team");
   const doors = parts("door");
 
   const pointer = trackPointer(signal);
   const ways = createWaysScenes(tools);
   const letters = createTitleLetters(title, pointer, !still && !touch);
-  const workWindow = createWorkWindow(tools, pointer);
   const stairs = createMethodStairs(tools);
   const reading = createReading(tools, (_, height) => ({
     // The text is already in the middle: once the white closes it is lit to the end, wherever the scroll stops.
@@ -88,7 +85,6 @@ function createHomeScene(tools: SceneTools): PageScene {
   let heroBox = NOWHERE;
   let statementBox = NOWHERE;
   let workBox = NOWHERE;
-  let methodBox = NOWHERE;
   let teamBox = NOWHERE;
   let doorBoxes: Box[] = [];
   let writtenWay = stage.dataset.way;
@@ -106,11 +102,9 @@ function createHomeScene(tools: SceneTools): PageScene {
     heroBox = boxOf(hero);
     statementBox = boxOf(statement);
     workBox = boxOf(work);
-    methodBox = boxOf(method);
     teamBox = boxOf(team);
     doorBoxes = doors.map(boxOf);
     letters.measure();
-    workWindow.measure();
     stairs.measure();
     reading.measure();
   };
@@ -140,14 +134,13 @@ function createHomeScene(tools: SceneTools): PageScene {
     window.addEventListener("scroll", () => setFlag(root, "data-hand", false), { passive: true, signal });
   }
 
-  const moveContent = (frame: Frame, progress: number, inWork: boolean) => {
+  const moveContent = (frame: Frame, progress: number) => {
     const { trail, height, narrow, onFooter, footerProgress } = frame;
     stage.style.opacity = String(1 - clamp(progress * 6));
     stage.style.visibility = progress > 0.2 ? "hidden" : "";
     setFlag(statement, "data-solid", progress >= 0.999);
     statementText.style.opacity = String(still ? 1 : clamp((progress - 0.8) * 6));
     reading.update(frame);
-    workWindow.update(frame, inWork);
     stairs.update(frame);
     doors.forEach((door, i) => {
       const start = doorBoxes[i].top - height * (0.92 - (narrow ? 0 : i * 0.12));
@@ -199,8 +192,7 @@ function createHomeScene(tools: SceneTools): PageScene {
       const { scroll, trail, height, dt, onFooter } = frame;
       const progress = still ? 0 : progressAlong(trail, 0, heroBox.height - height);
       const state = ways.update(frame);
-      const inWork = scroll > workBox.top - height && scroll < methodBox.top;
-      moveContent(frame, progress, inWork);
+      moveContent(frame, progress);
       setFlag(header, "data-gone", headerHidden(frame, progress));
       aimSkin(frame, state);
 
