@@ -1,40 +1,34 @@
 "use client";
 
-import { footerPose, heroPose, type SkinPose } from "../../domain/home-poses";
+import { footerPose } from "../../domain/home-poses";
 import { HOME_SKIN, HOME_TONES } from "../../infrastructure/skin/home-skin";
-import type { Box, Frame, PageDefinition, PageScene, SceneTools } from "../motion/page-motion";
+import type { Uniforms } from "../../infrastructure/skin/webgl-program";
+import type { PageDefinition, PageScene, SceneTools } from "../motion/page-motion";
 import { SkinMotion } from "../motion/skin-motion";
 
-/** The round body of the home, with another piece of skin. */
-const uniformsOf = ({ zoom, spotSize, pan, body, light, tone }: SkinPose) => ({
-  uZoom: zoom,
-  uSpotSize: spotSize,
-  uPan: [...pan],
-  uBody: [...body],
-  uLightSource: [...light],
-  uToneMix: HOME_TONES.map((t) => (t === tone ? 1 : 0)),
-  uPaper: 0,
-});
-
-function poseOf({ onFooter, halfWidth, halfHeight }: Frame): SkinPose {
-  const aspect = halfWidth / halfHeight;
-  return onFooter ? footerPose(aspect) : heroPose(2, aspect);
+/** The round body that closes the home, at the end of this page too. */
+function closingSkin(aspect: number): Uniforms {
+  const { zoom, spotSize, pan, body, light, tone } = footerPose(aspect);
+  return {
+    uZoom: zoom,
+    uSpotSize: spotSize,
+    uPan: [...pan],
+    uBody: [...body],
+    uLightSource: [...light],
+    uToneMix: HOME_TONES.map((t) => (t === tone ? 1 : 0)),
+    uPaper: 0,
+  };
 }
 
-function createEventsScene({ part, boxOf, toneAt }: SceneTools): PageScene {
-  const hero = part("hero");
-  let heroBox: Box = { top: 0, height: 1 };
+/** The events come first, on flat lime: the live skin only appears at the end. */
+function createEventsScene({ toneAt }: SceneTools): PageScene {
   return {
-    measure() {
-      heroBox = boxOf(hero);
-    },
-    frame(frame) {
-      const { scroll, height, onFooter } = frame;
-      const overSkin = scroll + 34 < heroBox.height || onFooter;
+    measure() {},
+    frame({ scroll, height, onFooter, halfWidth, halfHeight }) {
       return {
-        headerTone: overSkin ? null : toneAt(scroll + 34),
+        headerTone: onFooter ? null : toneAt(scroll + 34),
         trackTone: toneAt(scroll + height / 2),
-        skin: scroll < heroBox.height || onFooter ? { uniforms: uniformsOf(poseOf(frame)) } : null,
+        skin: onFooter ? { uniforms: closingSkin(halfWidth / halfHeight) } : null,
       };
     },
   };

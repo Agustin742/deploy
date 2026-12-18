@@ -12,7 +12,7 @@ export function EventPicture({ event }: { event: EventView }) {
           // Already shrunk in the browser of whoever uploaded it.
           <Image src={event.image} alt="" fill unoptimized />
         ) : (
-          <Image src="/site/skin-blue.webp" alt="" fill sizes="(max-width: 820px) 100vw, 45vw" />
+          <Image src="/site/skin-blue-tall.webp" alt="" fill sizes="(max-width: 820px) 100vw, 45vw" />
         )}
       </div>
     </div>

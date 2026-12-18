@@ -27,11 +27,12 @@ export function EventsPage({ children }: { children: ReactNode }) {
         </>
       }
     >
-      <section className={styles.hero} data-part="hero">
+      <section className={styles.hero} data-tone="lime">
         <h1>{EVENTS_TEXT.title}</h1>
         <p>{EVENTS_TEXT.lead}</p>
       </section>
       {children}
+      <div className={styles.melt} data-tone="lime" aria-hidden="true" />
     </SitePage>
   );
 }
@@ -40,20 +41,17 @@ export function EventsPage({ children }: { children: ReactNode }) {
 export function EventsList({ events }: { events: readonly EventView[] | null }) {
   if (!events?.length) return <EventsNotice>{events ? EVENTS_TEXT.none : EVENTS_TEXT.failed}</EventsNotice>;
   return (
-    <>
-      <section className={styles.list} data-tone="lime" aria-label={EVENTS_TEXT.title}>
-        {events.map((event) => (
-          <EventRow key={event.id} event={event} />
-        ))}
-      </section>
-      <div className={styles.melt} data-tone="lime" aria-hidden="true" />
-    </>
+    <section className={styles.list} data-tone="lime" aria-label={EVENTS_TEXT.title}>
+      {events.map((event) => (
+        <EventRow key={event.id} event={event} />
+      ))}
+    </section>
   );
 }
 
 export function EventsNotice({ children }: { children: ReactNode }) {
   return (
-    <section className={styles.notice}>
+    <section className={styles.notice} data-tone="lime">
       <p>{children}</p>
     </section>
   );
@@ -69,7 +67,7 @@ function EventRow({ event }: { event: EventView }) {
         <span>{date?.day}</span>
         <span>{date?.month}</span>
       </p>
-      <div>
+      <div className={styles.about}>
         <h2>{event.name}</h2>
         <p>{whenLabel(event)}</p>
         <p>{whereLabel(event)}</p>
