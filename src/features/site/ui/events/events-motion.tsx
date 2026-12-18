@@ -1,40 +1,40 @@
 "use client";
 
+import { eventPose } from "../../domain/event-poses";
 import { footerPose } from "../../domain/home-poses";
-import { HOME_SKIN, HOME_TONES } from "../../infrastructure/skin/home-skin";
-import type { Uniforms } from "../../infrastructure/skin/webgl-program";
+import { HOME_SKIN } from "../../infrastructure/skin/home-skin";
 import type { PageDefinition, PageScene, SceneTools } from "../motion/page-motion";
+import { createPoseFollower } from "../motion/pose-follower";
 import { SkinMotion } from "../motion/skin-motion";
+import { createEventsScenes } from "./events-scenes";
 
-/** The round body that closes the home, at the end of this page too. */
-function closingSkin(aspect: number): Uniforms {
-  const { zoom, spotSize, pan, body, light, tone } = footerPose(aspect);
+function createEventsPageScene(tools: SceneTools): PageScene {
+  const scenes = createEventsScenes(tools);
+  const follower = createPoseFollower(eventPose(0, window.innerWidth / window.innerHeight));
+  let wasOnEvents = true;
   return {
-    uZoom: zoom,
-    uSpotSize: spotSize,
-    uPan: [...pan],
-    uBody: [...body],
-    uLightSource: [...light],
-    uToneMix: HOME_TONES.map((t) => (t === tone ? 1 : 0)),
-    uPaper: 0,
-  };
-}
-
-/** The events come first, on flat lime: the live skin only appears at the end. */
-function createEventsScene({ toneAt }: SceneTools): PageScene {
-  return {
-    measure() {},
-    frame({ scroll, height, onFooter, halfWidth, halfHeight }) {
+    measure: scenes.measure,
+    anchorTop: scenes.anchorTop,
+    frame(frame) {
+      const aspect = frame.halfWidth / frame.halfHeight;
+      const state = scenes.update(frame);
+      const onEvents = state !== null && !frame.onFooter;
+      if (onEvents) follower.aim(eventPose(state.index, aspect), !wasOnEvents);
+      else if (frame.onFooter) follower.aim(footerPose(aspect), true);
+      wasOnEvents = onEvents;
       return {
-        headerTone: onFooter ? null : toneAt(scroll + 34),
-        trackTone: toneAt(scroll + height / 2),
-        skin: onFooter ? { uniforms: closingSkin(halfWidth / halfHeight) } : null,
+        headerTone: null,
+        trackTone: "night",
+        skin:
+          onEvents || frame.onFooter
+            ? { uniforms: { ...follower.uniforms(frame.dt, 0), uPaper: 0, ...(onEvents && { uLight: state.light }) } }
+            : null,
       };
     },
   };
 }
 
-const EVENTS: PageDefinition = { fragment: HOME_SKIN, createScene: createEventsScene, handOnTouch: true };
+const EVENTS: PageDefinition = { fragment: HOME_SKIN, createScene: createEventsPageScene, handOnTouch: true };
 
 export function EventsMotion() {
   return <SkinMotion definition={EVENTS} />;

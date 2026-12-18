@@ -7,6 +7,7 @@ import { EVENTS_PATH } from "@/features/events/domain/paths";
 import { EVENTS_TEXT } from "../../domain/events-content";
 import { useAim } from "../motion/use-aim";
 import { EventPicture } from "./event-picture";
+import { Reel } from "./reel";
 import styles from "./events.module.css";
 
 const SHOWN = 3;
@@ -56,18 +57,5 @@ export function EventsBand({ events }: { events: readonly EventView[] }) {
       </section>
       <div className={styles.melt} data-tone="lime" aria-hidden="true" />
     </>
-  );
-}
-
-/** Texts one under the other behind a slot; the chosen event moves them. */
-function Reel({ items }: { items: string[] }) {
-  return (
-    <div className={styles.reel}>
-      <div>
-        {items.map((item, i) => (
-          <span key={i}>{item}</span>
-        ))}
-      </div>
-    </div>
   );
 }

@@ -18,10 +18,11 @@ describe("EventsList", () => {
     expect(first.textContent).toContain("Jueves 21 de enero, 19:00");
     expect(first.textContent).toContain("Va Francisca Casas");
     expect(first.textContent).toContain("Van 13 personas de Somos Deploy");
-    expect(first.querySelector("[data-frog]")).toBeTruthy();
+    expect(first.querySelector("img[src*='mark']")).toBeTruthy();
     expect(within(first).getByRole("link", { name: "Ver el evento: Noche de código" }).getAttribute("href")).toBe("https://example.com/e");
     expect(second.textContent).not.toMatch(/Francisca|personas/);
-    expect(second.querySelector("[data-frog]")).toBeNull();
+    expect(second.querySelector("img[src*='mark']")).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Fechas" })).getAllByRole("link").map((link) => link.textContent)).toEqual(["21 ene", "21 ene"]);
   });
 
   it("does not count the host again when nobody else goes", () => {
