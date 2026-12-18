@@ -1,0 +1,131 @@
+/*
+ * Opening: a frog changes its skin. Before the movement starts, and without script, the four thoughts are a plain
+ * coral block below the intro. Once the scene sets `data-armed`, they pile up behind the intro and each one is
+ * uncovered by a roll of skin that crosses the screen.
+ */
+.hero[data-armed] {
+  height: 435vh;
+}
+/* The shared stage is sticky; here it only sticks while the thoughts are being uncovered. */
+.hero .stage {
+  position: static;
+  display: grid;
+  grid-template-rows: max(100svh, 600px) auto;
+  height: auto;
+  min-height: 0;
+}
+.hero[data-armed] .stage {
+  position: sticky;
+  display: block;
+  height: 100svh;
+  min-height: 600px;
+}
+
+.says {
+  padding: 10vh var(--pad);
+  background: var(--coral);
+}
+.says li {
+  display: flex;
+  align-items: center;
+  padding: 24px 0;
+  color: var(--ink);
+  font-size: clamp(2.2rem, 5vw, 4.4rem);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+.says span {
+  max-width: 8.6em;
+  text-wrap: balance;
+}
+.hero[data-armed] .says {
+  padding: 0;
+  background: none;
+}
+.hero[data-armed] .says li {
+  position: absolute;
+  inset: 0;
+  padding: 60px var(--pad);
+  visibility: hidden;
+  font-size: clamp(3rem, min(8.6vw, 17vh), 9rem);
+  pointer-events: none;
+}
+.hero[data-armed] .says li:nth-child(even) {
+  justify-content: flex-end;
+  color: #fff;
+}
+
+/* How we work: the same reading as the other pages, a little lower and wider */
+section.method {
+  padding-top: 14vh;
+}
+section.method p {
+  max-width: 22em;
+}
+
+/* The four sessions: each word is painted with the new skin as it arrives */
+.sessions {
+  padding: 0 var(--pad) clamp(40px, 8vh, 90px);
+}
+.sessions h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 26px;
+}
+.session {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: clamp(20px, 5vw, 80px);
+  padding: clamp(6px, 1.4vh, 16px) 0;
+}
+.word {
+  position: relative;
+  width: max-content;
+  margin-left: -0.04em;
+  padding: 0 0.08em 0.1em 0;
+  color: #262b47;
+  font-size: clamp(4rem, min(14.5vw, 27vh), 15rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+}
+/* --painted goes from 0 to 1 and uncovers the word from the left. Without script it is fully painted. */
+.painted {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  background: url(/site/skin-coral-letters.webp) var(--shift, 20%) 50% / 150% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  clip-path: inset(-10% calc((1 - var(--painted, 1)) * 100%) -10% -2%);
+}
+.session p {
+  max-width: 24em;
+  color: #d5d9e8;
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  line-height: 1.4;
+}
+
+@media (max-width: 820px) {
+  .stage small {
+    display: none;
+  }
+  .hero .stage > [data-part="intro"] > p:first-child {
+    margin-bottom: 14px;
+  }
+  .hero[data-armed] .says li {
+    font-size: clamp(2.9rem, min(14.4vw, 9vh), 4.6rem);
+  }
+  .session {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 20px 0;
+  }
+  .word {
+    font-size: min(23vw, 7rem);
+  }
+}
