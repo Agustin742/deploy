@@ -8,28 +8,30 @@ import { RollLink } from "./roll-link";
 import styles from "./site.module.css";
 
 export interface SectionLink {
-  href: `#${string}`;
+  href: string;
   label: string;
 }
 
 interface SitePageProps {
-  /** Links of the menu that point inside this page. */
+  /** Links of the menu before the fixed ones. They leave the menu on phones. */
   sections: readonly SectionLink[];
   /** Skin and movement of the page. */
   motion: ReactNode;
   /** Last invitation, over the skin. */
   closing: ReactNode;
   /** Extra line beside the legal links. */
-  legalNote?: string;
+  legalNote?: ReactNode;
+  /** Gradient that keeps the menu readable over the skin. */
+  headerShade?: "none" | "soft" | "strong";
   children: ReactNode;
 }
 
 /** Frame every page of the site shares: menu, live skin behind, content and closing. */
-export function SitePage({ sections, motion, closing, legalNote, children }: SitePageProps) {
+export function SitePage({ sections, motion, closing, legalNote, headerShade = "soft", children }: SitePageProps) {
   return (
     <div className={styles.site} data-site>
       {motion}
-      <header className={styles.header} data-part="header">
+      <header className={styles.header} data-part="header" data-shade={headerShade} data-bare={headerShade === "none" || undefined}>
         <Link href={HOME_PATH} className={styles.brand}>
           <Image src="/site/mark.webp" width={34} height={34} alt="" />
           Somos Deploy
@@ -47,7 +49,7 @@ export function SitePage({ sections, motion, closing, legalNote, children }: Sit
         <div className={styles.closing} data-part="footer-content">
           <div className={styles.ask}>{closing}</div>
           <div className={styles.legal}>
-            {legalNote && <span>{legalNote}</span>}
+            {legalNote}
             <span>Somos Deploy</span>
             <Link href="/eventos">Eventos</Link>
             <Link href={PRIVACY_PATH}>Privacidad</Link>

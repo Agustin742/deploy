@@ -49,13 +49,20 @@ interface ReadingProps {
   children?: ReactNode;
 }
 
+/** Text split in words, so the movement can light them one by one. */
+export function Words({ text }: { text: string }) {
+  return text.split(" ").flatMap((word, i) => [i > 0 && " ", <span key={i}>{word}</span>]);
+}
+
 /** Paragraphs that light up word by word with the scroll. See `createReading`. */
 export function Reading({ id, title, paragraphs, className = "", children }: ReadingProps) {
   return (
     <section id={id} className={`${styles.reading} ${className}`} data-part="reading">
       <h2 className={styles.kicker}>{title}</h2>
       {paragraphs.map((text) => (
-        <p key={text}>{text.split(" ").flatMap((word, i) => [i > 0 && " ", <span key={i}>{word}</span>])}</p>
+        <p key={text}>
+          <Words text={text} />
+        </p>
       ))}
       {children}
     </section>

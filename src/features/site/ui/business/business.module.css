@@ -331,14 +331,19 @@
   }
   .change > div {
     display: block;
-    padding: 56px 0 50px;
+    padding: 56px 0 36px;
   }
   .change > div:last-child {
+    padding-bottom: 50px;
     background: var(--blue);
   }
   .change > div > *,
   .change > div:last-child > * {
     padding: 14px var(--pad);
+  }
+  .change > div > h2,
+  .change > div:last-child > h2 {
+    padding-top: 0;
   }
   .sessions {
     display: block;

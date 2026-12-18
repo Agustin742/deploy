@@ -50,6 +50,8 @@ export interface FrameResult {
 export interface PageScene {
   measure(): void;
   frame(frame: Frame): FrameResult;
+  /** Where a link to this element should land, when it is not simply the top of it. */
+  anchorTop?(target: HTMLElement): number | null;
   dispose?(): void;
 }
 
@@ -69,6 +71,8 @@ export interface SceneTools {
 
 export interface PageDefinition {
   fragment: string;
+  /** Touch screens also light the skin under the finger. */
+  handOnTouch?: boolean;
   createScene(tools: SceneTools): PageScene;
 }
 
@@ -93,6 +97,7 @@ class PointerHand {
 
   constructor(
     private readonly enabled: boolean,
+    private readonly restStrength: number,
     signal: AbortSignal,
   ) {
     if (!enabled) return;
@@ -102,6 +107,7 @@ class PointerHand {
       this.movedAt = performance.now();
     };
     window.addEventListener("pointermove", follow, { passive: true, signal });
+    window.addEventListener("pointerdown", follow, { passive: true, signal });
   }
 
   uniforms(now: number, frame: Frame): Uniforms {
@@ -112,7 +118,7 @@ class PointerHand {
       this.x.jumpTo(this.x.target);
       this.y.jumpTo(this.y.target);
     }
-    this.strength.target = now - this.movedAt < HAND_REST_MS ? 1 : 0.5;
+    this.strength.target = now - this.movedAt < HAND_REST_MS ? 1 : this.restStrength;
     return {
       uHand: [this.x.advance(frame.dt), this.y.advance(frame.dt)],
       uHandStrength: clamp(this.strength.advance(frame.dt)),
@@ -144,7 +150,7 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
   const toneAt = (y: number) => zones.find((z) => y > z.top && y < z.top + z.height)?.tone ?? "night";
   const skin = createSkinCanvas(part("skin") as HTMLCanvasElement, definition.fragment);
   const scene = definition.createScene({ root, still, touch, parts, part, boxOf, toneAt, signal });
-  const hand = new PointerHand(!still && !touch, signal);
+  const hand = new PointerHand(!still && (!touch || !!definition.handOnTouch), touch ? 0 : 0.5, signal);
 
   const measure = () => {
     skin?.fitToWindow();
@@ -231,7 +237,8 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
     const target = id ? root.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`) : null;
     if (!target) return;
     event.preventDefault();
-    const top = target === footer ? document.documentElement.scrollHeight : boxOf(target).top - 60;
+    const ownTop = target === footer ? document.documentElement.scrollHeight : boxOf(target).top - 60;
+    const top = scene.anchorTop?.(target) ?? ownTop;
     window.scrollTo({ top, behavior: still ? "instant" : "smooth" });
     target.tabIndex = -1;
     target.focus({ preventScroll: true });

@@ -7,8 +7,8 @@ import styles from "./country-price.module.css";
 export interface CountryPriceOption {
   country: string;
   amount: string;
-  /** Price before the discount, when there is one. */
-  before?: string;
+  /** Line under the number. */
+  note: ReactNode;
 }
 
 interface CountryPriceProps {
@@ -16,15 +16,13 @@ interface CountryPriceProps {
   /** What the price pays for; the country completes the sentence. */
   title: string;
   prices: readonly CountryPriceOption[];
-  /** Line under the number. */
-  note: (price: CountryPriceOption) => ReactNode;
   tone: "lime" | "coral";
   badge?: ReactNode;
   children: ReactNode;
 }
 
 /** One price at a time, in large: the person chooses the country and reads a single number. */
-export function CountryPrice({ id, title, prices, note, tone, badge, children }: CountryPriceProps) {
+export function CountryPrice({ id, title, prices, tone, badge, children }: CountryPriceProps) {
   const [chosen, setChosen] = useState(prices[0]);
   return (
     <section id={id} className={styles.price} data-accent={tone}>
@@ -43,7 +41,7 @@ export function CountryPrice({ id, title, prices, note, tone, badge, children }:
         <span className="sr-only">
           {chosen.country}: {chosen.amount}.{" "}
         </span>
-        {note(chosen)}
+        {chosen.note}
       </p>
       <div className={styles.countries} role="group" aria-label="Elegí tu país">
         {prices.map((price) => (
