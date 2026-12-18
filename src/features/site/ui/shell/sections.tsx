@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import type { ContactLink } from "@/features/offer/domain/contact";
-import { FRANCISCA_LINKEDIN } from "../../domain/contact";
+import { FRANCISCA } from "../../domain/people";
+import { PersonFacts } from "./person-facts";
+import facts from "./person-facts.module.css";
 import styles from "./site.module.css";
 
 /** The one action of a section: it always opens a WhatsApp chat. */
@@ -11,11 +13,6 @@ export function Cta({ link, children }: { link: ContactLink; children: ReactNode
       {children}
     </a>
   );
-}
-
-/** Visible mark on what is still to be confirmed. None may reach production. */
-export function Draft({ children }: { children: ReactNode }) {
-  return <span className={styles.draft}>{children}</span>;
 }
 
 interface IntroProps {
@@ -74,18 +71,20 @@ interface PersonProps {
   paragraphs: readonly string[];
 }
 
-/** Who gives the service: Francisca, until her photo arrives over a piece of skin. */
+/** Who gives the service, when it is only Francisca: facts about her over a piece of skin. */
 export function FranciscaSection({ image, paragraphs }: PersonProps) {
   return (
     <section className={styles.person}>
-      <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 58vw" />
-      <span className={styles.slot}>Acá va la foto</span>
+      <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 58vw" className={facts.drifting} />
+      <div className={styles.personFacts}>
+        <PersonFacts facts={FRANCISCA.facts} />
+      </div>
       <div>
-        <h2>Francisca Casas</h2>
+        <h2>{FRANCISCA.name.join(" ")}</h2>
         {paragraphs.map((text) => (
           <p key={text}>{text}</p>
         ))}
-        <a {...FRANCISCA_LINKEDIN}>Ver su LinkedIn</a>
+        {FRANCISCA.profile && <a {...FRANCISCA.profile.link}>{FRANCISCA.profile.label}</a>}
       </div>
     </section>
   );

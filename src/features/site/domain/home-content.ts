@@ -1,3 +1,4 @@
+import { AGUSTIN, FRANCISCA } from "./people";
 import { SITE_SERVICES } from "./services";
 
 /** Texts of the home. */
@@ -80,15 +81,11 @@ export const HOME_METHOD = {
 export const HOME_TEAM = {
   title: "Quiénes somos",
   people: [
+    { ...FRANCISCA, about: "Psicóloga, recruiter IT y coach laboral." },
     {
-      name: ["Francisca", "Casas"] as const,
-      about: "Psicóloga, recruiter IT y coach laboral. Acompañó a más de 200 profesionales.",
-      image: "/site/skin-blue-tall.webp",
-    },
-    {
-      name: ["Agustín", "Tabarcache"] as const,
-      about: "Hace el software de Deploy. [Texto a completar]",
-      image: "/site/skin-lime-tall.webp",
+      ...AGUSTIN,
+      about:
+        "AI engineer. Hizo la herramienta con la que ordenás tu búsqueda de trabajo, y arma sistemas que le sacan tareas de encima a un negocio.",
     },
   ],
 };

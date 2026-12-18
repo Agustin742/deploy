@@ -8,7 +8,7 @@ import {
   TEAM_QUESTIONS,
   TEAM_TOPICS,
 } from "../../domain/team-content";
-import { Cta, Draft, Intro, Questions, Reading } from "../shell/sections";
+import { Cta, Intro, Questions, Reading } from "../shell/sections";
 import { People } from "../shell/people";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
@@ -64,11 +64,11 @@ function Hero() {
 }
 
 function Topics() {
-  const { title, draft, topics } = TEAM_TOPICS;
+  const { title, topics } = TEAM_TOPICS;
   return (
     <section id="temas" className={styles.topics} data-tone="paper">
-      <h2 className={`${shell.kicker} ${styles.topicsTitle}`}>
-        {title} <Draft>{draft}</Draft>
+      <h2 className={shell.kicker}>
+        {title}
       </h2>
       <ul>
         {topics.map(({ title: topic, description }) => (

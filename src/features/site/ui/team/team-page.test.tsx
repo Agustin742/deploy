@@ -53,17 +53,18 @@ describe("TeamPage", () => {
     }
   });
 
-  it("keeps the marks of what is still to be completed", () => {
-    render(<TeamPage />);
-    expect(screen.getByText(TEAM_TOPICS.draft)).toBeTruthy();
-    expect(screen.getAllByText(TEAM_PEOPLE.photoSlot)).toHaveLength(2);
-    expect(screen.getByText(/\[Texto a completar\]/)).toBeTruthy();
+  it("shows the facts about both people, without any draft mark left", () => {
+    const { container } = render(<TeamPage />);
+    for (const { facts } of TEAM_PEOPLE.people) {
+      for (const { label } of facts) expect(screen.getByText(label)).toBeTruthy();
+    }
+    expect(container.textContent).not.toMatch(/a completar|a confirmar|Borrador|la foto/i);
   });
 
   it("links only Francisca to LinkedIn", () => {
     render(<TeamPage />);
     const links = screen.getAllByRole("link", { name: "Ver su LinkedIn" });
     expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("https://www.linkedin.com/in/panchirecruiter/");
+    expect(links[0].getAttribute("href")).toBe("https://www.linkedin.com/in/founderofdeploy/");
   });
 });

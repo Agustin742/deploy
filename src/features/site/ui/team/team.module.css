@@ -55,17 +55,6 @@
   background: var(--paper);
   color: var(--ink);
 }
-.topicsTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 26px;
-}
-/* The draft mark of the shell is made for dark sections */
-.topicsTitle > span {
-  background: var(--ink);
-  color: #fff;
-}
 .topics li {
   padding: clamp(30px, 8vh, 90px) 0;
 }

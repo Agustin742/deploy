@@ -1,4 +1,4 @@
-/** Texts of /personal. Everything marked as a draft is still to be confirmed by the owner. */
+/** Texts of /personal. */
 
 export const YOURSELF_SERVICE_NAME = "Deploy Yourself";
 
@@ -34,9 +34,8 @@ export interface YourselfSession {
   skinShift: number;
 }
 
-export const YOURSELF_SESSIONS: { title: string; draft: string; sessions: YourselfSession[] } = {
+export const YOURSELF_SESSIONS: { title: string; sessions: YourselfSession[] } = {
   title: "Las cuatro sesiones",
-  draft: "Propuesta a confirmar",
   sessions: [
     {
       word: "Mirar",
@@ -63,7 +62,6 @@ export const YOURSELF_SESSIONS: { title: string; draft: string; sessions: Yourse
 
 export const YOURSELF_PRICE = {
   title: "Las cuatro sesiones en",
-  draft: "Precio a confirmar",
   note: "Es el valor de las cuatro juntas.",
   prices: [
     { country: "Argentina", amount: "ARS 183.600" },
@@ -81,8 +79,8 @@ export const YOURSELF_PRICE = {
 };
 
 export const YOURSELF_PERSON = [
-  "Psicóloga, recruiter IT y coach laboral. Matrícula [a completar].",
-  "Trabaja desde el análisis funcional de la conducta y la terapia de aceptación y compromiso (ACT).",
+  "Psicóloga, recruiter IT y coach laboral.",
+  "Parte del análisis funcional de la conducta: mirar qué hacés, en qué momento y qué te trae después.",
 ];
 
 export const YOURSELF_QUESTIONS = [

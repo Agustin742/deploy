@@ -11,6 +11,8 @@ import {
   HOME_WAYS,
   HOME_WORK,
 } from "../../domain/home-content";
+import { PersonFacts } from "../shell/person-facts";
+import personFacts from "../shell/person-facts.module.css";
 import { Cta, Words } from "../shell/sections";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
@@ -157,10 +159,10 @@ function Team() {
     <section id="nosotros" className={styles.team} data-part="team">
       <h2 className={shell.kicker}>{HOME_TEAM.title}</h2>
       <div className={styles.doors}>
-        {HOME_TEAM.people.map(({ name, about, image }) => (
+        {HOME_TEAM.people.map(({ name, about, image, facts, profile }) => (
           <div key={name[0]} className={styles.door} data-part="door">
-            <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 62vw" />
-            <span className={styles.slot}>Acá va la foto</span>
+            <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 62vw" className={personFacts.drifting} />
+            <PersonFacts facts={facts} />
             <div className={styles.person}>
               <h3>
                 {name[0]}
@@ -168,6 +170,7 @@ function Team() {
                 {name[1]}
               </h3>
               <p>{about}</p>
+              {profile && <a {...profile.link}>{profile.label}</a>}
             </div>
           </div>
         ))}

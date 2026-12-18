@@ -17,17 +17,16 @@ interface CountryPriceProps {
   title: string;
   prices: readonly CountryPriceOption[];
   tone: "lime" | "coral";
-  badge?: ReactNode;
   children: ReactNode;
 }
 
 /** One price at a time, in large: the person chooses the country and reads a single number. */
-export function CountryPrice({ id, title, prices, tone, badge, children }: CountryPriceProps) {
+export function CountryPrice({ id, title, prices, tone, children }: CountryPriceProps) {
   const [chosen, setChosen] = useState(prices[0]);
   return (
     <section id={id} className={styles.price} data-accent={tone}>
       <h2 className={shell.kicker}>
-        {title} {chosen.country} {badge}
+        {title} {chosen.country}
       </h2>
       {/* Remounted for each country, so the figures roll in again. */}
       <p key={chosen.country} className={styles.amount} aria-hidden="true">

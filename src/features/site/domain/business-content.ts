@@ -1,4 +1,4 @@
-import { FRANCISCA_LINKEDIN } from "./contact";
+import { AGUSTIN, FRANCISCA } from "./people";
 
 /** Texts of /negocios. */
 
@@ -129,21 +129,16 @@ export const BUSINESS_HAND_OVER = {
 
 export const BUSINESS_PEOPLE = {
   title: "Con quiénes trabajás",
-  photoSlot: "Acá va la foto",
   people: [
     {
-      name: ["Francisca", "Casas"],
+      ...FRANCISCA,
       description:
-        "Psicóloga, recruiter IT y coach laboral. Da las seis sesiones. Trabaja desde el análisis funcional de la conducta y la terapia de aceptación y compromiso (ACT). Acompañó a más de 200 profesionales. También emprende, y sabe lo que pesa cargar con todo.",
-      image: "/site/skin-blue-tall.webp",
-      profile: { link: FRANCISCA_LINKEDIN, label: "Ver su LinkedIn" },
+        "Psicóloga, recruiter IT y coach laboral. Da las seis sesiones. También emprende, y sabe lo que pesa cargar con todo.",
     },
     {
-      name: ["Agustín", "Tabarcache"],
+      ...AGUSTIN,
       description:
         "AI engineer. Hace el software de Deploy. Mira qué tareas te sacan tiempo y arma lo que las resuelve: un lugar propio para vender, respuestas que salen solas o una automatización.",
-      image: "/site/skin-lime-tall.webp",
-      profile: null,
     },
   ],
 };

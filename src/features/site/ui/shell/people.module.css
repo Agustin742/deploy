@@ -12,26 +12,27 @@
 .person {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
   min-height: min(88svh, 860px);
   padding: clamp(22px, 2.6vw, 40px);
   overflow: hidden;
   background: #0b0e1c;
 }
-.photo {
+.texture {
   object-fit: cover;
   filter: grayscale(1) brightness(1.45);
-  mask: linear-gradient(#000 35%, transparent 88%);
+  mask: linear-gradient(#000 35%, transparent 80%);
 }
-.slot {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  padding: 4px 12px;
-  background: var(--night);
-  font-size: 15px;
+/* In the flow, so the spots never reach the name however short the screen is */
+.person > ul {
+  position: relative;
+  inset: auto;
+  height: clamp(290px, 46svh, 440px);
+  margin: 0 calc(-1 * clamp(22px, 2.6vw, 40px));
 }
-.person > div {
+.person > .about {
   position: relative;
 }
 .person h3 {

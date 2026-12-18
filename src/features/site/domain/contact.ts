@@ -12,4 +12,4 @@ export const SITE_CONTACT = {
   yourself: ask("Hola, quiero consultar por Deploy Yourself"),
 } as const;
 
-export const FRANCISCA_LINKEDIN = contactLink("https://www.linkedin.com/in/panchirecruiter/");
+export const FRANCISCA_LINKEDIN = contactLink("https://www.linkedin.com/in/founderofdeploy/");

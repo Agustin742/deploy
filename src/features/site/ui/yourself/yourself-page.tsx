@@ -12,7 +12,7 @@ import {
   YOURSELF_SESSIONS,
 } from "../../domain/yourself-content";
 import { CountryPrice } from "../shell/country-price";
-import { Cta, Draft, FranciscaSection, Intro, Questions, Reading } from "../shell/sections";
+import { Cta, FranciscaSection, Intro, Questions, Reading } from "../shell/sections";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
 import styles from "./yourself.module.css";
@@ -55,7 +55,6 @@ export function YourselfPage() {
         title={YOURSELF_PRICE.title}
         prices={PRICES}
         tone="coral"
-        badge={<Draft>{YOURSELF_PRICE.draft}</Draft>}
       >
         <div>
           <p>{YOURSELF_PRICE.terms}</p>
@@ -85,11 +84,11 @@ function Sayings() {
 }
 
 function Sessions() {
-  const { title, draft, sessions } = YOURSELF_SESSIONS;
+  const { title, sessions } = YOURSELF_SESSIONS;
   return (
     <section id="sesiones" className={styles.sessions}>
       <h2 className={shell.kicker}>
-        {title} <Draft>{draft}</Draft>
+        {title}
       </h2>
       <ol>
         {sessions.map(({ word, detail, skinShift }) => (

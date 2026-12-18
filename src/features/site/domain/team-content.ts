@@ -1,6 +1,6 @@
-import { FRANCISCA_LINKEDIN } from "./contact";
+import { AGUSTIN, FRANCISCA } from "./people";
 
-/** Texts of /equipos-ia. Pieces marked as draft are still to be confirmed and must never reach production. */
+/** Texts of /equipos-ia. */
 
 export const TEAM_HERO = {
   serviceName: "Deploy Your Team",
@@ -18,7 +18,6 @@ export const TEAM_OPENING = {
 
 export const TEAM_TOPICS = {
   title: "Qué trabajamos",
-  draft: "Borrador: temas y formato a confirmar",
   topics: [
     {
       title: "Comunicación",
@@ -48,21 +47,16 @@ export const TEAM_HOW = {
 
 export const TEAM_PEOPLE = {
   title: "Quiénes la dan",
-  photoSlot: "Acá va la foto",
   people: [
     {
-      name: ["Francisca", "Casas"],
+      ...FRANCISCA,
       description:
-        "Psicóloga, recruiter IT y coach laboral. Acompañó a más de 200 profesionales. Trabaja la parte de las personas: cómo se hablan, cómo deciden y qué les da miedo.",
-      image: "/site/skin-blue-tall.webp",
-      profile: { link: FRANCISCA_LINKEDIN, label: "Ver su LinkedIn" },
+        "Psicóloga, recruiter IT y coach laboral. Trabaja la parte de las personas: cómo se hablan, cómo deciden y qué les da miedo.",
     },
     {
-      name: ["Agustín", "Tabarcache"],
+      ...AGUSTIN,
       description:
-        "AI engineer. Hace el software de Deploy y trabaja con IA todos los días. Trabaja la parte técnica: qué hace bien, dónde se equivoca y cómo revisar lo que devuelve. [Texto a completar]",
-      image: "/site/skin-lime-tall.webp",
-      profile: null,
+        "AI engineer. Hace el software de Deploy y trabaja con IA todos los días. Trabaja la parte técnica: qué hace bien, dónde se equivoca y cómo revisar lo que devuelve.",
     },
   ],
 };

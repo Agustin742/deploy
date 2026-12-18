@@ -36,12 +36,9 @@ describe("YourselfPage", () => {
     expect(container.querySelectorAll("[style*='visibility']")).toHaveLength(0);
   });
 
-  it("keeps the marks of what is still to be confirmed", () => {
-    render(<YourselfPage />);
-    for (const mark of ["Propuesta a confirmar", "Precio a confirmar", "Acá va la foto"]) {
-      expect(screen.getByText(mark)).toBeTruthy();
-    }
-    expect(screen.getByText(/Matrícula \[a completar\]/)).toBeTruthy();
+  it("has no draft mark left, and says it does not take emergencies", () => {
+    const { container } = render(<YourselfPage />);
+    expect(container.textContent).not.toMatch(/a completar|a confirmar|Matrícula|la foto/i);
     expect(screen.getByText("No atendemos urgencias.")).toBeTruthy();
   });
 
