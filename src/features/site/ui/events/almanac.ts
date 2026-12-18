@@ -1,7 +1,7 @@
 import { clamp, Spring } from "../../domain/motion";
 import { LEAF_MOTIONS, type LeafKind } from "../../domain/paper/leaf-kinds";
 import { gridMesh, SHEET_HEIGHT, type Room, type SheetMesh } from "../../domain/paper/sheet";
-import { frogPose } from "../../domain/paper/swallow";
+import { COMING_UP_SECONDS, depthComingUp, frogHiding, frogPose, isSwallowed } from "../../domain/paper/swallow";
 import { liftCorner, progressOfPeel, RESTING_MESH } from "../../domain/paper/tear";
 import { PAPER_BACKS, printBinding, printLeaf } from "../../infrastructure/paper/leaf-print";
 import { createPaperRenderer, type PaperView, type SheetLook } from "../../infrastructure/paper/paper-renderer";
@@ -10,6 +10,8 @@ import { setFlag, type SceneTools } from "../motion/page-motion";
 const FLAT = gridMesh(1, 1);
 const FROG_MESH = gridMesh(1, 1);
 const FROG_URL = "/site/frog.webp";
+/** Still picture of the skin the rest of the site paints live. */
+const SKIN_URL = "/site/skin-leaf.webp";
 const BOARD_COLOR = [0.2, 0.21, 0.29] as const;
 /** Place of the mouth in the drawing of the frog, from its top left corner. */
 const MOUTH = [0.607, 0.53] as const;
@@ -31,12 +33,17 @@ const CORNER_FEEL = { stiffness: 120, damping: 15, mass: 1 };
 /** Swings a few times before it stops. */
 const SWAY_FEEL = { stiffness: 42, damping: 2.6, mass: 1 };
 
+/** Progress of the movement itself, once the corner is down. */
+const ownProgress = (progress: number) => clamp((progress - FLATTEN) / (1 - FLATTEN));
+
 interface Leaf {
   kind: LeafKind;
   source: HTMLElement;
   /** 0 in the calendar, 1 gone. */
   progress: number;
   leaving: boolean;
+  /** The frog had already swallowed it, so it comes up from below. */
+  comingUp: boolean;
   print: WebGLTexture | null;
   asked: boolean;
 }
@@ -71,7 +78,7 @@ export function createAlmanac({ part, signal }: SceneTools, sources: HTMLElement
   const tongue = part("tongue");
   const tongueTip = part("tongue-tip");
   const leaves = sources.map(
-    (source): Leaf => ({ kind: source.dataset.kind as LeafKind, source, progress: 0, leaving: false, print: null, asked: false }),
+    (source): Leaf => ({ kind: source.dataset.kind as LeafKind, source, progress: 0, leaving: false, comingUp: false, print: null, asked: false }),
   );
   const positions = new Map<SheetMesh, Float32Array>();
   const corner = new Spring(CORNER_AT_REST, CORNER_FEEL);
@@ -104,13 +111,14 @@ export function createAlmanac({ part, signal }: SceneTools, sources: HTMLElement
     leaf.asked = true;
     const { day = "", month = "", weekday = "", image } = leaf.source.dataset;
     const fonts = { sans: fontOf("events-stage"), serif: fontOf("events-title") };
-    const [picture] = await Promise.all([
+    const [picture, skin] = await Promise.all([
       image ? loadImage(image) : null,
+      leaf.kind === "frog" ? loadImage(SKIN_URL) : null,
       document.fonts.load(`500 80px ${fonts.sans}`),
       document.fonts.load(`400 80px ${fonts.serif}`),
     ]);
     if (signal.aborted || !leaf.asked || leaf.print) return;
-    const canvas = printLeaf(leaf.kind, { day, month, weekday, image: picture }, fonts);
+    const canvas = printLeaf(leaf.kind, { day, month, weekday, image: picture, skin }, fonts);
     leaf.print = canvas && renderer.print(canvas);
     stale = true;
   };
@@ -168,17 +176,19 @@ export function createAlmanac({ part, signal }: SceneTools, sources: HTMLElement
   const send = (leaf: Leaf, leaving: boolean) => {
     if (leaf.leaving === leaving) return;
     leaf.leaving = leaving;
+    if (!leaving && leaf.kind === "frog" && isSwallowed(ownProgress(leaf.progress))) leaf.comingUp = true;
     if (leaving && leaf.progress === 0 && leaf.kind === "classic") leaf.progress = progressOfPeel(corner.value);
     sway.velocity += leaving ? 0.32 : -0.2;
   };
 
   const advanceLeaves = (dt: number) => {
     leaves.forEach((leaf, i) => {
-      const step = dt / LEAF_MOTIONS[leaf.kind].seconds;
+      const step = dt / (leaf.comingUp ? COMING_UP_SECONDS * COMING_BACK_FASTER : LEAF_MOTIONS[leaf.kind].seconds);
       if (leaf.leaving) leaf.progress = clamp(leaf.progress + step);
       // The ones under a leaf that comes back wait, and take their place once it covers them.
       else if (i === current || leaf.progress < 1) leaf.progress = clamp(leaf.progress - step * COMING_BACK_FASTER);
     });
+    for (const leaf of leaves) if (!isMoving(leaf) && (leaf.progress === 0) !== leaf.leaving) leaf.comingUp = false;
     if (leaves[current]?.progress === 0) for (const leaf of leaves.slice(current)) leaf.progress = 0;
   };
 
@@ -221,21 +231,26 @@ export function createAlmanac({ part, signal }: SceneTools, sources: HTMLElement
     renderer.sheet(FLAT, out, { ...look, sway: sway.value });
   };
 
-  const paintResting = (lift: number, look: SheetLook) => {
+  const paintResting = (lift: number, look: SheetLook, below = 0) => {
     const out = positionsOf(RESTING_MESH);
     liftCorner(lift, out);
+    if (below) for (let o = 1; o < out.length; o += 3) out[o] -= below;
     renderer.sheet(RESTING_MESH, out, { ...look, sway: sway.value });
   };
 
-  const paintMoving = ({ kind, print: leafPrint, progress }: Leaf) => {
+  const paintMoving = ({ kind, print: leafPrint, progress, comingUp }: Leaf) => {
     const look: SheetLook = { print: leafPrint, back: PAPER_BACKS[kind], torn: "sheet" };
+    if (comingUp) {
+      paintResting(corner.value, look, depthComingUp(progress, room));
+      return;
+    }
     const peels = kind === "classic";
     if (!peels && progress < FLATTEN) {
       paintResting(corner.value * (1 - progress / FLATTEN), look);
       return;
     }
     const { mesh, place } = LEAF_MOTIONS[kind];
-    const own = peels ? progress : (progress - FLATTEN) / (1 - FLATTEN);
+    const own = peels ? progress : ownProgress(progress);
     const out = positionsOf(mesh);
     place(own, room, out);
     // The frog is in front of its leaf: a shadow would fall on its face.
@@ -278,8 +293,8 @@ export function createAlmanac({ part, signal }: SceneTools, sources: HTMLElement
 
   /** Painted between the calendar and the sheet: in front of one, and the other goes into its mouth. */
   const paintFrog = () => {
-    const { progress } = leaves[leaves.length - 1];
-    const { rise, tongue: tip, gulp } = frogPose(clamp((progress - FLATTEN) / (1 - FLATTEN)), room);
+    const { progress, comingUp } = leaves[leaves.length - 1];
+    const { rise, tongue: tip, gulp } = comingUp ? frogHiding(progress) : frogPose(ownProgress(progress), room);
     const chewing = Math.sin(gulp * Math.PI * 4) * (1 - gulp);
     placeTongue(tip);
     if (rise === 0 || !frogPrint) return;

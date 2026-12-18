@@ -7,6 +7,8 @@ export interface LeafContent {
   month: string;
   weekday: string;
   image: HTMLImageElement | null;
+  /** Skin of the frog, only for its leaf. */
+  skin: HTMLImageElement | null;
 }
 
 const WIDTH = 1000;
@@ -171,22 +173,23 @@ function squared(pen: Pen, { day, month, weekday, image }: LeafContent): void {
   });
 }
 
-/** The skin of the frog, drawn flat. */
-function frog(pen: Pen, { day, month, weekday, image }: LeafContent): void {
+/** A piece of the skin of the frog. */
+function frog(pen: Pen, { day, month, weekday, image, skin }: LeafContent): void {
   const { g } = pen;
   g.fillStyle = BLUE;
   g.fillRect(0, 0, WIDTH, HEIGHT);
-  g.fillStyle = LIME;
-  for (const [x, y, rx, ry, turn] of [[905, 175, 120, 92, 0.5], [735, 95, 44, 36, 0], [965, 395, 56, 74, 0.2], [60, 1240, 150, 110, -0.4], [265, 1285, 52, 40, 0], [30, 1020, 60, 44, 0.6]]) {
-    g.beginPath();
-    g.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
-    g.fill();
+  if (skin) {
+    paste(g, skin, 0, 0, WIDTH, HEIGHT);
+    // Keeps the white text clear of the light of the skin.
+    g.shadowColor = "rgba(3,4,12,.75)";
+    g.shadowBlur = 34;
   }
   write(pen, month, 64, 195, { size: 118, color: "#fff" });
   write(pen, day, 34, image ? 690 : 830, { size: image ? 620 : 820, color: "#fff", tight: -0.08 });
   write(pen, weekday, WIDTH - 60, HEIGHT - 62, { size: 84, color: "#fff", align: "right", family: "serif", weight: 400, tight: -0.02 });
   if (!image) return;
   g.save();
+  g.shadowColor = "transparent";
   g.beginPath();
   g.roundRect(130, 745, WIDTH - 130, 430, [215, 0, 0, 215]);
   g.clip();

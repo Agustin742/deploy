@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bounceHeight } from "./crumple";
 import { LEAF_MOTIONS, leafKinds, type LeafKind } from "./leaf-kinds";
-import type { Room } from "./sheet";
-import { frogPose } from "./swallow";
+import { SHEET_HEIGHT, type Room } from "./sheet";
+import { depthComingUp, frogHiding, frogPose } from "./swallow";
 import { curl, progressOfPeel, RESTING_MESH, tear } from "./tear";
 
 const room: Room = { left: -2.4, right: 0.9, top: 0.9, bottom: -1, mouth: [0.2, -0.7] };
@@ -81,4 +81,11 @@ it("goes on tearing from where the hand left the corner", () => {
   tear.place(progress, room, torn);
   curl(RESTING_MESH, 0.5, 0.1 + progress * 2 * 0.07, pulled);
   torn.forEach((value, i) => expect(value).toBeCloseTo(pulled[i], 2));
+});
+
+it("brings the swallowed sheet up from below while the frog hides", () => {
+  expect(SHEET_HEIGHT / 2 - depthComingUp(1, room)).toBeLessThan(room.bottom);
+  expect(depthComingUp(0, room)).toBe(0);
+  expect(frogHiding(1)).toEqual(frogPose(1, room));
+  expect(frogHiding(0).rise).toBe(0);
 });

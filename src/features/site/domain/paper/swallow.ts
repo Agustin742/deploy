@@ -1,5 +1,5 @@
 import { clamp, mix, smooth } from "../motion";
-import { during, gridMesh, type PaperMotion, type Room } from "./sheet";
+import { during, gridMesh, SHEET_HEIGHT, type PaperMotion, type Room } from "./sheet";
 
 const MESH = gridMesh(26, 34);
 /** Where the tongue sticks to the sheet. */
@@ -41,6 +41,15 @@ export interface FrogPose {
   /** 0 to 1 while it swallows. */
   gulp: number;
 }
+
+/** Once swallowed, the sheet does not come out of the mouth: it comes up from below while the frog hides. */
+export const isSwallowed = (progress: number): boolean => progress >= PULL_END;
+export const COMING_UP_SECONDS = 1.1;
+
+/** How far below its place the sheet is, from 1, out of sight, to 0. */
+export const depthComingUp = (progress: number, { bottom }: Room): number => (SHEET_HEIGHT / 2 - bottom + 0.15) * progress * progress * progress;
+
+export const frogHiding = (progress: number): FrogPose => ({ rise: smooth(during(progress, 0.3, 1)), tongue: null, gulp: 1 });
 
 /** What the frog does while the sheet goes. */
 export function frogPose(progress: number, { mouth }: Room): FrogPose {
