@@ -1,0 +1,479 @@
+/*
+ * Look shared by the public pages of Somos Deploy. Everything hangs from `.site`, so nothing here can reach the
+ * employability tool. `:where()` keeps the base rules weak: any class of a page wins over them.
+ */
+.site {
+  --night: #03040c;
+  --blue: #253ff6;
+  --lime: #dcf166;
+  --coral: #ff7448;
+  --paper: #f4f5f7;
+  --ink: #10121f;
+  --soft: #565b70;
+  --muted: #b9bfd6;
+  --pad: clamp(22px, 5vw, 84px);
+  --serif: var(--font-newsreader), Georgia, serif;
+  --sans: var(--font-instrument), system-ui, sans-serif;
+  --heavy: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: linear(
+    0,
+    0.009,
+    0.037 2.1%,
+    0.153 4.7%,
+    0.6 11.7%,
+    0.822 15.8%,
+    0.976 20%,
+    1.06 24.6%,
+    1.086 29.2%,
+    1.079 34%,
+    1.02 47%,
+    0.995 57%,
+    0.993 68%,
+    1
+  );
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow-x: clip;
+  background: var(--night);
+  color: #fff;
+  font: 400 18px/1.6 var(--sans);
+}
+:where(.site) :is(h1, h2, h3) {
+  font-family: var(--sans);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+:where(.site) h1 {
+  font-size: clamp(2.7rem, min(6vw, 12.2vh), 6rem);
+}
+:where(.site) h2 {
+  font-size: clamp(2.6rem, min(6vw, 12vh), 6rem);
+}
+:where(.site) section {
+  position: relative;
+}
+.site ::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+:where(.site) :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 6px;
+}
+/* Sections get the focus after a jump from the menu; the jump itself is the feedback. */
+.site [tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* Native scrollbar, only dressed. The attribute is there only while a page of the site is on screen. */
+html:has(.site)[data-site-track] {
+  --track: #03040c;
+}
+html:has(.site)[data-site-track="paper"] {
+  --track: #f4f5f7;
+}
+html:has(.site)[data-site-track="lime"] {
+  --track: #dcf166;
+}
+html:has(.site)[data-site-track="blue"] {
+  --track: #253ff6;
+}
+html:has(.site)[data-site-track="coral"] {
+  --track: #ff7448;
+}
+html:has(.site)[data-site-track]::-webkit-scrollbar {
+  width: 12px;
+}
+html:has(.site)[data-site-track]::-webkit-scrollbar-track {
+  background: var(--track);
+}
+html:has(.site)[data-site-track]::-webkit-scrollbar-thumb {
+  background: #6d7594;
+  border: 4px solid var(--track);
+  border-radius: 9px;
+}
+html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
+  background: #dcf166;
+  border-width: 3px;
+}
+
+.skin {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  background: var(--night);
+}
+
+/* ---- Header ---- */
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 20px var(--pad);
+  color: #fff;
+  transition:
+    color 0.4s,
+    background 0.4s,
+    opacity 0.3s,
+    visibility 0.3s,
+    translate 0.8s var(--heavy);
+}
+/* Keeps the menu readable over the skin */
+.header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -60px;
+  background: linear-gradient(#03040ce0, #03040c00);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.header[data-tone]::before,
+.header[data-bare]::before {
+  opacity: 0;
+}
+.header[data-tone="night"] {
+  background: var(--night);
+}
+.header[data-tone="blue"] {
+  background: var(--blue);
+}
+.header[data-tone="paper"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+.header[data-tone="lime"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+.header[data-away] {
+  translate: 0 -110%;
+}
+.header:focus-within {
+  translate: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+.brand img {
+  transition: rotate 0.9s var(--spring);
+}
+.brand:hover img {
+  rotate: -18deg;
+}
+.nav {
+  display: flex;
+  gap: 34px;
+  font-size: 16px;
+}
+.roll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.5;
+}
+.roll span {
+  display: block;
+  transition: translate 0.75s var(--spring);
+}
+.roll::after {
+  content: attr(data-label) / "";
+  position: absolute;
+  left: 0;
+  top: 100%;
+  transition: translate 0.75s var(--spring);
+}
+.roll:hover span,
+.roll:hover::after {
+  translate: 0 -100%;
+}
+
+/* ---- Shared pieces ---- */
+.cta {
+  display: inline-block;
+  padding: 18px 32px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+  transition: background 0.3s;
+}
+.cta:hover {
+  background: #fff;
+}
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 600px;
+}
+.intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: 90px var(--pad) 40px;
+}
+.intro h1 {
+  max-width: 9.6em;
+}
+.intro .serviceName {
+  margin-bottom: clamp(14px, 3vh, 28px);
+  color: var(--muted);
+  font: 400 clamp(1.3rem, 1.7vw, 1.7rem) / 1 var(--serif);
+}
+.intro .lead {
+  max-width: 29em;
+  margin: clamp(20px, 3.6vh, 34px) 0;
+  color: #d5d9e8;
+  font-size: clamp(17px, 1.35vw, 20px);
+}
+.intro small {
+  display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.kicker {
+  margin-bottom: clamp(24px, 5vh, 52px);
+  font: 400 clamp(1.8rem, 2.6vw, 2.5rem) / 1.15 var(--serif);
+  letter-spacing: -0.015em;
+}
+.draft {
+  display: inline-block;
+  padding: 6px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: 500 15px/1.3 var(--sans);
+  letter-spacing: 0;
+}
+
+/* Text that lights up word by word with the scroll. Without script it is fully lit. */
+.reading {
+  padding: 8vh var(--pad) clamp(110px, 22vh, 220px);
+}
+.reading p {
+  max-width: 19em;
+  font-size: clamp(1.75rem, 3.5vw, 3.3rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
+}
+.reading p + p {
+  margin-top: 0.7em;
+}
+.reading span {
+  transition: color 0.35s;
+}
+.reading[data-armed] span:not([data-lit]) {
+  color: #4a5172;
+}
+
+.person {
+  display: flex;
+  align-items: flex-end;
+  min-height: min(100svh, 900px);
+  padding: clamp(120px, 22vh, 240px) var(--pad) clamp(50px, 9vh, 96px);
+  overflow: hidden;
+  background: var(--night);
+}
+.person img {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  mask: linear-gradient(90deg, transparent, #000 45%);
+}
+.person > div {
+  position: relative;
+  max-width: 38em;
+}
+.person h2 {
+  margin-bottom: 28px;
+}
+.person p {
+  max-width: 30em;
+  color: #e2e5f1;
+}
+.person p + p {
+  margin-top: 14px;
+}
+.person div a {
+  display: inline-block;
+  margin-top: 24px;
+  color: var(--lime);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.slot {
+  position: absolute;
+  right: var(--pad);
+  top: 32px;
+  padding: 4px 12px;
+  background: var(--night);
+  font-size: 15px;
+}
+
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: clamp(30px, 6vw, 100px);
+  padding: clamp(100px, 19vh, 200px) var(--pad);
+}
+.faq h2 {
+  font-size: clamp(2.4rem, 4.6vw, 4.6rem);
+}
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: clamp(1.2rem, 1.8vw, 1.7rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  transition: color 0.3s;
+}
+.faq summary:hover {
+  color: var(--lime);
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor 0 0) 50% / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) 50% / 2px 100% no-repeat;
+  transition: rotate 0.6s var(--heavy);
+}
+.faq [open] i {
+  rotate: 45deg;
+}
+.faq details p {
+  max-width: 36em;
+  padding: 0 40px 26px 0;
+  color: var(--muted);
+}
+
+/* ---- Footer: the skin lights up again behind the last question ---- */
+.footer {
+  position: relative;
+  height: 130vh;
+}
+.closing {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 560px;
+  padding: 0 var(--pad) 30px;
+}
+.ask {
+  margin: auto 0;
+  padding: 70px 0 8vh;
+}
+.ask h2 {
+  max-width: 8.6em;
+}
+.ask p {
+  max-width: 24em;
+  margin: 26px 0 34px;
+  color: #dde1f5;
+  font-size: 20px;
+  line-height: 1.5;
+}
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  color: #c3c8de;
+  font-size: 14px;
+}
+.legal a {
+  text-decoration: underline;
+}
+
+@media (max-width: 820px) {
+  .header {
+    padding-block: 16px;
+  }
+  .nav {
+    gap: 20px;
+  }
+  .nav a[data-section] {
+    display: none;
+  }
+  :where(.site) h1 {
+    font-size: clamp(2.5rem, min(11.6vw, 6.6vh), 4rem);
+  }
+  .intro {
+    justify-content: flex-start;
+    padding-top: 104px;
+  }
+  .intro .lead {
+    margin: 18px 0 22px;
+    line-height: 1.5;
+  }
+  .intro .serviceName {
+    margin-bottom: 14px;
+  }
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .person {
+    padding-top: 62vh;
+  }
+  .person img {
+    width: 100%;
+    height: 66vh;
+    mask: linear-gradient(#000 55%, transparent);
+  }
+  .ask {
+    margin: 0;
+    padding: 88px 0 0;
+  }
+  .ask p {
+    margin: 18px 0 24px;
+    font-size: 18px;
+  }
+  .legal {
+    margin-top: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site *::before,
+  .site *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+  .footer {
+    height: 100svh;
+  }
+}
