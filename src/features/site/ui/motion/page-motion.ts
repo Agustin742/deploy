@@ -15,6 +15,10 @@ const MAX_FRAME_SECONDS = 0.05;
 /** A jump longer than this many screens is not followed all the way. */
 const LONGEST_TRAIL = 2.5;
 const HAND_REST_MS = 1400;
+/** A link inside the page does not travel through every scene on the way: the page fades, moves and comes back. */
+const FADE_OUT_MS = 280;
+const FADE_IN_MS = 650;
+const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
 
 export interface Box {
   top: number;
@@ -242,12 +246,39 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
     window.scrollTo({ top: scene.anchorTop?.(target) ?? ownTop, behavior });
   };
 
+  let jumping = false;
+  /** Fades the page out, lands on the target with its scenes already in place, and brings the page back. */
+  const fadeTo = async (target: HTMLElement) => {
+    jumping = true;
+    const content = root.querySelector<HTMLElement>("main");
+    const fading = [content, footer, parts("skin")[0]].filter((element): element is HTMLElement => !!element);
+    const leaving = fading.map(
+      (element) =>
+        element.animate({ opacity: [1, 0] }, { duration: FADE_OUT_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" })
+          .finished,
+    );
+    await Promise.all(leaving).catch(() => undefined);
+    if (signal.aborted) return;
+    goTo(target, "instant");
+    trail.jumpTo(window.scrollY);
+    await new Promise(requestAnimationFrame);
+    for (const element of fading) {
+      element.getAnimations().forEach((animation) => animation.cancel());
+      element.animate(
+        { opacity: [0, 1], transform: element === content ? ["translateY(28px)", "none"] : ["none", "none"] },
+        { duration: FADE_IN_MS, easing: SETTLE },
+      );
+    }
+    jumping = false;
+  };
+
   const scrollToAnchor = (event: MouseEvent) => {
     const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href^='#']");
     const target = sectionOf(link?.getAttribute("href"));
     if (!target) return;
     event.preventDefault();
-    goTo(target, still ? "instant" : "smooth");
+    if (still) goTo(target, "instant");
+    else if (!jumping) void fadeTo(target);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };
