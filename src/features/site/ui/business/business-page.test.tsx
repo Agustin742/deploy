@@ -18,9 +18,11 @@ describe("BusinessPage", () => {
   });
 
   it("leaves the way into the tool out of the menu: the tool belongs to Deploy Your Career", () => {
-    render(<BusinessPage />);
+    const { container } = render(<BusinessPage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+    expect(menu.getByRole("link", { name: "Precios" }).getAttribute("href")).toBe("#precio");
+    expect(container.querySelector("#precio")).not.toBeNull();
   });
 
   it("shows every text without script: nothing is dimmed until the movement starts", () => {

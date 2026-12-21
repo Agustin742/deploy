@@ -20,7 +20,6 @@ import { YourselfMotion } from "./yourself-motion";
 
 const SECTIONS: SectionLink[] = [
   { href: "#sesiones", label: "Las sesiones" },
-  { href: "#precio", label: "Precio" },
 ];
 
 const PRICES = YOURSELF_PRICE.prices.map((price) => ({ ...price, note: YOURSELF_PRICE.note }));
@@ -32,6 +31,7 @@ export function YourselfPage() {
   return (
     <SitePage
       sections={SECTIONS}
+      pricesHref="#precio"
       motion={<YourselfMotion />}
       legalNote={<span>No atendemos urgencias.</span>}
       closing={

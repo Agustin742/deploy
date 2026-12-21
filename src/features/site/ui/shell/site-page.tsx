@@ -23,13 +23,15 @@ interface SitePageProps {
   legalNote?: ReactNode;
   /** Gradient that keeps the menu readable over the skin. */
   headerShade?: "none" | "soft" | "strong";
+  /** Where "Precios" leads: the prices of the page, or the contact when the page has none. */
+  pricesHref?: string;
   /** The way into the tool. Only Deploy Your Career shows it: the tool is part of that service alone. */
   appLink?: boolean;
   children: ReactNode;
 }
 
 /** Frame every page of the site shares: menu, live skin behind, content and closing. */
-export function SitePage({ sections, motion, closing, legalNote, headerShade = "soft", appLink = false, children }: SitePageProps) {
+export function SitePage({ sections, motion, closing, legalNote, headerShade = "soft", pricesHref = "#contacto", appLink = false, children }: SitePageProps) {
   return (
     <div className={styles.site} data-site>
       {motion}
@@ -42,6 +44,7 @@ export function SitePage({ sections, motion, closing, legalNote, headerShade = "
           {sections.map(({ href, label }) => (
             <RollLink key={href} href={href} label={label} section />
           ))}
+          <RollLink href={pricesHref} label="Precios" />
           {appLink && <RollLink href={APP_PATH} label="Ingresar" />}
           <RollLink href="#contacto" label="Contacto" />
         </nav>

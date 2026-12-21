@@ -10,9 +10,14 @@ import { CareerPage } from "./career-page";
 describe("CareerPage", () => {
   afterEach(cleanup);
 
+  it("speaks to anyone looking for a job, not only to people in IT", () => {
+    const { container } = render(<CareerPage />);
+    expect(container.textContent).not.toMatch(/\bIT\b/);
+  });
+
   it("says what it offers and opens a chat", () => {
     render(<CareerPage />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Te acompañamos a buscar trabajo en IT.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Te acompañamos a buscar trabajo.");
     for (const link of screen.getAllByRole("link", { name: "Escribinos por WhatsApp" })) {
       expect(link.getAttribute("href")).toContain(`https://wa.me/${WHATSAPP_NUMBER}?text=`);
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -24,6 +29,13 @@ describe("CareerPage", () => {
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/app");
     expect(screen.getByRole("link", { name: "Ya tengo cuenta" }).getAttribute("href")).toBe("/app");
+  });
+
+  it("leads from the menu straight to its prices", () => {
+    const { container } = render(<CareerPage />);
+    const menu = within(screen.getByRole("navigation", { name: "Principal" }));
+    expect(menu.getAllByRole("link", { name: "Precios" }).map((link) => link.getAttribute("href"))).toEqual(["#precios"]);
+    expect(container.querySelector("#precios")).not.toBeNull();
   });
 
   it("shows the price of each country, with and without the discount", () => {

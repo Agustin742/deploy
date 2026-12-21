@@ -17,6 +17,7 @@ describe("HomePage", () => {
     render(<HomePage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+    expect(menu.getByRole("link", { name: "Precios" }).getAttribute("href")).toBe("#contacto");
   });
 
   it("leads to each of the four services", () => {

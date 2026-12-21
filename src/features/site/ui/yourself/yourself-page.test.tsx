@@ -24,8 +24,8 @@ describe("YourselfPage", () => {
     render(<YourselfPage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+    expect(menu.getByRole("link", { name: "Precios" }).getAttribute("href")).toBe("#precio");
     expect(menu.getByRole("link", { name: "Las sesiones" }).getAttribute("href")).toBe("#sesiones");
-    expect(menu.getByRole("link", { name: "Precio" }).getAttribute("href")).toBe("#precio");
   });
 
   it("shows every text without script: nothing is armed, hidden or dimmed until the movement starts", () => {

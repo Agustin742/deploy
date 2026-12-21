@@ -28,6 +28,7 @@ describe("TeamPage", () => {
     expect(menu.getByRole("link", { name: "Los temas" }).getAttribute("href")).toBe("#temas");
     expect(menu.getByRole("link", { name: "Cómo se arma" }).getAttribute("href")).toBe("#como");
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+    expect(menu.getByRole("link", { name: "Precios" }).getAttribute("href")).toBe("#contacto");
   });
 
   it("shows every text without script: nothing is dimmed or hidden until the movement starts", () => {

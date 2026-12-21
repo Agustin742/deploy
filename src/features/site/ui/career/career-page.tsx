@@ -26,7 +26,6 @@ import styles from "./career.module.css";
 
 const SECTIONS: SectionLink[] = [
   { href: "#herramienta", label: "La herramienta" },
-  { href: "#precios", label: "Precios" },
 ];
 
 const PRICES: CountryPriceOption[] = SESSION_PRICES.map(({ country, base, promo }) => ({
@@ -48,11 +47,12 @@ function freeReviewName(): string {
 
 const writeUs = <Cta link={contactLink()}>{CAREER_HERO.action}</Cta>;
 
-/** /empleo: accompaniment to find a job in IT, and the tool that comes with it. */
+/** /empleo: accompaniment to find a job in any field, and the tool that comes with it. */
 export function CareerPage() {
   return (
     <SitePage
       sections={SECTIONS}
+      pricesHref="#precios"
       appLink
       motion={<CareerMotion />}
       legalNote={<p>{CAREER_CLOSING.legalNote}</p>}

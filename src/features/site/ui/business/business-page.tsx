@@ -31,6 +31,7 @@ export function BusinessPage() {
   return (
     <SitePage
       sections={SECTIONS}
+      pricesHref="#precio"
       motion={<BusinessMotion />}
       closing={
         <>
@@ -110,7 +111,7 @@ function Change() {
 function Price() {
   const { currency, amount, terms, afterTitle, after } = BUSINESS_PRICE;
   return (
-    <section className={styles.price}>
+    <section id="precio" className={styles.price}>
       <p className={styles.amount}>
         <small>{currency}</small> {amount}
       </p>
