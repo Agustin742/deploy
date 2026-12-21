@@ -26,7 +26,7 @@ export const OFERTA_DATA: Offer = {
     },
     {
       n: "Optimización de CV",
-      d: "Tu CV redactado para el mercado IT de Latinoamérica.",
+      d: "Tu CV redactado para el puesto que buscás.",
       inc: [
         "Redacción y estructura profesional",
         "Palabras clave para los filtros de selección"
@@ -44,7 +44,7 @@ export const OFERTA_DATA: Offer = {
       n: "Preparación para entrevistas",
       d: "Practicá y llegá a la entrevista con seguridad.",
       inc: [
-        "Preguntas frecuentes del rubro IT",
+        "Preguntas frecuentes de tu rubro",
         "Devolución sobre tus respuestas"
       ]
     },

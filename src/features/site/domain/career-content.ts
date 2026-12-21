@@ -5,8 +5,8 @@ import { PROMO_DISCOUNT } from "@/features/offer/domain/prices";
 export const CAREER_SERVICE_NAME = "Deploy Your Career";
 
 export const CAREER_HERO = {
-  title: "Te acompañamos a buscar trabajo en IT.",
-  lead: "Sesiones uno a uno con una persona que conoce el mercado y una herramienta para seguir tus postulaciones, tu plan y tus tareas. Para profesionales de Latinoamérica, de trainee a senior.",
+  title: "Te acompañamos a buscar trabajo.",
+  lead: "Sesiones uno a uno con una persona que conoce el mercado y una herramienta para seguir tus postulaciones, tu plan y tus tareas. Para cualquier rubro, en toda Latinoamérica.",
   action: "Escribinos por WhatsApp",
   signIn: "Ya tengo cuenta",
   note: "La primera revisión de tu CV y tu LinkedIn es gratis.",
@@ -14,7 +14,7 @@ export const CAREER_HERO = {
 
 export const CAREER_COMPANION = {
   title: "Una persona te acompaña en cada paso",
-  lead: "Tu mentor/a conoce el mercado IT y sigue tu búsqueda con vos. La herramienta ordena los datos; las decisiones las charlan entre personas.",
+  lead: "Tu mentor/a conoce el mercado laboral y sigue tu búsqueda con vos. La herramienta ordena los datos; las decisiones las charlan entre personas.",
 };
 
 export interface CareerStep {
@@ -120,7 +120,7 @@ export const CAREER_EXTRAS = {
       productName: "Optimización de CV",
       word: "CV",
       detail:
-        "Tu CV redactado para el mercado IT de Latinoamérica, con las palabras clave que buscan los filtros de selección.",
+        "Tu CV redactado para el puesto que buscás, con las palabras clave que buscan los filtros de selección.",
     },
     {
       productName: "Optimización de LinkedIn",
@@ -131,7 +131,7 @@ export const CAREER_EXTRAS = {
     {
       productName: "Preparación para entrevistas",
       word: "Entrevistas",
-      detail: "Practicás con preguntas frecuentes del rubro IT y te decimos qué mejorar de tus respuestas.",
+      detail: "Practicás con las preguntas frecuentes de tu rubro y te decimos qué mejorar de tus respuestas.",
     },
     {
       productName: "Estrategia de networking",
@@ -204,7 +204,7 @@ export const CAREER_QUESTIONS = [
   },
   {
     question: "¿Para quién es?",
-    answer: "Para profesionales IT de Latinoamérica: trainee, junior, semi senior y senior.",
+    answer: "Para cualquier persona de Latinoamérica que esté buscando trabajo, de cualquier rubro y en cualquier etapa de su carrera.",
   },
 ];
 
