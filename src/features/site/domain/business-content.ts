@@ -25,7 +25,7 @@ export const BUSINESS_THOUGHTS = {
 export const BUSINESS_AUDIENCE = {
   title: "Es para vos si",
   paragraphs: [
-    "Tenés un negocio propio con equipo y facturás entre USD 5.000 y 10.000 por mes.",
+    "Tenés un negocio propio con equipo y facturás más de USD 10.000 por mes.",
     "Sabés que podrías facturar más, pero seguís haciendo todo vos.",
     "Querés crecer y todavía no sabés por dónde empezar.",
   ],
