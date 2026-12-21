@@ -22,12 +22,12 @@ describe("TeamPage", () => {
     }
   });
 
-  it("has the menu entries of its own sections and the way into the tool", () => {
+  it("has the menu entries of its own sections, without the way into the tool of Deploy Your Career", () => {
     render(<TeamPage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.getByRole("link", { name: "Los temas" }).getAttribute("href")).toBe("#temas");
     expect(menu.getByRole("link", { name: "Cómo se arma" }).getAttribute("href")).toBe("#como");
-    expect(menu.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/app");
+    expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
   });
 
   it("shows every text without script: nothing is dimmed or hidden until the movement starts", () => {

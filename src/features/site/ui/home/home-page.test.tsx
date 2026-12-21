@@ -13,6 +13,12 @@ describe("HomePage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Somos Deploy" })).toBeTruthy();
   });
 
+  it("leaves the way into the tool out of the menu: the tool belongs to Deploy Your Career", () => {
+    render(<HomePage />);
+    const menu = within(screen.getByRole("navigation", { name: "Principal" }));
+    expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+  });
+
   it("leads to each of the four services", () => {
     render(<HomePage />);
     for (const { name, path } of SITE_SERVICES) {

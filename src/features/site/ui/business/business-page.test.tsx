@@ -17,10 +17,10 @@ describe("BusinessPage", () => {
     }
   });
 
-  it("keeps the way into the tool in the menu", () => {
+  it("leaves the way into the tool out of the menu: the tool belongs to Deploy Your Career", () => {
     render(<BusinessPage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
-    expect(menu.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/app");
+    expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
   });
 
   it("shows every text without script: nothing is dimmed until the movement starts", () => {

@@ -53,6 +53,7 @@ export function CareerPage() {
   return (
     <SitePage
       sections={SECTIONS}
+      appLink
       motion={<CareerMotion />}
       legalNote={<p>{CAREER_CLOSING.legalNote}</p>}
       closing={

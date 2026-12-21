@@ -20,10 +20,10 @@ describe("YourselfPage", () => {
     }
   });
 
-  it("keeps the way into the tool in the menu, and the sections of the page", () => {
+  it("has the sections of the page in the menu, without the way into the tool of Deploy Your Career", () => {
     render(<YourselfPage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
-    expect(menu.getByRole("link", { name: "Ingresar" }).getAttribute("href")).toBe("/app");
+    expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
     expect(menu.getByRole("link", { name: "Las sesiones" }).getAttribute("href")).toBe("#sesiones");
     expect(menu.getByRole("link", { name: "Precio" }).getAttribute("href")).toBe("#precio");
   });
