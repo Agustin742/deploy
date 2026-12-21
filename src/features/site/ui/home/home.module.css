@@ -77,7 +77,8 @@ html[data-site-opening] canvas:has(~ main .opening) {
 }
 .title {
   flex: none;
-  width: 4.75em;
+  /* As wide as the longest phrase, "Your Business", so the aside never moves. */
+  width: 6.25em;
   font-size: 1em;
   line-height: 0.94;
   text-wrap: initial;
@@ -627,7 +628,7 @@ div:has(> .closingTitle) {
     align-items: flex-start;
     gap: 22px;
     margin-bottom: 40px;
-    font-size: clamp(3.2rem, min(17vw, 11vh), 6rem);
+    font-size: clamp(2.6rem, min(14.5vw, 11vh), 6rem);
   }
   .title {
     width: auto;

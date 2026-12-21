@@ -42,7 +42,7 @@ const NEEDS: Record<(typeof SITE_SERVICES)[number]["id"], Need> = {
 /** Each service told from the need that brings people to it. */
 export const HOME_WAYS = SITE_SERVICES.map((service) => ({ service, ...NEEDS[service.id] }));
 
-export const HOME_NAME = { title: ["Somos", "Deploy"] as const, aside: "El trabajo da trabajo." };
+export const HOME_NAME = { title: ["Somos", "Deploy"] as const, aside: "Crecer con la tecnología, no contra ella." };
 
 export const HOME_STATEMENT =
   "Somos Deploy es una consultora de psicología laboral y software. Acompañamos a personas que buscan empleo, a dueños de negocios, a equipos que están cambiando su forma de trabajar y a quien quiere cambiar algo propio.";

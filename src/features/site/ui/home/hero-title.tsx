@@ -9,7 +9,16 @@ const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
 const ROTATION_MS = 4200;
 
 /** 0 is the name of the company; 1 to 4 are the needs, in the order of the links. */
-const PHRASES = [HOME_NAME, ...HOME_WAYS.map(({ title, thought }) => ({ title, aside: thought }))];
+const PHRASES: { title: readonly string[]; aside: string }[] = [
+  HOME_NAME,
+  ...HOME_WAYS.map(({ thought, service }) => ({ title: serviceTitle(service.name), aside: thought })),
+];
+
+/** "Deploy Your Business" in two lines: "Deploy" alone, then the rest. */
+function serviceTitle(name: string): [string, string] {
+  const [first, ...rest] = name.split(" ");
+  return [first, rest.join(" ")];
+}
 
 const movesAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
