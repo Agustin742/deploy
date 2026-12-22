@@ -4,7 +4,7 @@
 //   node scripts/mp-probe.mjs payment            creates a one-time payment (Checkout Pro, up to 3 instalments)
 //   node scripts/mp-probe.mjs show <id>          reads a subscription back
 // Keys live in .env.mercadopago.local (ignored by git). The token is never printed.
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = ".env.mercadopago.local";
 const API = "https://api.mercadopago.com";
@@ -22,7 +22,26 @@ if (!existsSync(ENV_FILE)) {
 process.loadEnvFile(ENV_FILE);
 const token = process.env.MP_TEST_ACCESS_TOKEN?.trim();
 const buyer = process.env.MP_TEST_BUYER_EMAIL?.trim();
-if (!token) fail(`MP_TEST_ACCESS_TOKEN is empty in ${ENV_FILE}.`);
+if (!token) fail(`MP_TEST_ACCESS_TOKEN is empty in ${ENV_FILE}. What each line has (values hidden):\n${describeLines()}`);
+
+/** What each line of the keys file holds, without any value, to find a misplaced token. */
+function describeLines() {
+  return readFileSync(ENV_FILE, "utf8")
+    .split(/\r?\n/)
+    .map((line, i) => {
+      const text = line.trim();
+      const [, name, value] = /^(MP_TEST_[A-Z_]+)\s*=(.*)$/.exec(text) ?? [];
+      const what = !text
+        ? "blank"
+        : name
+          ? `${name}: ${value.trim() ? `has a value of ${value.trim().length} characters` : "EMPTY"}`
+          : text.startsWith("#")
+            ? `comment of ${text.length} characters (ignored)`
+            : `loose text of ${text.length} characters, not next to any "="`;
+      return `  line ${i + 1}: ${what}`;
+    })
+    .join("\n");
+}
 
 async function call(method, path, body) {
   const response = await fetch(`${API}${path}`, {

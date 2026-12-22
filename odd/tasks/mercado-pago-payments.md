@@ -24,9 +24,9 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - T3 Payments ledger (S7). Inline. Pending.
 - T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Pending, needs T1.
 - T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1.
-- T6 Coach limits (S2, S9). Inline. Pending.
+- T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
 - T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending.
-- T8 Go live: production keys, one small real payment and its refund. Pending.
+- T8 Go live: production keys, one small real payment and its refund. Pending. After the deploy, check that someone enabled by hand can still sign in, not only `/api/health`.
 
 ## Log
 
@@ -35,3 +35,5 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L3 2026-12-22: Francisca answered the pricing form; the owner corrected the coach's year to 500.000 and set 10 clients. The plan was approved ("vamos").
 - L4 Documentation facts: subscriptions have no test keys of their own, the token of a test seller account is used; seller and buyer must both be test accounts of the same country. The signature format of the notices is not in the pages read: confirm it with the official SDK.
 - L5 T2: the rule lives only in `hasActiveAccess` (`src/features/access/infrastructure/active-access.ts`), used by the access gate, the daily email and the community. RED: 4 failing in `allowlist-repository.db.test.ts`; GREEN: 33 of 33 in access, reminders and community actions; the other 21 db files 281 of 281; unit 1303 of 1303. An ended access shows today's "email not enabled" message until T7.
+- L6 Independent check of T2 (commit `46a1956`): S3 and S5 met, no data deleted, no blockers. Its two follow-ups are in T6 and T8. Adding an ended person again in the admin panel does not renew them: covered by T7.
+- L7 T1: the test seller token works (`MLA`, test account).
