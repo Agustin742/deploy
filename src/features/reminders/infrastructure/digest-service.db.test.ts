@@ -103,6 +103,21 @@ describe("runReminderDigest", () => {
     expect((await run(new Date("2026-12-20T13:00:00Z"))).sent).toBe(0);
   });
 
+  it("tells a member once that someone gave them a hand, and not after they read it", async () => {
+    const [ana, beto] = [{ userId: "ana", name: "Ana", published: true }, { userId: "beto", name: "Beto", published: true }];
+    await db().insert(schema.memberProfiles).values([ana, beto]);
+    const help = { userId: "ana", kind: "ayuda", text: "¿Me ayudan?", endsAt: new Date("2026-12-20T00:00:00Z") };
+    const [{ insertId }] = await db().insert(schema.boardNotes).values(help);
+    await db().insert(schema.boardAnswers).values({ noteId: insertId, userId: "beto", text: "Palabras privadas" });
+    expect(await run(DAY1)).toEqual({ sent: 1, skipped: 1, failed: 0 });
+    expect(sent[0]).toMatchObject({ to: "ana@example.com", subject: "Beto te da una mano en el corcho" });
+    expect(sent[0]!.text).not.toContain("Palabras privadas");
+    expect((await run(DAY2)).sent).toBe(0);
+    await db().delete(schema.reminderEmails);
+    await db().update(schema.boardAnswers).set({ seenAt: DAY1 });
+    expect((await run(DAY2)).sent).toBe(0);
+  });
+
   it("sends once a day and only again when a new question appears", async () => {
     await app("ana", "a1", "Postulado", "2026-12-01");
     await run(DAY1);

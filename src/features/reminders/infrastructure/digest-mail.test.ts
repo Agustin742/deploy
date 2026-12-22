@@ -20,6 +20,18 @@ const input = {
 };
 
 describe("buildDigestMail", () => {
+  it("tells who offered a hand on the board, alone or with the rest, without repeating a name", () => {
+    const hands = [{ helper: "Beto", text: "¿Cómo pregunto el <sueldo>?" }, { helper: "Caro", text: "Otra" }, { helper: "Beto", text: "Otra" }];
+    const alone = buildDigestMail({ ...input, reminders: [], hands });
+    expect(alone.subject).toBe("Beto y Caro te dan una mano en el corcho");
+    expect(alone.text).toContain("- Beto, por tu nota: ¿Cómo pregunto el <sueldo>?");
+    expect(alone.text).toContain("https://somosdeploy.com/app?tab=comunidad");
+    expect(alone.html).toContain("el &lt;sueldo&gt;?");
+    const both = buildDigestMail({ ...input, hands: hands.slice(0, 1) });
+    expect(both.subject).toBe("Beto te da una mano. Tenés 2 preguntas pendientes en Deploy your Career");
+    expect(both.text).toContain("Te dan una mano en el corcho:");
+  });
+
   it("asks the pending questions with the same words as Pendientes", () => {
     const mail = buildDigestMail(input);
     expect(mail.subject).toBe("Tenés 2 preguntas pendientes en Deploy your Career");
