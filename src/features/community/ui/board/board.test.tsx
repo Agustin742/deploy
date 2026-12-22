@@ -74,6 +74,29 @@ describe("the board", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("puts the note back when asked while it is still coming up", async () => {
+    const landed: (() => void)[] = [];
+    const animate = vi.fn(() => ({ finished: new Promise<void>((resolve) => landed.push(resolve)), cancel: () => {} }));
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    Object.assign(Element.prototype, { animate });
+    try {
+      await open(board({ notes: [note(2, "dato", "Dos", { answers: [{ who: face(3, "Beto Gil"), text: "" }] })] }));
+      click("Le sirvió a 1");
+      await screen.findByRole("dialog");
+      click("Volver al corcho");
+      expect(screen.queryByRole("dialog")).toBeTruthy();
+      await waitFor(() => {
+        landed.splice(0).forEach((land) => land());
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      // The pin goes back in on the next frame.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    } finally {
+      vi.unstubAllGlobals();
+      delete (Element.prototype as Partial<Element>).animate;
+    }
+  });
+
   it("asks before taking a note down", async () => {
     await open(board({ notes: [note(1, "dato", "sqlbolt.com", { mine: true, canRemove: true, author: alma })] }));
     expect(screen.getByRole("link", { name: "sqlbolt.com" }).getAttribute("href")).toBe("https://sqlbolt.com");

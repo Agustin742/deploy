@@ -20,7 +20,9 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
   const veil = useRef<HTMLDivElement>(null);
   const under = useRef<HTMLDivElement>(null);
   const loose = useRef<HTMLSpanElement>(null);
-  const moving = useRef(false);
+  /** Done once the paper is in the hand. */
+  const lifted = useRef<Promise<void>>(Promise.resolve());
+  const leaving = useRef(false);
   const [coming, setComing] = useState(true);
 
   useLayoutEffect(() => {
@@ -34,7 +36,6 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
     let live = true;
     const arrive = () => {
       if (!live) return;
-      moving.current = false;
       setComing(false);
       settle(el);
     };
@@ -45,9 +46,8 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
         el.close?.();
       };
     }
-    moving.current = true;
     const runs = pickUp(from, { held: paper.current!, veil: veil.current!, under: under.current! }, loose.current!);
-    void all(runs).then(arrive);
+    lifted.current = all(runs).then(arrive);
     return () => {
       live = false;
       runs.forEach((run) => run.cancel());
@@ -61,11 +61,14 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
   }, [helping, coming]);
 
   const close = async () => {
-    if (moving.current) return;
+    if (leaving.current) return;
+    leaving.current = true;
+    // Asked for while the paper is still coming up: it gets here first, then goes back.
+    await lifted.current;
+    if (!dialog.current) return;
     const to = placeOf(board, note.id);
     if (to && !isCalm()) {
-      moving.current = true;
-      dialog.current!.scrollTop = 0;
+      dialog.current.scrollTop = 0;
       await all(putBack(to, { held: paper.current!, veil: veil.current!, under: under.current! }));
       requestAnimationFrame(() => pinAgain(to));
     }
@@ -81,6 +84,10 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
       onCancel={(e) => {
         e.preventDefault();
         void close();
+      }}
+      onClose={() => {
+        // A second Escape closes it without asking; the board has to know.
+        if (dialog.current && !dialog.current.open) onClosed();
       }}
       onClick={(e) => {
         if (!(e.target as Element).closest("[data-held], [data-under]")) void close();
