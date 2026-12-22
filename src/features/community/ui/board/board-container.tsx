@@ -87,7 +87,7 @@ export function BoardContainer({ heading, onPerson, onEditProfile }: { heading: 
   const keepFocus = (id: number) =>
     requestAnimationFrame(() => {
       if (document.activeElement !== document.body && document.activeElement?.tagName !== "DIALOG") return;
-      const place = root.current?.querySelector("dialog [data-held]") ?? root.current?.querySelector(`[data-note="${id}"]`);
+      const place = root.current?.querySelector("dialog[open] [data-held]") ?? root.current?.querySelector(`[data-note="${id}"]`);
       place?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     });
 
@@ -124,6 +124,7 @@ export function BoardContainer({ heading, onPerson, onEditProfile }: { heading: 
 
   const actions: PaperActions = {
     canTakePart: Boolean(board?.me.published),
+    meId: board?.me.face?.id ?? null,
     busy,
     onPerson,
     onHold: (note) => {

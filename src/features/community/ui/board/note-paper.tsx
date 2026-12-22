@@ -9,6 +9,8 @@ import { isCalm, unfold } from "./motion";
 /** What someone can do with a paper. The board decides what each thing changes. */
 export interface PaperActions {
   canTakePart: boolean;
+  /** The reader's own profile, whose hand writes here; null without one. */
+  meId: number | null;
   busy: boolean;
   onPerson: (id: number) => void;
   onHold: (note: NoteView) => void;
@@ -177,12 +179,19 @@ function Count({ note, inHand, text, onHold }: { note: NoteView; inHand?: boolea
   );
 }
 
-function Stickers({ total }: { total: number }) {
+/** What the reader just did here, as opposed to what was already on the paper: only that one moves. */
+function useJustDone(done: boolean): boolean {
+  const [before] = useState(done);
+  return done && !before;
+}
+
+function Stickers({ total, justDone }: { total: number; justDone: boolean }) {
   if (!total) return null;
+  const last = Math.min(total, 4) - 1;
   return (
     <span className={s.stick} aria-hidden="true">
-      {[-14, 9, -5, 16].slice(0, total).map((t) => (
-        <span key={t} style={{ "--t": `${t}deg` } as CSSProperties}>
+      {[-14, 9, -5, 16].slice(0, total).map((t, i) => (
+        <span key={t} className={justDone && i === last ? s.slapped : undefined} style={{ "--t": `${t}deg` } as CSSProperties}>
           <BrandMark />
         </span>
       ))}
@@ -193,6 +202,7 @@ function Stickers({ total }: { total: number }) {
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many.replace("#", String(n)));
 
 function Achievement({ note, actions, inHand }: PaperProps) {
+  const justDone = useJustDone(note.answered);
   const total = note.answers.length;
   const foot = (
     <Foot note={note} actions={actions}>
@@ -221,7 +231,7 @@ function Achievement({ note, actions, inHand }: PaperProps) {
         <div data-sheet className={`${s.paper} ${s.print}`}>
           <span className={s.shot}>
             <Portrait who={note.author} />
-            <Stickers total={total} />
+            <Stickers total={total} justDone={justDone} />
           </span>
           {words}
           <By who={note.author} onPerson={actions.onPerson} picture={false} />
@@ -230,7 +240,7 @@ function Achievement({ note, actions, inHand }: PaperProps) {
       ) : (
         <div data-sheet className={`${s.paper} ${s.sheet}`}>
           {words}
-          <Stickers total={total} />
+          <Stickers total={total} justDone={justDone} />
           <By who={note.author} onPerson={actions.onPerson} />
           {foot}
         </div>
@@ -305,6 +315,7 @@ function GiveForm({ note, actions }: PaperProps) {
   return (
     <form
       className={s.give}
+      style={handStyle({ id: actions.meId ?? 0 })}
       onSubmit={(e) => {
         e.preventDefault();
         if (text.trim()) actions.onAnswer(note, text);
@@ -469,11 +480,11 @@ function Plan({ note, actions, inHand }: PaperProps) {
 
 const SLIP_TILT = [-1.2, 1.4, -0.6, 1.1, -1.5, 0.8];
 
-function Slip({ note, answer, index, actions }: { note: NoteView; answer: NoteAnswer; index: number; actions: PaperActions }) {
+function Slip({ note, answer, index, actions, justDone = false }: { note: NoteView; answer: NoteAnswer; index: number; actions: PaperActions; justDone?: boolean }) {
   const { who, text } = answer;
   const canRemove = !note.join && (who.mine || note.canRemove);
   return (
-    <li className={s.slip} style={{ "--r": `${SLIP_TILT[index % 6]}deg`, ...handStyle(who) } as CSSProperties}>
+    <li className={`${s.slip} ${justDone && who.mine ? s.stuck : ""}`} style={{ "--r": `${SLIP_TILT[index % 6]}deg`, ...handStyle(who) } as CSSProperties}>
       {note.join ? null : <p className={s.hand}>{text}</p>}
       <div className={s.signed}>
         <button type="button" className={note.join ? s.hand : undefined} onClick={() => actions.onPerson(who.id)}>
@@ -500,7 +511,7 @@ function AnswerSlip({ note, actions, onCancel }: { note: NoteView; actions: Pape
   const [text, setText] = useState("");
   const label = `Contestale a ${firstName(note.author.name)}`;
   return (
-    <li className={s.slip} style={{ "--r": "0deg" } as CSSProperties}>
+    <li className={s.slip} style={{ "--r": "0deg", ...handStyle({ id: actions.meId ?? 0 }) } as CSSProperties}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -525,6 +536,7 @@ function AnswerSlip({ note, actions, onCancel }: { note: NoteView; actions: Pape
 
 function Poster({ note, actions, inHand, pile }: PaperProps) {
   const [writing, setWriting] = useState(false);
+  const justDone = useJustDone(note.answered);
   const who = firstName(note.author.name);
   const total = note.answers.length;
   const rest = note.answers.slice(SHOWN);
@@ -565,7 +577,7 @@ function Poster({ note, actions, inHand, pile }: PaperProps) {
         <ul className={slips} aria-label={note.join ? "Quiénes se suman" : "Respuestas"}>
           {open ? <AnswerSlip note={note} actions={actions} onCancel={() => setWriting(false)} /> : null}
           {note.answers.slice(0, SHOWN).map((answer, i) => (
-            <Slip key={answer.who.id} note={note} answer={answer} index={i} actions={actions} />
+            <Slip key={answer.who.id} note={note} answer={answer} index={i} actions={actions} justDone={justDone} />
           ))}
           {rest.length && !inHand ? (
             <li>
