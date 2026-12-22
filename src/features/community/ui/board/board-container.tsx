@@ -127,7 +127,12 @@ export function BoardContainer({ heading, onPerson, onEditProfile }: { heading: 
     canTakePart: Boolean(board?.me.published),
     meId: board?.me.face?.id ?? null,
     busy,
-    onPerson,
+    onPerson: (id) => {
+      // A note left open under the profile would be a modal nobody sees, and the page would not answer.
+      setHeld(null);
+      setHelping(false);
+      onPerson(id);
+    },
     onHold: (note) => {
       if (held !== null) return;
       setHelping(false);

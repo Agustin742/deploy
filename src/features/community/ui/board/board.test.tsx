@@ -74,6 +74,16 @@ describe("the board", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("leaves no note in the hand when a profile opens from it, or it would block the whole page", async () => {
+    await open(board({ notes: [note(2, "dato", "Dos", { answers: [{ who: face(3, "Beto Gil"), text: "" }] })] }));
+    vi.mocked(loadPerson).mockResolvedValue({ ok: false, error: "failed" } as never);
+    click("Le sirvió a 1");
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Beto Gil" }));
+    expect(await screen.findByText(/No pudimos abrir ese perfil/)).toBeTruthy();
+    expect(loadPerson).toHaveBeenCalledWith(3);
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
   it("puts the note back when asked while it is still coming up", async () => {
     const landed: (() => void)[] = [];
     const animate = vi.fn(() => ({ finished: new Promise<void>((resolve) => landed.push(resolve)), cancel: () => {} }));
