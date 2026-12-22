@@ -24,7 +24,7 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - T2 Access with an end date (S3, S5). Inline. Done, see Log.
 - T3 Payments ledger (S7). Inline. Done, see Log; its independent check goes together with T4, the first code that uses it.
 - T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts through a temporary public address.
-- T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1. Built; left: independent check, a refused renewal and real notices.
+- T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Built; left: independent check, a refused renewal and real notices.
 - T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
 - T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending. The owners must see the payments that need a hand: the training, a member who buys the coach's year, a payment for less than the price, and partial refunds (they stay approved).
 - T8 Go live: production keys, one small real payment and its refund. Pending. After the deploy, check that someone enabled by hand can still sign in, not only `/api/health`.
