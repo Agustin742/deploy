@@ -23,7 +23,7 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - T1 Probe Mercado Pago with test accounts (S8, S10, S11). Inline. One-time payment and subscription work; left: rejected card, cancel, notices, interest-free instalments.
 - T2 Access with an end date (S3, S5). Inline. Done, see Log.
 - T3 Payments ledger (S7). Inline. Done, see Log; its independent check goes together with T4, the first code that uses it.
-- T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Pending, needs T1.
+- T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts through a temporary public address.
 - T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1.
 - T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
 - T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending.
@@ -42,3 +42,5 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L9 T1, subscription with test accounts: `/preapproval` 25.000 per month with 7 free days goes from `pending` to `authorized`, first charge on day 7, paid with `account_money`. The buyer saw the free week; the checkout offers the cards of their Mercado Pago account or its balance, so they need an account. `back_url` refuses localhost.
 - L10 T3: `purchases` keeps the price of the day and both emails, its id is the `external_reference`; `payments` is keyed by the Mercado Pago payment id and `counted_at` is set once. 7 of 7 db tests, including two notices at the same time, old news after a refund and a dispute. The tests were written first but not run against missing code, so no RED was observed.
 - L11 2026-12-22, owner: "Es un caso muy particular el que me decís. Prefiero cambiarlo a mano, honestamente." Also saw a first payment refused for lack of balance. That is a refusal at the checkout; a refused monthly renewal is still to be tested.
+- L12 T1, more facts: a cancelled subscription keeps `next_payment_date`, which gives the end of what was paid (S4); cancelling cannot be undone. Training checkout with a test card: 1, 2 and 3 instalments and no more; 3 instalments cost the buyer 418.915 (19,7 % more), so interest-free is not on and its cost to the founders is unknown.
+- L13 T4: `POST /api/mercado-pago/avisos` checks the signature (same text and hash as the official SDK 3.7.0), reads the real payment and applies it in the transaction that records it. The coach's year gives a new coach access for a year or adds one; refunds take it back (assumption, the owner has not decided it). RED: both unit files failed on the missing modules; GREEN: unit 11 of 11, db 13 of 13.

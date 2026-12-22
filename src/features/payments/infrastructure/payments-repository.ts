@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { normalizeEmail } from "@/features/access/domain/email";
 import type { Database } from "@/shared/db/client";
+import type { DbTransaction } from "@/shared/db/rows";
 import { PLANS, type PlanId } from "../domain/plans";
 import { payments, purchases } from "./schema";
 
@@ -44,8 +45,11 @@ export async function findPurchase(db: Database, id: string): Promise<Purchase |
   return rows[0] ?? null;
 }
 
+/** What a payment gives or takes, saved together with the payment: both happen or neither does. */
+export type ApplyPayment = (tx: DbTransaction, purchase: Purchase, news: "approved" | "reversed") => Promise<void>;
+
 /** Stores what Mercado Pago says about a payment and tells what changed. Safe to repeat and to run at the same time. */
-export async function recordPayment(db: Database, payment: ProviderPayment): Promise<PaymentNews> {
+export async function recordPayment(db: Database, payment: ProviderPayment, apply?: ApplyPayment): Promise<PaymentNews> {
   return db.transaction(async (tx) => {
     // The lock on the purchase makes simultaneous notices of its payments wait for each other.
     const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, payment.purchaseId)).for("update");
@@ -67,8 +71,9 @@ export async function recordPayment(db: Database, payment: ProviderPayment): Pro
     if (saved) await tx.update(payments).set(values).where(eq(payments.id, payment.id));
     else await tx.insert(payments).values({ id: payment.id, purchaseId: purchase.id, ...values });
 
-    if (counts) return "approved";
     const wentBack = Boolean(saved?.countedAt) && REVERSED.includes(payment.status) && !REVERSED.includes(saved!.status);
-    return wentBack ? "reversed" : "known";
+    const news = counts ? "approved" : wentBack ? "reversed" : "known";
+    if (news !== "known") await apply?.(tx, purchase, news);
+    return news;
   });
 }

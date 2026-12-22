@@ -1,0 +1,29 @@
+import { createMercadoPago } from "@/features/payments/infrastructure/mercado-pago";
+import { isSignedNotice } from "@/features/payments/infrastructure/notice-signature";
+import { receivePayment } from "@/features/payments/infrastructure/payment-service";
+import { getDb } from "@/shared/db/get-db";
+
+const answer = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+
+/**
+ * Notices from Mercado Pago (Tus integraciones > Webhooks). Without the keys, or without their
+ * signature, every call is refused. A 500 makes them send the notice again later.
+ */
+export async function POST(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const dataId = query.get("data.id") ?? "";
+  const notice = { dataId, requestId: request.headers.get("x-request-id"), signature: request.headers.get("x-signature") };
+  const token = process.env.MERCADO_PAGO_ACCESS_TOKEN?.trim();
+  if (!token || !isSignedNotice(notice, process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim())) return answer(401);
+
+  // Other kinds are accepted and ignored, so they are not sent again.
+  if (query.get("type") !== "payment" || !/^\d+$/.test(dataId)) return answer(200);
+  try {
+    const news = await receivePayment({ db: getDb(), now: () => new Date(), readPayment: createMercadoPago(token).readPayment }, dataId);
+    if (news === "wrong_amount") console.error("[mercado-pago] payment for less than the price", dataId);
+    return answer(200);
+  } catch (error) {
+    console.error("[mercado-pago] notice failed", dataId, error);
+    return answer(500);
+  }
+}
