@@ -220,5 +220,22 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797455953718,
     "hash": "0cbef2269e4e2e7088dbd5d78b1a2414caf7cade8bdc0842fcf4cd16a93accad"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `board_answers` (\n\t`note_id` bigint unsigned NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`text` varchar(255) NOT NULL DEFAULT '',\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\t`seen_at` timestamp(3),\n\tCONSTRAINT `board_answers_note_id_user_id_pk` PRIMARY KEY(`note_id`,`user_id`)\n);\n",
+      "\nCREATE TABLE `board_notes` (\n\t`id` bigint unsigned AUTO_INCREMENT NOT NULL,\n\t`user_id` varchar(36) NOT NULL,\n\t`kind` varchar(16) NOT NULL,\n\t`text` varchar(255) NOT NULL DEFAULT '',\n\t`hint` varchar(255) NOT NULL DEFAULT '',\n\t`joinable` boolean NOT NULL DEFAULT false,\n\t`contact` varchar(300) NOT NULL DEFAULT '',\n\t`happens_at` timestamp(3),\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\t`ends_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `board_notes_id` PRIMARY KEY(`id`)\n);\n",
+      "\nCREATE TABLE `board_offers` (\n\t`user_id` varchar(36) NOT NULL,\n\t`offer_key` varchar(100) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `board_offers_user_id_offer_key_pk` PRIMARY KEY(`user_id`,`offer_key`)\n);\n",
+      "\nALTER TABLE `board_answers` ADD CONSTRAINT `board_answers_note_id_board_notes_id_fk` FOREIGN KEY (`note_id`) REFERENCES `board_notes`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `board_answers` ADD CONSTRAINT `board_answers_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `board_notes` ADD CONSTRAINT `board_notes_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nALTER TABLE `board_offers` ADD CONSTRAINT `board_offers_user_id_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON DELETE cascade ON UPDATE no action;",
+      "\nCREATE INDEX `board_answers_user_idx` ON `board_answers` (`user_id`);",
+      "\nCREATE INDEX `board_notes_ends_idx` ON `board_notes` (`ends_at`);",
+      "\nCREATE INDEX `board_notes_user_idx` ON `board_notes` (`user_id`,`ends_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797966546594,
+    "hash": "bd7751b99b0e47ac9faa075e9e2c726d157871b58871bd51db7b8eb88b687831"
   }
 ];

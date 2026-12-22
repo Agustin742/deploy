@@ -51,6 +51,12 @@ function webAddress(text: string): URL | null {
 
 const isLinkedin = (url: URL) => url.hostname === "linkedin.com" || url.hostname.endsWith(".linkedin.com");
 
+/** The full address of a LinkedIn page, or null. */
+export function linkedinAddress(text: string): string | null {
+  const url = webAddress(text);
+  return url && isLinkedin(url) ? url.href : null;
+}
+
 /** Cleans what the person typed (or whatever a caller sent) and says what is wrong, field by field. */
 export function checkProfile(input: unknown): { fields: ProfileFields; issues: ProfileIssues } {
   const raw = (input ?? {}) as Partial<Record<ProfileField, unknown>>;

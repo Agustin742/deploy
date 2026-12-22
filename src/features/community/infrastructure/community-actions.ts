@@ -6,11 +6,12 @@ import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
 import { jpegData } from "@/shared/lib/jpeg";
 import { checkProfile, searchWords, type MyProfileView, type PersonView, type ProfileFields } from "../domain/member-profile";
-import { findMine, hideProfile, listPeople, publishProfile, type PhotoChange, type Viewer } from "./community-repository";
+import { findMine, findPerson, hideProfile, listPeople, publishProfile, type PhotoChange, type Viewer } from "./community-repository";
 
 export type CommunityError = "unauthorized" | "invalid" | "invalid_photo" | "failed";
 type Failed = { ok: false; error: CommunityError };
 export type PeopleResult = { ok: true; people: PersonView[]; more: boolean; mine: MyProfileView | null } | Failed;
+export type PersonResult = { ok: true; person: PersonView | null } | Failed;
 export type MyProfileResult = { ok: true; mine: MyProfileView | null } | Failed;
 
 /** What the editor sends. `photo` is a JPEG data URL, `null` to remove it, or left out to keep it. */
@@ -36,6 +37,11 @@ export async function loadPeople(query: string, offset: number): Promise<PeopleR
     const from = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
     return { ok: true as const, ...(await listPeople(db, viewer, searchWords(query), from)), mine: await findMine(db, viewer) };
   });
+}
+
+/** One person, opened from the board. Null when their profile is no longer shown. */
+export async function loadPerson(id: number): Promise<PersonResult> {
+  return asMember(async (db, viewer) => ({ ok: true as const, person: Number.isSafeInteger(id) ? await findPerson(db, viewer, id) : null }));
 }
 
 /** Saves the person's own profile and shows it to the community. */

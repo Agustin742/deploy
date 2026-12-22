@@ -29,11 +29,13 @@ const columns = {
 
 type Row = Omit<MyProfileView, "photo" | "host" | "mine"> & { userId: string; photoVersion: string; email: string };
 
+export const photoPath = (id: number, version: string) => (version ? `/api/comunidad/${id}/foto?v=${version}` : null);
+
 /** The account's id and email stay on the server. */
 function toView({ userId, photoVersion, email, ...row }: Row, viewer: Viewer): MyProfileView {
   return {
     ...row,
-    photo: photoVersion ? `/api/comunidad/${row.id}/foto?v=${photoVersion}` : null,
+    photo: photoPath(row.id, photoVersion),
     host: viewer.owners.includes(email.toLowerCase()),
     mine: userId === viewer.userId,
   };
@@ -42,7 +44,7 @@ function toView({ userId, photoVersion, email, ...row }: Row, viewer: Viewer): M
 const isOwner = (owners: string[]): SQL => (owners.length ? inArray(user.email, owners) : sql`false`);
 
 /** Published by someone who can still use the app: a person taken off the list stops being shown. */
-const visible = (owners: string[]) => and(eq(p.published, true), or(isNotNull(allowedEmails.email), isOwner(owners)));
+export const visible = (owners: string[]) => and(eq(p.published, true), or(isNotNull(allowedEmails.email), isOwner(owners)));
 
 const likeText = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -63,6 +65,17 @@ export async function listPeople(db: Database, viewer: Viewer, words: string[], 
 
 export async function findMine(db: Database, viewer: Viewer): Promise<MyProfileView | null> {
   const [row] = await db.select(columns).from(p).innerJoin(user, eq(user.id, p.userId)).where(eq(p.userId, viewer.userId));
+  return row ? toView(row, viewer) : null;
+}
+
+/** One profile the person may see, or null. */
+export async function findPerson(db: Database, viewer: Viewer, id: number): Promise<PersonView | null> {
+  const [row] = await db
+    .select(columns)
+    .from(p)
+    .innerJoin(user, eq(user.id, p.userId))
+    .leftJoin(allowedEmails, eq(allowedEmails.email, user.email))
+    .where(and(eq(p.id, id), visible(viewer.owners)));
   return row ? toView(row, viewer) : null;
 }
 
