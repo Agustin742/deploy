@@ -1,6 +1,7 @@
 // Tries the Mercado Pago API with TEST accounts only. It refuses to run with a real seller account.
 //   node scripts/mp-probe.mjs account            checks the token
 //   node scripts/mp-probe.mjs subscription       creates a pending monthly subscription with a free week
+//   node scripts/mp-probe.mjs daily              creates a subscription charged every day, without free days
 //   node scripts/mp-probe.mjs payment            creates a one-time payment (Checkout Pro, up to 3 instalments)
 //   node scripts/mp-probe.mjs show <id>          reads a subscription back
 //   node scripts/mp-probe.mjs cancel <id>        cancels a subscription (it cannot be undone)
@@ -94,6 +95,15 @@ const commands = {
     report("Subscription", await call("POST", "/preapproval", subscription(RETURN_URL)), SUBSCRIPTION_KEYS);
     report("Same, returning to localhost", await call("POST", "/preapproval", subscription("http://localhost:3000/empleo")), ["id", "status"]);
   },
+  daily: async () => {
+    if (!buyer) fail(`MP_TEST_BUYER_EMAIL is empty in ${ENV_FILE}.`);
+    const body = {
+      ...subscription(RETURN_URL),
+      reason: "Somos Deploy diaria (prueba)",
+      auto_recurring: { frequency: 1, frequency_type: "days", transaction_amount: 1000, currency_id: "ARS" },
+    };
+    report("Daily subscription", await call("POST", "/preapproval", body), SUBSCRIPTION_KEYS);
+  },
   payment: async () => {
     const result = await call("POST", "/checkout/preferences", {
       items: [{ id: "training", title: "Capacitación (prueba)", quantity: 1, unit_price: 350000, currency_id: "ARS" }],
@@ -119,7 +129,8 @@ const commands = {
     console.log(`Payments: ${payments.length}`);
     for (const payment of payments) {
       console.log({
-        ...pick(payment, ["id", "status", "status_detail", "external_reference", "transaction_amount", "currency_id", "installments", "operation_type", "date_approved", "money_release_date"]),
+        ...pick(payment, ["id", "status", "status_detail", "external_reference", "transaction_amount", "currency_id", "installments", "operation_type", "date_created", "date_approved", "money_release_date"]),
+        subscription: payment.point_of_interaction?.transaction_data?.subscription_id ?? payment.metadata?.preapproval_id,
         received: payment.transaction_details?.net_received_amount,
         fees: payment.fee_details?.map((fee) => pick(fee, ["type", "amount", "fee_payer"])),
       });
