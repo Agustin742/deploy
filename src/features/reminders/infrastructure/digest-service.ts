@@ -77,7 +77,11 @@ export async function runReminderDigest(deps: DigestDeps): Promise<DigestRun> {
       const { apps } = (await applicationsSlice.read(db, member.id)) as { apps?: Application[] };
       const reminders = computeReminders(apps ?? [], today);
       const tasks = taskAlerts(await pendingTasks(db, member.id), deps.now());
-      const hands = await pendingHands(db, { userId: member.id, owners: readOwnerEmails() }, deps.now());
+      const hands = await pendingHands(db, { userId: member.id, owners: readOwnerEmails() }, deps.now()).catch((error: unknown) => {
+        // The board is an extra here: without it, the member still gets their questions and tasks.
+        console.error("[reminder-digest] board failed", member.id, error);
+        return [];
+      });
       const plan = planDigest({ reminders, tasks, hands, last: lastByUser.get(member.id) ?? null, today });
       if (!plan.send) {
         run.skipped += 1;

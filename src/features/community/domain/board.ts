@@ -55,11 +55,17 @@ export function line(value: unknown, max: number): string {
   return text.length <= max ? text : "";
 }
 
+const CONTACT_MAX = 300;
+/** Stricter than the sign-in check, because this one becomes a link: no web address or mail parameters inside. */
+const PLAIN_EMAIL = /^[\w.+'-]+@[\w.-]+$/;
+
 /** A LinkedIn address or an email, ready to store; null for anything else. */
 export function checkContact(value: unknown): string | null {
-  const text = line(value, 300);
+  const text = line(value, CONTACT_MAX);
   if (!text) return null;
-  return isValidEmail(text) ? normalizeEmail(text) : linkedinAddress(text);
+  if (isValidEmail(text) && PLAIN_EMAIL.test(text)) return normalizeEmail(text);
+  const address = linkedinAddress(text);
+  return address && address.length <= CONTACT_MAX ? address : null;
 }
 
 const isKind = (v: unknown): v is NoteKind => v === "cartel" || MEMBER_KINDS.some((k) => k === v);

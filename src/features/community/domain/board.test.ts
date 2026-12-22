@@ -65,6 +65,13 @@ describe("checkContact", () => {
   });
 });
 
+describe("checkContact against disguised links", () => {
+  it("refuses an address that is really a link, carries mail parameters, or grows past the column once encoded", () => {
+    for (const bad of ["https://evil.example/login@a.com", "victim@a.com?body=x.y", "a@b.com&cc=c@d.com", "javascript:x@a.com", `linkedin.com/in/${"ñ".repeat(100)}`]) expect(checkContact(bad)).toBeNull();
+    for (const good of ["ana.perez+cv@mail.example.com", "o'neil_1@example.com"]) expect(checkContact(good)).toBe(good);
+  });
+});
+
 describe("offerFrom", () => {
   const app = (id: string, estado: string, estadoDesde: string) => ({ id, estado, estadoDesde });
 
