@@ -173,7 +173,7 @@ function Count({ note, inHand, text, onHold }: { note: NoteView; inHand?: boolea
   return inHand ? (
     <span>{text}</span>
   ) : (
-    <button type="button" className={`${s.more} ${s.dark}`} onClick={() => onHold(note)}>
+    <button type="button" data-hold className={`${s.more} ${s.dark}`} onClick={() => onHold(note)}>
       {text}
     </button>
   );
@@ -581,7 +581,7 @@ function Poster({ note, actions, inHand, pile }: PaperProps) {
           ))}
           {rest.length && !inHand ? (
             <li>
-              <button type="button" className={s.more} onClick={() => actions.onHold(note)}>
+              <button type="button" data-hold className={s.more} onClick={() => actions.onHold(note)}>
                 {note.join ? `Ver a los ${total} que se suman` : `Ver las ${total} respuestas`}
               </button>
             </li>

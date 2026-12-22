@@ -43,6 +43,7 @@ export function BoardContainer({ heading, onPerson, onEditProfile }: { heading: 
   const [desk, setDesk] = useState<"note" | "poster" | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   const [leaving, setLeaving] = useState<number | null>(null);
+  const [focusOn, setFocusOn] = useState<{ id: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const working = useRef(false);
@@ -83,13 +84,13 @@ export function BoardContainer({ heading, onPerson, onEditProfile }: { heading: 
     return result.board;
   };
 
-  /** The button that was used may be gone: the focus stays on the same paper. */
-  const keepFocus = (id: number) =>
-    requestAnimationFrame(() => {
-      if (document.activeElement !== document.body && document.activeElement?.tagName !== "DIALOG") return;
-      const place = root.current?.querySelector("dialog[open] [data-held]") ?? root.current?.querySelector(`[data-note="${id}"]`);
-      place?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
-    });
+  /** The button that was used may be gone: once the change is on screen, the focus stays on the same paper. */
+  const keepFocus = (id: number) => setFocusOn({ id });
+  useEffect(() => {
+    if (!focusOn || (document.activeElement !== document.body && document.activeElement?.tagName !== "DIALOG")) return;
+    const place = root.current?.querySelector("dialog[open] [data-held]") ?? root.current?.querySelector(`[data-note="${focusOn.id}"]`);
+    (place?.querySelector<HTMLElement>("button[data-hold]") ?? place?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+  }, [focusOn]);
 
   const show = (id: number) => {
     const smooth = !isCalm();

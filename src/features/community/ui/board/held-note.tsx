@@ -69,8 +69,6 @@ export function HeldNote({ note, board, helping, actions, onClosed }: { note: No
       await all(putBack(to, { held: paper.current!, veil: veil.current!, under: under.current! }));
       requestAnimationFrame(() => pinAgain(to));
     }
-    // Closed before it goes away, so the browser gives the focus back to what opened it.
-    dialog.current?.close?.();
     onClosed();
   };
 

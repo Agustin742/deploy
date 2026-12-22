@@ -65,6 +65,15 @@ describe("the board", () => {
     expect((screen.getByLabelText("¿Con qué necesitás una mano?") as HTMLTextAreaElement).value).toBe("¿Cómo pregunto el sueldo?");
   });
 
+  it("goes back to the same paper with the keyboard after putting a note back", async () => {
+    await open(board({ notes: [note(1, "logro", "Uno"), note(2, "dato", "Dos", { answers: [{ who: face(3, "Beto Gil"), text: "" }] })] }));
+    click("Le sirvió a 1");
+    expect(within(await screen.findByRole("dialog")).getByRole("button", { name: "Beto Gil" })).toBeTruthy();
+    click("Volver al corcho");
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Le sirvió a 1"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("asks before taking a note down", async () => {
     await open(board({ notes: [note(1, "dato", "sqlbolt.com", { mine: true, canRemove: true, author: alma })] }));
     expect(screen.getByRole("link", { name: "sqlbolt.com" }).getAttribute("href")).toBe("https://sqlbolt.com");
