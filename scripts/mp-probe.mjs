@@ -3,6 +3,7 @@
 //   node scripts/mp-probe.mjs subscription       creates a pending monthly subscription with a free week
 //   node scripts/mp-probe.mjs payment            creates a one-time payment (Checkout Pro, up to 3 instalments)
 //   node scripts/mp-probe.mjs show <id>          reads a subscription back
+//   node scripts/mp-probe.mjs paid <reference>   reads the payments of an external_reference
 // Keys live in .env.mercadopago.local (ignored by git). The token is never printed.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -104,6 +105,20 @@ const commands = {
   show: async (id) => {
     if (!/^[\w-]+$/.test(id ?? "")) fail("Usage: node scripts/mp-probe.mjs show <id>");
     report("Subscription", await call("GET", `/preapproval/${id}`), [...SUBSCRIPTION_KEYS, "summarized", "payment_method_id"]);
+  },
+  paid: async (reference) => {
+    if (!/^[\w-]+$/.test(reference ?? "")) fail("Usage: node scripts/mp-probe.mjs paid <external_reference>");
+    const result = await call("GET", `/v1/payments/search?external_reference=${reference}`);
+    if (!result.ok) return report("Payments", result, []);
+    const payments = result.data.results ?? [];
+    console.log(`Payments: ${payments.length}`);
+    for (const payment of payments) {
+      console.log({
+        ...pick(payment, ["id", "status", "status_detail", "external_reference", "transaction_amount", "currency_id", "installments", "operation_type", "date_approved", "money_release_date"]),
+        received: payment.transaction_details?.net_received_amount,
+        fees: payment.fee_details?.map((fee) => pick(fee, ["type", "amount", "fee_payer"])),
+      });
+    }
   },
 };
 
