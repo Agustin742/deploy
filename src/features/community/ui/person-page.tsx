@@ -1,8 +1,10 @@
 import type { ReactNode, Ref } from "react";
 import { btn, btnPrimary } from "@/shared/ui/styles";
 import type { PersonView } from "../domain/member-profile";
+import { PastNotes } from "./past-notes";
 import { hasPicture, Photo } from "./photo";
 
+const row = "grid gap-1 border-b border-line py-5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-6";
 export const profileGrid = "grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-16";
 
 function OutLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
@@ -36,16 +38,15 @@ export function PersonPage({ person, titleRef, onEdit }: { person: PersonView; t
           {person.name}
         </h2>
         <p className="mt-4 break-words text-section">{[person.what, person.city].filter(Boolean).join(", ")}</p>
-        {told.length ? (
-          <dl className="m-0 mt-9 border-t border-ink">
-            {told.map(([label, text]) => (
-              <div key={label} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-6">
-                <dt className="font-semibold sm:pt-0.5">{label}</dt>
-                <dd className="m-0 max-w-[52ch] whitespace-pre-line break-words text-lg">{text}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        <dl className="m-0 mt-9 border-t border-ink empty:hidden">
+          {told.map(([label, text]) => (
+            <div key={label} className={row}>
+              <dt className="font-semibold sm:pt-0.5">{label}</dt>
+              <dd className="m-0 max-w-[52ch] whitespace-pre-line break-words text-lg">{text}</dd>
+            </div>
+          ))}
+          <PastNotes personId={person.id} className={row} />
+        </dl>
         <div className="mt-7 flex flex-wrap gap-2.5">
           {person.mine ? (
             <button type="button" className={`${btnPrimary} max-sm:w-full`} onClick={onEdit}>

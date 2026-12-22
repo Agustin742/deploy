@@ -43,9 +43,31 @@ vi.mock("@/features/events/infrastructure/event-actions", () => ({
 
 vi.mock("@/features/community/infrastructure/community-actions", () => ({
   loadPeople: vi.fn(async () => ({ ok: true, people: [], more: false, mine: null })),
+  loadPerson: vi.fn(async () => ({ ok: true, person: null })),
   publishMyProfile: vi.fn(async () => ({ ok: false, error: "failed" })),
   hideMyProfile: vi.fn(async () => ({ ok: false, error: "failed" })),
 }));
+
+vi.mock("@/features/community/infrastructure/board-actions", () => {
+  const failed = () => vi.fn(async () => ({ ok: false, error: "failed" }));
+  const me = { published: false, staff: false, full: false, contact: "", face: null };
+  return {
+    loadBoard: vi.fn(async () => ({ ok: true, board: { me, posters: [], notes: [], more: false, offer: null, news: null } })),
+    loadPastNotes: vi.fn(async () => ({ ok: true, notes: [] })),
+    pinNote: failed(),
+    answerNote: failed(),
+    withdrawAnswer: failed(),
+    removeAnswer: failed(),
+    removeNote: failed(),
+    solveNote: failed(),
+    markNewsSeen: failed(),
+    pinOffer: failed(),
+    skipOffer: failed(),
+  };
+});
+
+// next/font only works inside a Next build.
+vi.mock("@/features/community/ui/board/fonts", () => ({ handFonts: "", handOf: () => "cursive" }));
 
 vi.mock("@/features/plan/infrastructure/coach-variable-actions", () => ({
   loadMyCoachAreas: vi.fn(async () => ({ ok: true, areas: [] })),

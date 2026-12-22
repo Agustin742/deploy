@@ -59,6 +59,12 @@ export function PrivacyPolicy() {
             CV, tu email y tus postulaciones no aparecen ahí, y podés dejar de mostrarlo cuando quieras.
           </li>
           <li>
+            <b>Lo que pegás en el corcho de la comunidad:</b> tus notas y con cuáles participaste. Las ven las personas con
+            cuenta en la app, con tu nombre. Si le das una mano a alguien, lo que le escribís lo ve solo esa persona. Si
+            pedís una mano, el contacto que dejás lo ve solo quien te la da. Podés despegar tus notas cuando quieras; los
+            logros y datos que se despegan solos quedan en tu perfil.
+          </li>
+          <li>
             <b>Tu actividad:</b> cuándo ingresás, cuándo subís un CV y cuándo guardás un informe.
           </li>
           <li>

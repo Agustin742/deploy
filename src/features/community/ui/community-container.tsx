@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAppStore } from "@/features/state/store/use-app-store";
 import { Notice } from "@/shared/ui/primitives";
 import { btn, btnCta, input } from "@/shared/ui/styles";
@@ -21,10 +21,10 @@ const SEARCH_DELAY = 300;
 type Screen = { name: "list" } | { name: "person"; person: PersonView } | { name: "edit" };
 
 /** The community: the list, one person's profile, and the editor of your own, one at a time. */
-export function CommunityContainer() {
+export function CommunityContainer({ heading, startEditing = false }: { /** Takes the place of the title. */ heading?: ReactNode; startEditing?: boolean }) {
   const cvName = useAppStore((s) => s.state.profile.name);
   const cvHeadline = useAppStore((s) => s.state.profile.headline);
-  const [screen, setScreen] = useState<Screen>({ name: "list" });
+  const [screen, setScreen] = useState<Screen>(startEditing ? { name: "edit" } : { name: "list" });
   const [people, setPeople] = useState<PersonView[] | null>(null);
   const [more, setMore] = useState(false);
   const [mine, setMine] = useState<MyProfileView | null>(null);
@@ -120,6 +120,9 @@ export function CommunityContainer() {
         </button>
         {screen.name === "person" ? (
           <PersonPage person={screen.person} titleRef={title} onEdit={() => show({ name: "edit" })} />
+        ) : people === null ? (
+          // The editor starts from what is already saved, so it never opens before knowing it.
+          <p className="text-muted">{loadFailed ? "No pudimos cargar tu perfil. Probá de nuevo en un rato." : "Cargando…"}</p>
         ) : (
           <ProfileEditor
             mine={mine}
@@ -152,9 +155,11 @@ export function CommunityContainer() {
   return (
     <div ref={list}>
       <div className="mb-6 mt-3.5 flex flex-wrap items-center justify-between gap-x-8 gap-y-3.5">
-        <h2 ref={title} tabIndex={-1} className="view-title text-title font-extrabold outline-none!">
-          Comunidad
-        </h2>
+        {heading ?? (
+          <h2 ref={title} tabIndex={-1} className="view-title text-title font-extrabold outline-none!">
+            Comunidad
+          </h2>
+        )}
         <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
           {mine?.published ? (
             <button type="button" className={btn} onClick={edit}>
