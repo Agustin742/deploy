@@ -20,10 +20,10 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 
 ## Tasks
 
-- T1 Probe Mercado Pago with test accounts (S8, S10, S11). Inline. One-time payment and subscription work; left: rejected card, cancel, notices, interest-free instalments.
+- T1 Probe Mercado Pago with test accounts (S8, S10, S11). Inline. One-time payment and subscription and cancel work; left: the second automatic charge, a refused renewal, a payment in 3 instalments, a real notice.
 - T2 Access with an end date (S3, S5). Inline. Done, see Log.
 - T3 Payments ledger (S7). Inline. Done, see Log; its independent check goes together with T4, the first code that uses it.
-- T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts through a temporary public address.
+- T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts (proposed: on the published site with test keys; the owner has not answered).
 - T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Built; checked independently; left: a refused renewal and real notices.
 - T6 Coach limits (S2, S9). Inline. Built; left: independent check, together with T7.
 - T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending. The owners must see the payments that need a hand: the training, a member who buys the coach's year, a payment for less than the price, and partial refunds (they stay approved). Before opening a checkout, the screen must stop or warn: someone enabled by hand or with another role (they would pay for nothing), someone with a subscription running, and someone with paid time left (a new subscription does not add to it).
@@ -54,3 +54,4 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L21 Recheck of the T5 fixes at `4899b27`: the five cases are fixed; two returns at the same moment can deadlock once and the repeated notice settles it.
 - L22 T6 built. A coach with an end date covers 10 clients; clients who pay for themselves do not count, and a coach enabled by hand has no limit. The founders can go over it when they assign someone (assumption). Removing or demoting a coach who pays leaves their covered clients the 30 days instead of endless access. An ended coach gets no new session requests. S9 already held (`canManage`, `listAllowed`). RED: 3 failing (the booking test failed on a missing import, so its RED does not count); GREEN: db 54 of 54, unit 120 of 120 (access and scheduling only).
 - L23 The Engram copy of this document is behind this file; refresh it at the next task change.
+- L24 2026-12-22, session closed by the owner ("continuamos mañana"). Resume: read the result of `node scripts/mp-probe.mjs paid probe-84fa80fc-f0fe-4e86-a48d-311e55bf21d0` (run by the owner after 19:30 on 2026-12-23, 2 payments expected), then empty the test buyer's balance to see a refused renewal, then T7 with the owner. That daily test subscription (`b9c2075608d7454f8aba4c285111ed75`) must be cancelled when the tests end. Full suites were last run at T2.
