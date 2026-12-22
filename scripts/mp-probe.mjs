@@ -3,6 +3,7 @@
 //   node scripts/mp-probe.mjs subscription       creates a pending monthly subscription with a free week
 //   node scripts/mp-probe.mjs payment            creates a one-time payment (Checkout Pro, up to 3 instalments)
 //   node scripts/mp-probe.mjs show <id>          reads a subscription back
+//   node scripts/mp-probe.mjs cancel <id>        cancels a subscription (it cannot be undone)
 //   node scripts/mp-probe.mjs paid <reference>   reads the payments of an external_reference
 // Keys live in .env.mercadopago.local (ignored by git). The token is never printed.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -105,6 +106,10 @@ const commands = {
   show: async (id) => {
     if (!/^[\w-]+$/.test(id ?? "")) fail("Usage: node scripts/mp-probe.mjs show <id>");
     report("Subscription", await call("GET", `/preapproval/${id}`), [...SUBSCRIPTION_KEYS, "summarized", "payment_method_id"]);
+  },
+  cancel: async (id) => {
+    if (!/^[\w-]+$/.test(id ?? "")) fail("Usage: node scripts/mp-probe.mjs cancel <id>");
+    report("Cancelled", await call("PUT", `/preapproval/${id}`, { status: "cancelled" }), ["id", "status", "next_payment_date", "last_modified"]);
   },
   paid: async (reference) => {
     if (!/^[\w-]+$/.test(reference ?? "")) fail("Usage: node scripts/mp-probe.mjs paid <external_reference>");
