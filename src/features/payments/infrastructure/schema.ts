@@ -20,8 +20,17 @@ export const purchases = mysqlTable(
     /** Price on the day of the purchase. */
     amount: pesos("amount").notNull(),
     createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
+    /** Monthly plans only, from here on. Id of the subscription in Mercado Pago. */
+    subscriptionId: varchar("subscription_id", { length: 64 }),
+    /** Status as Mercado Pago names it: pending, authorized, paused, cancelled. */
+    subscriptionStatus: varchar("subscription_status", { length: 32 }),
+    subscriptionUpdatedAt: timestamp("subscription_updated_at", { fsp: 3 }),
+    /** End of the free days or of the last month paid. */
+    paidUntil: timestamp("paid_until", { fsp: 3 }),
+    /** End date this subscription last gave to the access. */
+    accessEnd: timestamp("access_end", { fsp: 3 }),
   },
-  (t) => [index("purchases_email_idx").on(t.email)],
+  (t) => [index("purchases_email_idx").on(t.email), index("purchases_payer_email_idx").on(t.payerEmail)],
 );
 
 /** Every charge as Mercado Pago last reported it. The key is their payment id, so a repeated notice cannot add a row. */

@@ -1,6 +1,7 @@
 import { createMercadoPago } from "@/features/payments/infrastructure/mercado-pago";
 import { isSignedNotice } from "@/features/payments/infrastructure/notice-signature";
 import { receivePayment } from "@/features/payments/infrastructure/payment-service";
+import { receiveSubscription } from "@/features/payments/infrastructure/subscription-service";
 import { getDb } from "@/shared/db/get-db";
 
 const answer = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
@@ -16,11 +17,16 @@ export async function POST(request: Request) {
   const token = process.env.MERCADO_PAGO_ACCESS_TOKEN?.trim();
   if (!token || !isSignedNotice(notice, process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim())) return answer(401);
 
-  // Other kinds are accepted and ignored, so they are not sent again.
-  if (query.get("type") !== "payment" || !/^\d+$/.test(dataId)) return answer(200);
+  const type = query.get("type");
+  const mercadoPago = createMercadoPago(token);
   try {
-    const news = await receivePayment({ db: getDb(), now: () => new Date(), readPayment: createMercadoPago(token).readPayment }, dataId);
-    if (news === "wrong_amount") console.error("[mercado-pago] payment for less than the price", dataId);
+    // Each charge of a subscription also comes as a payment. Other kinds are accepted and ignored, so they are not sent again.
+    if (type === "payment" && /^\d+$/.test(dataId)) {
+      const news = await receivePayment({ db: getDb(), now: () => new Date(), readPayment: mercadoPago.readPayment }, dataId);
+      if (news === "wrong_amount") console.error("[mercado-pago] payment for less than the price", dataId);
+    } else if (type === "subscription_preapproval" && /^\w+$/.test(dataId)) {
+      await receiveSubscription({ db: getDb(), readSubscription: mercadoPago.readSubscription }, dataId);
+    }
     return answer(200);
   } catch (error) {
     console.error("[mercado-pago] notice failed", dataId, error);

@@ -24,7 +24,7 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - T2 Access with an end date (S3, S5). Inline. Done, see Log.
 - T3 Payments ledger (S7). Inline. Done, see Log; its independent check goes together with T4, the first code that uses it.
 - T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts through a temporary public address.
-- T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1.
+- T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1. Built; left: independent check, a refused renewal and real notices.
 - T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
 - T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending. The owners must see the payments that need a hand: the training, a member who buys the coach's year, a payment for less than the price, and partial refunds (they stay approved).
 - T8 Go live: production keys, one small real payment and its refund. Pending. After the deploy, check that someone enabled by hand can still sign in, not only `/api/health`.
@@ -48,3 +48,5 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L15 Test payment of the training read back again: 350.000 in 1 instalment, 335.650 received. A payment in 3 instalments is still to be seen.
 - L16 Recheck of the refund fix at `c76ee52`: fixed, the three sequences take back one year only.
 - L17 T5 waits for one fact: whether the automatic charges of a subscription carry its `external_reference`, and what a refused renewal looks like. A daily test subscription (`daily` in the probe) shows both.
+- L18 T5, seen with a daily test subscription: the first charge came one second after accepting, its payment carries our `external_reference` and the subscription id, fee 4,1 % (1.000 gives 959). `summarized` counts charges and has a `semaphore` (green now). The second, automatic charge is due 2026-12-23 19:26 Argentina time and is still to be seen, and so is a refused renewal.
+- L19 T5 built: free days open the access when the card is in, each charge adds a month, 7 days more while the subscription goes on, a cancelled one ends when what was paid ends, a returned charge takes its month back, free days once per app email or Mercado Pago account. Nothing calls the purchase or cancel functions yet (T7). Tests and code were written together, so RED was not observed. Checks: typecheck and lint clean, unit 21 of 21, db 29 of 29 (payments only; full suites not run again).

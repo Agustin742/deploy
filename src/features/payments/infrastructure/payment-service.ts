@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { Database } from "@/shared/db/client";
 import type { DbTransaction } from "@/shared/db/rows";
+import { PLANS, type PlanId } from "../domain/plans";
 import { recordPayment, type PaymentNews, type ProviderPayment, type Purchase } from "./payments-repository";
+import { applyMonth } from "./subscription-access";
 
 export interface PaymentDeps {
   db: Database;
@@ -39,7 +41,9 @@ export async function receivePayment({ db, now, readPayment }: PaymentDeps, id: 
   const payment = await readPayment(id);
   if (!payment) return "unknown_purchase";
   return recordPayment(db, payment, async (tx, purchase: Purchase, news) => {
+    if (purchase.planId === "coach-year") return applyCoachYear(tx, purchase.email, news, now());
+    if (PLANS[purchase.planId as PlanId]?.charge === "monthly") return applyMonth(tx, purchase, news, now());
     // The training gives no access by itself: the founders enable the coach when it ends.
-    return purchase.planId === "coach-year" && (await applyCoachYear(tx, purchase.email, news, now()));
+    return false;
   });
 }

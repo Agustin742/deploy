@@ -265,5 +265,18 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797978037125,
     "hash": "79ce99239b21808626b1cf0e47d29c2bb1445df799b8737e4d3820f722342b40"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `purchases` ADD `subscription_id` varchar(64);",
+      "\nALTER TABLE `purchases` ADD `subscription_status` varchar(32);",
+      "\nALTER TABLE `purchases` ADD `subscription_updated_at` timestamp(3);",
+      "\nALTER TABLE `purchases` ADD `paid_until` timestamp(3);",
+      "\nALTER TABLE `purchases` ADD `access_end` timestamp(3);",
+      "\nCREATE INDEX `purchases_payer_email_idx` ON `purchases` (`payer_email`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797978496337,
+    "hash": "bc9cc58904f33c69613bb837bc84941b8cbcd4ec0f60dd0a504a4272ec646c71"
   }
 ];

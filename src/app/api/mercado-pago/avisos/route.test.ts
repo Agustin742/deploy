@@ -5,6 +5,9 @@ const receivePayment = vi.hoisted(() => vi.fn());
 vi.mock("@/features/payments/infrastructure/payment-service", () => ({ receivePayment }));
 vi.mock("@/shared/db/get-db", () => ({ getDb: () => ({}) }));
 
+const receiveSubscription = vi.hoisted(() => vi.fn());
+vi.mock("@/features/payments/infrastructure/subscription-service", () => ({ receiveSubscription }));
+
 import { POST } from "./route";
 
 const secret = "s".repeat(64);
@@ -18,6 +21,7 @@ describe("Mercado Pago notices", () => {
     vi.stubEnv("MERCADO_PAGO_ACCESS_TOKEN", "token");
     vi.stubEnv("MERCADO_PAGO_WEBHOOK_SECRET", secret);
     receivePayment.mockReset().mockResolvedValue("approved");
+    receiveSubscription.mockReset().mockResolvedValue(undefined);
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -39,9 +43,17 @@ describe("Mercado Pago notices", () => {
     expect(receivePayment).not.toHaveBeenCalled();
   });
 
-  it("accepts and ignores other kinds of notice", async () => {
-    expect((await send("123", "subscription_preapproval")).status).toBe(200);
+  it("looks at the subscription of its notice", async () => {
+    expect((await send("258e1636072d", "subscription_preapproval")).status).toBe(200);
+    expect(receiveSubscription).toHaveBeenCalledWith(expect.anything(), "258e1636072d");
     expect(receivePayment).not.toHaveBeenCalled();
+  });
+
+  it("accepts and ignores other kinds of notice", async () => {
+    expect((await send("123", "subscription_authorized_payment")).status).toBe(200);
+    expect((await send("a..b", "subscription_preapproval")).status).toBe(200);
+    expect(receivePayment).not.toHaveBeenCalled();
+    expect(receiveSubscription).not.toHaveBeenCalled();
   });
 
   it("asks for the notice again when something fails", async () => {

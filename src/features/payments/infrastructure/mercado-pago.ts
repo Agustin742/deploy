@@ -1,16 +1,16 @@
 import type { ProviderPayment } from "./payments-repository";
+import type { CheckoutProvider, ProviderSubscription } from "./subscription-service";
 
 const API = "https://api.mercadopago.com";
 const TIMEOUT_MS = 15_000;
 
-export interface OneTimeCheckout {
-  purchaseId: string;
-  title: string;
-  amount: number;
-  instalments: number;
-  payerEmail: string;
-  /** Public https address: Mercado Pago refuses localhost for subscriptions and does not return to it on its own. */
-  returnUrl: string;
+interface SubscriptionBody {
+  id: string;
+  status: string;
+  external_reference: string | null;
+  next_payment_date?: string | null;
+  last_modified: string;
+  auto_recurring: { transaction_amount: number; currency_id: string; free_trial?: object | null };
 }
 
 interface PaymentBody {
@@ -24,7 +24,7 @@ interface PaymentBody {
 }
 
 /** The few calls the app makes to Mercado Pago. The token decides the account, and whether money is real. */
-export function createMercadoPago(token: string, fetcher: typeof fetch = fetch) {
+export function createMercadoPago(token: string, fetcher: typeof fetch = fetch): CheckoutProvider & { readPayment(id: string): Promise<ProviderPayment | null> } {
   const call = (path: string, init: RequestInit = {}) =>
     fetcher(`${API}${path}`, {
       ...init,
@@ -51,8 +51,58 @@ export function createMercadoPago(token: string, fetcher: typeof fetch = fetch) 
       };
     },
 
+    /** The subscription as it is now, or null when this account has no such subscription. */
+    async readSubscription(id: string): Promise<ProviderSubscription | null> {
+      const response = await call(`/preapproval/${encodeURIComponent(id)}`);
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`Mercado Pago answered ${response.status} to a subscription read`);
+      const body = (await response.json()) as SubscriptionBody;
+      return {
+        id: body.id,
+        purchaseId: body.external_reference ?? "",
+        status: body.status,
+        amount: body.auto_recurring.currency_id === "ARS" ? body.auto_recurring.transaction_amount : 0,
+        trial: Boolean(body.auto_recurring.free_trial),
+        nextPaymentAt: body.next_payment_date ? new Date(body.next_payment_date) : null,
+        updatedAt: new Date(body.last_modified),
+      };
+    },
+
+    /**
+     * Prepares a monthly subscription. `payerEmail` must be the one of the Mercado Pago account that
+     * pays, and `returnUrl` a public address (localhost is refused).
+     */
+    async openSubscription({ purchaseId, title, amount, trial, payerEmail, returnUrl }) {
+      const response = await call("/preapproval", {
+        method: "POST",
+        body: JSON.stringify({
+          reason: title,
+          external_reference: purchaseId,
+          payer_email: payerEmail,
+          back_url: returnUrl,
+          status: "pending",
+          auto_recurring: {
+            frequency: 1,
+            frequency_type: "months",
+            transaction_amount: amount,
+            currency_id: "ARS",
+            ...(trial ? { free_trial: { frequency: trial.frequency, frequency_type: trial.unit } } : {}),
+          },
+        }),
+      });
+      if (!response.ok) throw new Error(`Mercado Pago answered ${response.status} to a new subscription`);
+      const body = (await response.json()) as { id: string; init_point: string };
+      return { id: body.id, url: body.init_point };
+    },
+
+    /** It cannot be undone: whoever changes their mind subscribes again. */
+    async cancelSubscription(id) {
+      const response = await call(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+      if (!response.ok) throw new Error(`Mercado Pago answered ${response.status} to a cancellation`);
+    },
+
     /** Prepares a one-time payment and returns the address where the buyer pays. */
-    async openCheckout(checkout: OneTimeCheckout): Promise<string> {
+    async openCheckout(checkout) {
       const response = await call("/checkout/preferences", {
         method: "POST",
         body: JSON.stringify({
