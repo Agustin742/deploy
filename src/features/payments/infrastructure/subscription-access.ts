@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { DbTransaction } from "@/shared/db/rows";
+import { PLANS, type PlanId } from "../domain/plans";
 import type { Purchase } from "./payments-repository";
 import { purchases } from "./schema";
 
@@ -22,6 +23,21 @@ function addMonths(date: Date, months: number): Date {
 /** Whether the subscription will go on charging; only then the renewal days apply. */
 const goesOn = (status: string | null) => status !== "cancelled" && status !== "paused";
 
+const roleOf = (planId: string) => (planId === "solo" ? "member" : "admin");
+
+/** Latest end given by the person's other subscriptions to the same kind of access. The locking read sees what was just saved. */
+async function otherAccessEnd(tx: DbTransaction, purchase: Purchase): Promise<Date | null> {
+  const others = await tx
+    .select({ planId: purchases.planId, accessEnd: purchases.accessEnd })
+    .from(purchases)
+    .where(and(eq(purchases.email, purchase.email), ne(purchases.id, purchase.id), isNotNull(purchases.accessEnd)))
+    .for("share");
+  return others.reduce<Date | null>((latest, { planId, accessEnd }) => {
+    const counts = PLANS[planId as PlanId]?.charge === "monthly" && roleOf(planId) === roleOf(purchase.planId);
+    return counts && accessEnd && (!latest || accessEnd > latest) ? accessEnd : latest;
+  }, null);
+}
+
 /**
  * Moves the access to what the subscription has paid. Someone enabled by hand (no end date) or with
  * another role stays as they are, and a longer access that came from another payment is not shortened.
@@ -35,7 +51,7 @@ export async function saveSubscription(tx: DbTransaction, purchase: Purchase, ch
   const accessEnd = new Date(next.paidUntil.getTime() + (goesOn(next.subscriptionStatus) ? RENEWAL_GRACE_DAYS * DAY_MS : 0));
   await tx.update(purchases).set({ ...change, accessEnd }).where(eq(purchases.id, purchase.id));
 
-  const role = purchase.planId === "solo" ? "member" : "admin";
+  const role = roleOf(purchase.planId);
   const [entry] = await tx.select().from(allowedEmails).where(eq(allowedEmails.email, purchase.email)).for("update");
   if (!entry) {
     await tx.insert(allowedEmails).values({ email: purchase.email, role, accessUntil: accessEnd });
@@ -44,7 +60,9 @@ export async function saveSubscription(tx: DbTransaction, purchase: Purchase, ch
   if (!entry.accessUntil || entry.role !== role) return;
   const isOurs = entry.accessUntil.getTime() === purchase.accessEnd?.getTime();
   if (isOurs || accessEnd > entry.accessUntil) {
-    await tx.update(allowedEmails).set({ accessUntil: accessEnd }).where(eq(allowedEmails.email, purchase.email));
+    const other = await otherAccessEnd(tx, purchase);
+    const accessUntil = other && other > accessEnd ? other : accessEnd;
+    await tx.update(allowedEmails).set({ accessUntil }).where(eq(allowedEmails.email, purchase.email));
   }
 }
 

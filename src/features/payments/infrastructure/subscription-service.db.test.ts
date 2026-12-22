@@ -7,6 +7,7 @@ import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db"
 import type { PlanId } from "../domain/plans";
 import { receivePayment } from "./payment-service";
 import { createPurchase, type ProviderPayment } from "./payments-repository";
+import { purchases } from "./schema";
 import { cancelSubscription, receiveSubscription, startPurchase, type CheckoutProvider, type ProviderSubscription } from "./subscription-service";
 
 const day = (text: string) => new Date(`${text}T12:00:00.000Z`);
@@ -113,6 +114,7 @@ describe("monthly subscriptions and access", () => {
     await news({ status: "authorized" });
     expect(await entry()).toMatchObject({ role: "member", mentorEmail: "fran@x.com", accessUntil: null });
     await db().delete(allowedEmails);
+    await db().delete(purchases); // a person who never had free days
     await buy("coach-month");
     await news({ status: "authorized" });
     expect(await entry()).toMatchObject({ role: "admin", accessUntil: day("2027-01-15") });
@@ -126,6 +128,42 @@ describe("monthly subscriptions and access", () => {
     expect(await ends()).toEqual(day("2028-01-01"));
   });
 
+  it("gives the free days once, even through checkouts opened before using them", async () => {
+    const first = purchaseId;
+    await buy();
+    const second = purchaseId;
+    await news({ id: "sub-a", purchaseId: first, status: "authorized" });
+    now = day("2027-01-07");
+    await news({ id: "sub-a", purchaseId: first, status: "cancelled" });
+    await news({ id: "sub-b", purchaseId: second, status: "authorized", nextPaymentAt: day("2027-01-14") });
+    expect(await ends()).toEqual(day("2027-01-08"));
+    now = day("2027-01-14");
+    await charge("p1");
+    expect(await ends()).toEqual(day("2027-02-21"));
+  });
+
+  it("keeps the time paid with another subscription when a charge is returned", async () => {
+    await buy("solo", false);
+    now = day("2027-01-08");
+    await charge("a1");
+    await news({ id: "sub-a", status: "cancelled" });
+    await buy("solo", false);
+    now = day("2027-01-27");
+    await charge("b1");
+    expect(await ends()).toEqual(day("2027-03-06"));
+    now = day("2027-01-28");
+    await news({ id: "sub-b", status: "cancelled" });
+    await charge("b1", "refunded");
+    expect(await ends()).toEqual(day("2027-02-08"));
+  });
+
+  it("ends a cancelled subscription even if its amount was lowered", async () => {
+    await news({ status: "authorized" });
+    now = day("2027-01-02");
+    await news({ status: "cancelled", amount: 1 });
+    expect(await ends()).toEqual(day("2027-01-08"));
+  });
+
   it("refuses a subscription for less than the price or that is not ours", async () => {
     await news({ status: "authorized", amount: 1 });
     await news({ status: "authorized", amount: 25_000, purchaseId: "other" });
@@ -135,17 +173,26 @@ describe("monthly subscriptions and access", () => {
   describe("buying and cancelling", () => {
     let opened: Array<Record<string, unknown>>;
     const cancelled: string[] = [];
+    let readsFail = false;
     const provider: CheckoutProvider = {
       openCheckout: async (input) => (opened.push({ kind: "once", ...input }), "https://mp/once"),
       openSubscription: async (input) => (opened.push({ kind: "monthly", ...input }), { id: `sub-${opened.length}`, url: "https://mp/monthly" }),
-      cancelSubscription: async (id) => void cancelled.push(id),
-      readSubscription: async () => ({ ...subscription, status: "cancelled", updatedAt: now }),
+      cancelSubscription: async (id) => {
+        if (subscription.status === "cancelled") throw new Error("already cancelled");
+        cancelled.push(id);
+        subscription = { ...subscription, status: "cancelled", updatedAt: now };
+      },
+      readSubscription: async () => {
+        if (readsFail) throw new Error("down");
+        return subscription;
+      },
     };
     const start = (planId: PlanId, email = "bea@x.com") =>
       startPurchase({ db: db(), provider, returnUrl: "https://somosdeploy.com/x" }, { planId, email, payerEmail: "bea.mp@x.com" });
     beforeEach(() => {
       opened = [];
       cancelled.length = 0;
+      readsFail = false;
     });
 
     it("opens each plan with its price, free days and instalments", async () => {
@@ -175,6 +222,33 @@ describe("monthly subscriptions and access", () => {
       expect(cancelled).toEqual(["sub"]);
       expect(await ends()).toEqual(day("2027-01-08"));
       expect(await cancelSubscription({ db: db(), provider }, "ana@x.com")).toBe(false);
+    });
+
+    it("cancels in Mercado Pago when the notice of the subscription never came", async () => {
+      await start("solo", "ana@x.com");
+      purchaseId = String(opened[0]!.purchaseId);
+      subscription = { ...subscription, id: "sub-1", purchaseId, status: "authorized", trial: false };
+      await charge("p1");
+      expect(await cancelSubscription({ db: db(), provider }, "ana@x.com")).toBe(true);
+      expect(cancelled).toEqual(["sub-1"]);
+      expect(await ends()).toEqual(day("2027-02-01"));
+    });
+
+    it("can be asked again when it was cancelled but not saved", async () => {
+      await news({ status: "authorized" });
+      now = day("2027-01-02");
+      subscription = { ...subscription, status: "cancelled", updatedAt: now };
+      readsFail = true;
+      await expect(cancelSubscription({ db: db(), provider }, "ana@x.com")).rejects.toThrow("down");
+      readsFail = false;
+      expect(await cancelSubscription({ db: db(), provider }, "ana@x.com")).toBe(true);
+      expect(await ends()).toEqual(day("2027-01-08"));
+    });
+
+    it("leaves a checkout that was never accepted alone", async () => {
+      await start("solo", "ana@x.com");
+      expect(await cancelSubscription({ db: db(), provider }, "ana@x.com")).toBe(false);
+      expect(cancelled).toEqual([]);
     });
   });
 });

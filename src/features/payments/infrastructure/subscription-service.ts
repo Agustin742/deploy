@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { normalizeEmail } from "@/features/access/domain/email";
 import type { Database } from "@/shared/db/client";
 import { PLANS, type Plan, type PlanId } from "../domain/plans";
+import type { DbTransaction } from "@/shared/db/rows";
 import { createPurchase } from "./payments-repository";
 import { purchases } from "./schema";
 import { saveSubscription } from "./subscription-access";
@@ -40,9 +41,15 @@ export async function receiveSubscription(deps: { db: Database; readSubscription
   if (!subscription) return;
   await deps.db.transaction(async (tx) => {
     const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, subscription.purchaseId)).for("update");
-    if (!purchase || PLANS[purchase.planId as PlanId]?.charge !== "monthly" || subscription.amount < purchase.amount) return;
+    if (!purchase || PLANS[purchase.planId as PlanId]?.charge !== "monthly") return;
     if (purchase.subscriptionUpdatedAt && subscription.updatedAt < purchase.subscriptionUpdatedAt) return;
-    const freeDaysStart = subscription.status === "authorized" && subscription.trial && !purchase.paidUntil;
+    // Asked again here: several checkouts with free days can be opened before any is accepted.
+    const freeDaysStart =
+      subscription.status === "authorized" &&
+      subscription.trial &&
+      subscription.amount >= purchase.amount &&
+      !purchase.paidUntil &&
+      !(await hadSubscription(tx, purchase.email, purchase.payerEmail));
     await saveSubscription(tx, purchase, {
       subscriptionId: subscription.id,
       subscriptionStatus: subscription.status,
@@ -53,7 +60,7 @@ export async function receiveSubscription(deps: { db: Database; readSubscription
 }
 
 /** Free days are given once: not again to an app email or a Mercado Pago account that already had a subscription running. */
-async function hadSubscription(db: Database, email: string, payerEmail: string): Promise<boolean> {
+async function hadSubscription(db: Database | DbTransaction, email: string, payerEmail: string): Promise<boolean> {
   const rows = await db
     .select({ id: purchases.id })
     .from(purchases)
@@ -78,16 +85,36 @@ export async function startPurchase(
   return url;
 }
 
-/** Cancels what is running for the person (it cannot be undone) and applies it now, without waiting for the notice. */
+const isRunning = (status: string | null) => status === "authorized" || status === "paused";
+
+/**
+ * Cancels what is running for the person (it cannot be undone) and applies it now, without waiting for
+ * the notice. Mercado Pago is asked for the current state, because a notice may have been lost.
+ */
 export async function cancelSubscription(deps: { db: Database; provider: CheckoutProvider }, email: string): Promise<boolean> {
-  const running = await deps.db
-    .select({ id: purchases.subscriptionId })
+  const { db, provider } = deps;
+  const candidates = await db
+    .select()
     .from(purchases)
-    .where(and(eq(purchases.email, normalizeEmail(email)), isNotNull(purchases.subscriptionId), inArray(purchases.subscriptionStatus, ["authorized", "paused"])))
+    .where(
+      and(
+        eq(purchases.email, normalizeEmail(email)),
+        isNotNull(purchases.subscriptionId),
+        or(isNull(purchases.subscriptionStatus), ne(purchases.subscriptionStatus, "cancelled")),
+      ),
+    )
     .orderBy(desc(purchases.createdAt));
-  for (const { id } of running) {
-    await deps.provider.cancelSubscription(id!);
-    await receiveSubscription({ db: deps.db, readSubscription: deps.provider.readSubscription }, id!);
+  let ended = false;
+  for (const { subscriptionId, subscriptionStatus, paidUntil } of candidates) {
+    const id = subscriptionId!;
+    const current = await provider.readSubscription(id);
+    if (!current) continue;
+    const running = isRunning(current.status);
+    if (running) await provider.cancelSubscription(id);
+    // Already cancelled there but not saved here: only the saving is left.
+    if (!running && !(current.status === "cancelled" && (paidUntil || isRunning(subscriptionStatus)))) continue;
+    await receiveSubscription({ db, readSubscription: provider.readSubscription }, id);
+    ended = true;
   }
-  return running.length > 0;
+  return ended;
 }
