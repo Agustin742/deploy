@@ -6,7 +6,7 @@ import { getDb } from "@/shared/db/get-db";
 import type { AdminError, AdminResult } from "../domain/allowed-email-view";
 import { isValidEmail, normalizeEmail } from "../domain/email";
 import { canManage, isListedRole, mentorForNew, type Actor, type ListedRole } from "../domain/role";
-import { addAllowed, findAllowed, removeAllowed, setMentor, setRole } from "./allowlist-repository";
+import { addAllowed, addClient, findAllowed, removeAllowed, setMentor, setRole } from "./allowlist-repository";
 import { visibleEntries } from "./visible-entries";
 
 /**
@@ -49,7 +49,9 @@ export async function addAllowedEmail(email: string, role: ListedRole = "member"
   return respond(actor, async (db) => {
     const existing = await findAllowed(db, email);
     if (existing) return canManage(actor, existing) ? undefined : "taken";
-    await addAllowed(db, normalizeEmail(email), actor.email, { role, mentorEmail: role === "admin" ? null : mentorForNew(actor) });
+    const coachEmail = role === "admin" ? null : mentorForNew(actor);
+    if (coachEmail) return (await addClient(db, email, coachEmail)) ? undefined : "coach_full";
+    await addAllowed(db, email, actor.email, { role });
   });
 }
 

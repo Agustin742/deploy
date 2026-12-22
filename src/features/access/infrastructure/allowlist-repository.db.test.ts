@@ -110,6 +110,23 @@ describe("access with an end date", () => {
     expect(await roleNow("ana@x.com")).toBeNull();
   });
 
+  it("keeps the 30 days, and no more, when a coach who paid is removed or made a member", async () => {
+    await addAllowed(handle.db, "beto@x.com", "coach@x.com", { mentorEmail: "coach@x.com" });
+    await endsAt("beto@x.com", daysFromNow(200)); // pays for themselves
+    await endsAt("coach@x.com", daysFromNow(-10));
+    await setRole(handle.db, "coach@x.com", "member", NOW);
+    expect(await roleNow("ana@x.com")).toBe("member");
+    expect(await findActiveRole(handle.db, "ana@x.com", daysFromNow(20))).toBeNull();
+    expect(await findActiveRole(handle.db, "beto@x.com", daysFromNow(199))).toBe("member");
+
+    await addAllowed(handle.db, "eva@x.com", null, { role: "admin" });
+    await addAllowed(handle.db, "leo@x.com", "eva@x.com", { mentorEmail: "eva@x.com" });
+    await endsAt("eva@x.com", daysFromNow(100));
+    await removeAllowed(handle.db, "eva@x.com", NOW);
+    expect(await findActiveRole(handle.db, "leo@x.com", daysFromNow(29))).toBe("member");
+    expect(await findActiveRole(handle.db, "leo@x.com", daysFromNow(30))).toBeNull();
+  });
+
   it("keeps a client who has their own end date apart from the coach's", async () => {
     await endsAt("coach@x.com", daysFromNow(-60));
     await endsAt("ana@x.com", daysFromNow(5));

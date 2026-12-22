@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
@@ -143,6 +145,11 @@ describe("booking service", () => {
   describe("mentorFor", () => {
     it("is the admin named by the allowlist", async () => {
       expect(await mentorFor(deps(), ana)).toMatchObject({ id: "carla" });
+    });
+
+    it("is nobody once the admin's access ended", async () => {
+      await db().update(allowedEmails).set({ accessUntil: NOW }).where(eq(allowedEmails.email, "carla@example.com"));
+      expect(await mentorFor(deps(), ana)).toBeNull();
     });
 
     it("falls back to the first owner, in OWNER_EMAILS order, with a calendar connection", async () => {

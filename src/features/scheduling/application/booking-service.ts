@@ -68,7 +68,8 @@ async function userByEmail(db: Database, email: string): Promise<Person | null> 
 
 /**
  * Who a member books with: the admin named by their allowlist row; without one, the first owner
- * (in OWNER_EMAILS order) who connected a calendar. Null when nobody can take the session.
+ * (in OWNER_EMAILS order) who connected a calendar. Null when nobody can take the session, also when
+ * the admin's own access ended: their clients keep the app for some days, without sessions.
  */
 export async function mentorFor(deps: BookingDeps, member: MemberRef): Promise<Person | null> {
   const [row] = await deps.db
@@ -76,7 +77,11 @@ export async function mentorFor(deps: BookingDeps, member: MemberRef): Promise<P
     .from(allowedEmails)
     .where(eq(allowedEmails.email, normalizeEmail(member.email)))
     .limit(1);
-  if (row?.mentorEmail) return userByEmail(deps.db, normalizeEmail(row.mentorEmail));
+  if (row?.mentorEmail) {
+    const email = normalizeEmail(row.mentorEmail);
+    const [entry] = await deps.db.select({ accessUntil: allowedEmails.accessUntil }).from(allowedEmails).where(eq(allowedEmails.email, email));
+    return entry?.accessUntil && entry.accessUntil <= deps.now() ? null : userByEmail(deps.db, email);
+  }
   for (const email of deps.ownerEmails) {
     const owner = await userByEmail(deps.db, email);
     if (owner && (await findConnectionStatus(deps.db, owner.id))) return owner;

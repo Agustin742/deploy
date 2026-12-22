@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
 
@@ -16,6 +17,7 @@ import {
   setEntryRole,
 } from "./admin-actions";
 import { addAllowed, findAllowed, isListed } from "./allowlist-repository";
+import { allowedEmails } from "./schema";
 
 const as = (email: string, role: Staff["role"]) => {
   staff.current = { session: { user: { email } }, role };
@@ -62,6 +64,51 @@ describe("allowlist admin actions", () => {
 
     const removed = await removeAllowedEmail("Ana@Example.com");
     expect(removed).toEqual({ ok: true, emails: [] });
+  });
+
+  describe("a coach who pays", () => {
+    const inAYear = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+    const coach = (accessUntil: Date | null) => handle.db.insert(allowedEmails).values({ email: "fran@x.com", role: "admin", accessUntil });
+    const clients = (count: number, patch: { accessUntil?: Date } = {}) =>
+      handle.db.insert(allowedEmails).values(Array.from({ length: count }, (_, i) => ({ email: `c${i}@x.com`, mentorEmail: "fran@x.com", ...patch })));
+
+    it("covers up to 10 clients, and removing one makes room", async () => {
+      await coach(inAYear);
+      await clients(9);
+      as("fran@x.com", "admin");
+      expect(await addAllowedEmail("tenth@x.com")).toMatchObject({ ok: true });
+      expect(await addAllowedEmail("eleventh@x.com")).toEqual({ ok: false, error: "coach_full" });
+      expect(await isListed(handle.db, "eleventh@x.com")).toBe(false);
+      expect(await addAllowedEmail("tenth@x.com")).toMatchObject({ ok: true }); // already theirs
+      await removeAllowedEmail("c0@x.com");
+      expect(await addAllowedEmail("eleventh@x.com")).toMatchObject({ ok: true });
+    });
+
+    it("cannot pass the limit with two additions at once", async () => {
+      await coach(inAYear);
+      await clients(9);
+      as("fran@x.com", "admin");
+      const results = await Promise.all([addAllowedEmail("a@x.com"), addAllowedEmail("b@x.com")]);
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+    });
+
+    it("does not count clients who pay for themselves", async () => {
+      await coach(inAYear);
+      await clients(10, { accessUntil: inAYear });
+      as("fran@x.com", "admin");
+      expect(await addAllowedEmail("new@x.com")).toMatchObject({ ok: true });
+    });
+
+    it("has no limit when enabled by hand, nor for the owner", async () => {
+      await coach(null);
+      await clients(10);
+      as("fran@x.com", "admin");
+      expect(await addAllowedEmail("new@x.com")).toMatchObject({ ok: true });
+      await handle.db.update(allowedEmails).set({ accessUntil: inAYear }).where(eq(allowedEmails.email, "fran@x.com"));
+      as("owner@x.com", "owner");
+      await addAllowedEmail("other@x.com");
+      expect(await setEntryMentor("other@x.com", "fran@x.com")).toMatchObject({ ok: true });
+    });
   });
 
   it("rejects invalid emails and roles", async () => {

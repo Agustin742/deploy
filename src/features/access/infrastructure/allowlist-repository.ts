@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "@/shared/db/client";
+import type { DbTransaction } from "@/shared/db/rows";
 import { session, user } from "@/shared/db/schema";
 import { normalizeEmail } from "../domain/email";
 import { isListedRole, type ListedRole } from "../domain/role";
-import { hasActiveAccess } from "./active-access";
+import { clientsEnd, COACH_CLIENTS_LIMIT, hasActiveAccess } from "./active-access";
 import { allowedEmails } from "./schema";
 
 export interface AllowedEmail {
@@ -66,7 +67,7 @@ export async function listAllowed(db: Database, scope?: { mentorEmail: string })
 
 /** Adds the email; adding one that is already listed is a no-op (role and mentor stay as they were). */
 export async function addAllowed(
-  db: Database,
+  db: Database | DbTransaction,
   email: string,
   addedBy: string | null,
   options: { role?: ListedRole; mentorEmail?: string | null } = {},
@@ -82,15 +83,47 @@ export async function addAllowed(
     .onDuplicateKeyUpdate({ set: { email: normalizeEmail(email) } });
 }
 
+/** Clients who use the app through their coach: the ones without an end date of their own. */
+const coveredBy = (coachEmail: string) =>
+  and(eq(allowedEmails.mentorEmail, coachEmail), eq(allowedEmails.role, "member"), isNull(allowedEmails.accessUntil));
+
+/** Adds a client of the coach; false when the coach pays and already covers all the clients they can. */
+export async function addClient(db: Database, email: string, coachEmail: string): Promise<boolean> {
+  const coach = normalizeEmail(coachEmail);
+  return db.transaction(async (tx) => {
+    // The lock on the coach makes two additions at once wait for each other.
+    const [entry] = await tx.select({ accessUntil: allowedEmails.accessUntil }).from(allowedEmails).where(eq(allowedEmails.email, coach)).for("update");
+    if (entry?.accessUntil) {
+      const [covered] = await tx.select({ clients: count() }).from(allowedEmails).where(coveredBy(coach));
+      if (covered!.clients >= COACH_CLIENTS_LIMIT) return false;
+    }
+    await addAllowed(tx, email, coach, { mentorEmail: coach });
+    return true;
+  });
+}
+
+/**
+ * Sends the members of an admin to the owner's pool. When the admin had an end date, the clients they
+ * covered keep the app only for the days they would have had if the access ended now.
+ */
+async function releaseClients(tx: DbTransaction, coachEmail: string, now: Date): Promise<void> {
+  const [coach] = await tx.select({ accessUntil: allowedEmails.accessUntil }).from(allowedEmails).where(eq(allowedEmails.email, coachEmail)).for("update");
+  if (coach?.accessUntil) {
+    const end = coach.accessUntil < now ? coach.accessUntil : now;
+    await tx.update(allowedEmails).set({ accessUntil: clientsEnd(end) }).where(coveredBy(coachEmail));
+  }
+  await tx.update(allowedEmails).set({ mentorEmail: null }).where(eq(allowedEmails.mentorEmail, coachEmail));
+}
+
 /**
  * Removes the email and revokes the matching user's sessions, so a later re-add does not revive them.
  * Members of a removed admin go back to the owner's pool.
  */
-export async function removeAllowed(db: Database, email: string): Promise<void> {
+export async function removeAllowed(db: Database, email: string, now = new Date()): Promise<void> {
   const normalized = normalizeEmail(email);
   await db.transaction(async (tx) => {
+    await releaseClients(tx, normalized, now);
     await tx.delete(allowedEmails).where(eq(allowedEmails.email, normalized));
-    await tx.update(allowedEmails).set({ mentorEmail: null }).where(eq(allowedEmails.mentorEmail, normalized));
     const users = await tx.select({ id: user.id }).from(user).where(eq(user.email, normalized));
     if (users.length > 0) {
       await tx.delete(session).where(inArray(session.userId, users.map((u) => u.id)));
@@ -99,16 +132,14 @@ export async function removeAllowed(db: Database, email: string): Promise<void> 
 }
 
 /** Changes the role. Demoting an admin sends their members back to the owner's pool; an admin has no mentor. */
-export async function setRole(db: Database, email: string, role: ListedRole): Promise<void> {
+export async function setRole(db: Database, email: string, role: ListedRole, now = new Date()): Promise<void> {
   const normalized = normalizeEmail(email);
   await db.transaction(async (tx) => {
     await tx
       .update(allowedEmails)
       .set(role === "admin" ? { role, mentorEmail: null } : { role })
       .where(eq(allowedEmails.email, normalized));
-    if (role === "member") {
-      await tx.update(allowedEmails).set({ mentorEmail: null }).where(eq(allowedEmails.mentorEmail, normalized));
-    }
+    if (role === "member") await releaseClients(tx, normalized, now);
   });
 }
 

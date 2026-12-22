@@ -32,6 +32,7 @@ const ERROR_COPY: Record<AdminError, string> = {
   invalid_role: "Ese rol no existe.",
   invalid_mentor: "Solo se puede asignar un usuario a un admin.",
   taken: "Ese email ya tiene acceso y lo acompaña otra persona.",
+  coach_full: "Tu plan cubre hasta 10 personas. Para sumar a alguien más, primero quitá a otra.",
   failed: "No pudimos completar la acción. Intentá de nuevo.",
 };
 
