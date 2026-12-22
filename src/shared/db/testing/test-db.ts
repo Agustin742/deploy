@@ -15,8 +15,14 @@ export async function truncateAllTables(db: Database): Promise<void> {
           where table_schema = database() and table_type = 'BASE TABLE'
           and table_name <> '__drizzle_migrations'`,
     );
+    const names = (rows as unknown as Array<{ name: string }>).map((r) => r.name);
+    if (names.length === 0) return;
+    // A truncate rebuilds the table and is slow, so only the tables with rows get one.
+    const [used] = await tx.execute(
+      sql.raw(names.map((name) => `select '${name}' as name from dual where exists (select 1 from \`${name}\`)`).join(" union all ")),
+    );
     await tx.execute(sql`set foreign_key_checks = 0`);
-    for (const { name } of rows as unknown as Array<{ name: string }>) {
+    for (const { name } of used as unknown as Array<{ name: string }>) {
       await tx.execute(sql.raw(`truncate table \`${name}\``));
     }
     await tx.execute(sql`set foreign_key_checks = 1`);
