@@ -134,6 +134,13 @@
       "when": 1797976485920,
       "tag": "0018_first_colonel_america",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1797978037125,
+      "tag": "0019_redundant_black_tom",
+      "breakpoints": true
     }
   ]
 }

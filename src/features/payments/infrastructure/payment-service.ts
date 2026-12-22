@@ -20,16 +20,18 @@ function addYears(date: Date, years: number): Date {
  * The coach's year. Someone enabled by hand (no end date) is left as they are, and a payment never
  * changes a role or a coach: those cases stay recorded for the founders.
  */
-async function applyCoachYear(tx: DbTransaction, email: string, news: "approved" | "reversed", now: Date): Promise<void> {
+async function applyCoachYear(tx: DbTransaction, email: string, news: "approved" | "reversed", now: Date): Promise<boolean> {
   const [entry] = await tx.select().from(allowedEmails).where(eq(allowedEmails.email, email)).for("update");
   if (!entry) {
-    if (news === "approved") await tx.insert(allowedEmails).values({ email, role: "admin", accessUntil: addYears(now, 1) });
-    return;
+    if (news === "reversed") return false;
+    await tx.insert(allowedEmails).values({ email, role: "admin", accessUntil: addYears(now, 1) });
+    return true;
   }
-  if (entry.role !== "admin" || !entry.accessUntil) return;
+  if (entry.role !== "admin" || !entry.accessUntil) return false;
   const from = entry.accessUntil > now ? entry.accessUntil : now;
   const accessUntil = news === "approved" ? addYears(from, 1) : addYears(entry.accessUntil, -1);
   await tx.update(allowedEmails).set({ accessUntil }).where(eq(allowedEmails.email, email));
+  return true;
 }
 
 /** A notice only says "look at this payment": the real one is read from Mercado Pago before anything changes. */
@@ -38,6 +40,6 @@ export async function receivePayment({ db, now, readPayment }: PaymentDeps, id: 
   if (!payment) return "unknown_purchase";
   return recordPayment(db, payment, async (tx, purchase: Purchase, news) => {
     // The training gives no access by itself: the founders enable the coach when it ends.
-    if (purchase.planId === "coach-year") await applyCoachYear(tx, purchase.email, news, now());
+    return purchase.planId === "coach-year" && (await applyCoachYear(tx, purchase.email, news, now()));
   });
 }

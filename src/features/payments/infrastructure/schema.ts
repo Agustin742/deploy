@@ -1,4 +1,4 @@
-import { decimal, index, mysqlTable, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, decimal, index, mysqlTable, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 const pesos = (name: string) => decimal(name, { precision: 12, scale: 2, mode: "number" });
 
@@ -39,8 +39,10 @@ export const payments = mysqlTable(
     received: pesos("received").notNull(),
     /** When Mercado Pago last changed it: older news is ignored. */
     providerUpdatedAt: timestamp("provider_updated_at", { fsp: 3 }).notNull(),
-    /** First time it was seen approved; set once, so a payment counts once. */
+    /** Since when it counts; null while it does not (pending, refused, or the money went back). */
     countedAt: timestamp("counted_at", { fsp: 3 }),
+    /** Whether it gave access time: only that can be taken back. */
+    granted: boolean("granted").notNull().default(false),
   },
   (t) => [index("payments_purchase_idx").on(t.purchaseId)],
 );

@@ -18,14 +18,21 @@ export interface ProviderPayment {
 }
 
 /**
- * - `approved`: counts now, for the first and only time.
- * - `reversed`: it had counted and the money went back.
+ * - `approved`: it starts to count (again, when a dispute is won after the money went back).
+ * - `reversed`: it was counting and the money went back.
  * - `known`: nothing to do.
- * - `unknown_purchase`, `wrong_amount`: refused, nothing stored.
+ * - `unknown_purchase`: not a sale of ours, nothing stored.
+ * - `wrong_amount`: less than the price; stored so the money is not lost from sight, but it never counts.
  */
 export type PaymentNews = "approved" | "reversed" | "known" | "unknown_purchase" | "wrong_amount";
 
-const REVERSED = ["refunded", "charged_back"];
+const isReversed = (status: string) => status === "refunded" || status === "charged_back";
+
+/** Older than what is saved. At the same moment, a return of the money wins over anything else. */
+function isOldNews(payment: ProviderPayment, saved: typeof payments.$inferSelect): boolean {
+  if (payment.updatedAt.getTime() === saved.providerUpdatedAt.getTime()) return isReversed(saved.status);
+  return payment.updatedAt < saved.providerUpdatedAt;
+}
 
 /** Saves the intention to buy at today's price and returns its id, the `external_reference`. */
 export async function createPurchase(db: Database, input: { planId: PlanId; email: string; payerEmail: string }): Promise<string> {
@@ -45,8 +52,11 @@ export async function findPurchase(db: Database, id: string): Promise<Purchase |
   return rows[0] ?? null;
 }
 
-/** What a payment gives or takes, saved together with the payment: both happen or neither does. */
-export type ApplyPayment = (tx: DbTransaction, purchase: Purchase, news: "approved" | "reversed") => Promise<void>;
+/**
+ * What a payment gives or takes back, saved together with the payment: both happen or neither does.
+ * Answers whether it changed anything; `reversed` is only asked for a payment that did.
+ */
+export type ApplyPayment = (tx: DbTransaction, purchase: Purchase, news: "approved" | "reversed") => Promise<boolean>;
 
 /** Stores what Mercado Pago says about a payment and tells what changed. Safe to repeat and to run at the same time. */
 export async function recordPayment(db: Database, payment: ProviderPayment, apply?: ApplyPayment): Promise<PaymentNews> {
@@ -54,26 +64,30 @@ export async function recordPayment(db: Database, payment: ProviderPayment, appl
     // The lock on the purchase makes simultaneous notices of its payments wait for each other.
     const [purchase] = await tx.select().from(purchases).where(eq(purchases.id, payment.purchaseId)).for("update");
     if (!purchase) return "unknown_purchase";
-    if (payment.amount < purchase.amount) return "wrong_amount";
-
     const [saved] = await tx.select().from(payments).where(eq(payments.id, payment.id)).for("update");
     if (saved && saved.purchaseId !== purchase.id) return "unknown_purchase";
-    if (saved && payment.updatedAt < saved.providerUpdatedAt) return "known";
+    if (saved && isOldNews(payment, saved)) return "known";
 
-    const counts = payment.status === "approved" && !saved?.countedAt;
+    const enough = payment.amount >= purchase.amount;
+    const counted = Boolean(saved?.countedAt);
+    const news = !counted && enough && payment.status === "approved" ? "approved" : counted && isReversed(payment.status) ? "reversed" : "known";
+
+    let granted = saved?.granted ?? false;
+    if (news === "approved") granted = (await apply?.(tx, purchase, news)) ?? false;
+    if (news === "reversed" && granted) {
+      await apply?.(tx, purchase, news);
+      granted = false;
+    }
     const values = {
       status: payment.status,
       amount: payment.amount,
       received: payment.received,
       providerUpdatedAt: payment.updatedAt,
-      countedAt: counts ? new Date() : (saved?.countedAt ?? null),
+      countedAt: news === "approved" ? new Date() : news === "reversed" ? null : (saved?.countedAt ?? null),
+      granted,
     };
     if (saved) await tx.update(payments).set(values).where(eq(payments.id, payment.id));
     else await tx.insert(payments).values({ id: payment.id, purchaseId: purchase.id, ...values });
-
-    const wentBack = Boolean(saved?.countedAt) && REVERSED.includes(payment.status) && !REVERSED.includes(saved!.status);
-    const news = counts ? "approved" : wentBack ? "reversed" : "known";
-    if (news !== "known") await apply?.(tx, purchase, news);
-    return news;
+    return enough ? news : "wrong_amount";
   });
 }

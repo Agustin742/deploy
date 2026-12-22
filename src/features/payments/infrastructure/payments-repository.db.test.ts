@@ -64,11 +64,19 @@ describe("payments ledger", () => {
     expect(await recordPayment(db(), payment(id, { updatedAt: at(8) }))).toBe("known");
   });
 
-  it("refuses a payment without its purchase or for less than the price, and stores nothing", async () => {
+  it("does not let news of the same moment undo a refund", async () => {
+    const id = await buy();
+    await recordPayment(db(), payment(id));
+    await recordPayment(db(), payment(id, { status: "refunded" }));
+    expect(await recordPayment(db(), payment(id))).toBe("known");
+    expect(await db().select().from(payments)).toMatchObject([{ status: "refunded", countedAt: null }]);
+  });
+
+  it("refuses a payment without its purchase, and keeps one for less than the price without counting it", async () => {
     const id = await buy();
     expect(await recordPayment(db(), payment("nope"))).toBe("unknown_purchase");
     expect(await recordPayment(db(), payment(id, { amount: 100 }))).toBe("wrong_amount");
-    expect(await db().select().from(payments)).toEqual([]);
+    expect(await db().select().from(payments)).toMatchObject([{ amount: 100, countedAt: null }]);
   });
 
   it("does not move a payment to another purchase", async () => {

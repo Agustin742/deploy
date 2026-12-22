@@ -26,7 +26,7 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Built; left: a real notice from Mercado Pago with test accounts through a temporary public address.
 - T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1.
 - T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
-- T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending.
+- T7 Screens: plans, "Mi plan", ended access, payments for the owners. Inline. Pending. The owners must see the payments that need a hand: the training, a member who buys the coach's year, a payment for less than the price, and partial refunds (they stay approved).
 - T8 Go live: production keys, one small real payment and its refund. Pending. After the deploy, check that someone enabled by hand can still sign in, not only `/api/health`.
 
 ## Log
@@ -44,3 +44,5 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L11 2026-12-22, owner: "Es un caso muy particular el que me decís. Prefiero cambiarlo a mano, honestamente." Also saw a first payment refused for lack of balance. That is a refusal at the checkout; a refused monthly renewal is still to be tested.
 - L12 T1, more facts: a cancelled subscription keeps `next_payment_date`, which gives the end of what was paid (S4); cancelling cannot be undone. Training checkout with a test card: 1, 2 and 3 instalments and no more; 3 instalments cost the buyer 418.915 (19,7 % more), so interest-free is not on and its cost to the founders is unknown.
 - L13 T4: `POST /api/mercado-pago/avisos` checks the signature (same text and hash as the official SDK 3.7.0), reads the real payment and applies it in the transaction that records it. The coach's year gives a new coach access for a year or adds one; refunds take it back (assumption, the owner has not decided it). RED: both unit files failed on the missing modules; GREEN: unit 11 of 11, db 13 of 13.
+- L14 Independent check of T3 and T4 (commit `e631c03`): no way found to get access without paying; one blocker, a payment disputed twice took back two years. Fixed: a payment remembers whether it counts and whether it gave time, only that time is taken back, and a dispute that is won gives it back. A payment for less than the price is now stored without counting. RED: 4 failing; GREEN: db 16 of 16. Known: two first purchases for the same new email at the same moment can deadlock; the 500 makes Mercado Pago send the notice again.
+- L15 Test payment of the training read back again: 350.000 in 1 instalment, 335.650 received. A payment in 3 instalments is still to be seen.

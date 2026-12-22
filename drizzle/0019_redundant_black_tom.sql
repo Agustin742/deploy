@@ -1,0 +1,1 @@
+ALTER TABLE `payments` ADD `granted` boolean DEFAULT false NOT NULL;

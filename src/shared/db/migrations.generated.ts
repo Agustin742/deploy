@@ -257,5 +257,13 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797976485920,
     "hash": "546dd3040822845c07e35b9dee3685cdf0d25b99ed3f1e818b65d718d98170fd"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `payments` ADD `granted` boolean DEFAULT false NOT NULL;"
+    ],
+    "bps": true,
+    "folderMillis": 1797978037125,
+    "hash": "79ce99239b21808626b1cf0e47d29c2bb1445df799b8737e4d3820f722342b40"
   }
 ];

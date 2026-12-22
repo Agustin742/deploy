@@ -68,6 +68,35 @@ describe("one-time payments and access", () => {
     expect((await entry())!.accessUntil).toEqual(NOW);
   });
 
+  it("takes back only its own year however many times it is disputed, and gives it back when the dispute is won", async () => {
+    const IN_TWO_YEARS = new Date("2029-01-31T12:00:00.000Z");
+    let second = 0;
+    const turns = async (status: string) => {
+      inMercadoPago = { ...inMercadoPago!, id: "1", status, updatedAt: new Date(NOW.getTime() + ++second * 1000) };
+      await receive();
+      return (await entry())!.accessUntil;
+    };
+    await pay("coach-year", 500_000);
+    const first = inMercadoPago!;
+    await pay("coach-year", 500_000, { id: "2" });
+    inMercadoPago = first;
+    expect(await turns("charged_back")).toEqual(IN_A_YEAR);
+    expect(await turns("in_mediation")).toEqual(IN_A_YEAR);
+    expect(await turns("charged_back")).toEqual(IN_A_YEAR);
+    expect(await turns("approved")).toEqual(IN_TWO_YEARS);
+    expect(await turns("refunded")).toEqual(IN_A_YEAR);
+  });
+
+  it("takes nothing back for a payment that gave nothing", async () => {
+    await addAllowed(db(), "carla@x.com", null, { mentorEmail: "fran@x.com" });
+    await pay("coach-year", 500_000);
+    const end = new Date("2028-06-01T00:00:00.000Z");
+    await db().update(allowedEmails).set({ role: "admin", accessUntil: end }).where(eq(allowedEmails.email, "carla@x.com"));
+    inMercadoPago = { ...inMercadoPago!, status: "refunded", updatedAt: new Date(NOW.getTime() + 1000) };
+    await receive();
+    expect((await entry())!.accessUntil).toEqual(end);
+  });
+
   it("gives nothing for a pending, short, foreign or missing payment", async () => {
     expect(await pay("coach-year", 500_000, { status: "pending" })).toBe("known");
     expect(await pay("coach-year", 1, { id: "2" })).toBe("wrong_amount");
