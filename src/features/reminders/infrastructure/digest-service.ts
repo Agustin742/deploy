@@ -2,6 +2,7 @@ import "server-only";
 import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
 import { pendingHands } from "@/features/community/infrastructure/board-repository";
 import { and, eq, isNull } from "drizzle-orm";
+import { hasActiveAccess } from "@/features/access/infrastructure/active-access";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { applicationsSlice } from "@/features/applications/infrastructure/state-slice";
 import { taskAlerts } from "@/features/member-tasks/domain/task-alerts";
@@ -65,7 +66,7 @@ export async function runReminderDigest(deps: DigestDeps): Promise<DigestRun> {
     .select({ id: user.id, name: user.name, email: user.email })
     .from(user)
     .innerJoin(allowedEmails, eq(allowedEmails.email, user.email))
-    .where(eq(allowedEmails.role, "member"));
+    .where(and(eq(allowedEmails.role, "member"), hasActiveAccess(deps.now())));
   const rows = await db.select().from(reminderEmails);
   const lastByUser = new Map(
     rows.map((r): [string, LastDigest] => [r.userId, { sentOn: r.lastSentOn, keys: parseKeys(r.lastKeys), unsubscribed: r.unsubscribedAt !== null }]),

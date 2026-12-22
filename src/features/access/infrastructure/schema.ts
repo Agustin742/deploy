@@ -13,4 +13,6 @@ export const allowedEmails = mysqlTable("allowed_emails", {
   role: varchar("role", { length: 16 }).notNull().default("member"),
   /** Admin who follows this member; null means the owner's own pool. */
   mentorEmail: varchar("mentor_email", { length: 255 }),
+  /** When a paid access ends; null means it does not end (people enabled by hand). */
+  accessUntil: timestamp("access_until", { fsp: 3 }),
 });

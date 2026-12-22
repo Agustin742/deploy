@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
+import { hasActiveAccess } from "@/features/access/infrastructure/active-access";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { Database } from "@/shared/db/client";
 import { user } from "@/shared/db/schema/auth-schema";
@@ -43,8 +44,8 @@ function toView({ userId, photoVersion, email, ...row }: Row, viewer: Viewer): M
 
 const isOwner = (owners: string[]): SQL => (owners.length ? inArray(user.email, owners) : sql`false`);
 
-/** Published by someone who can still use the app: a person taken off the list stops being shown. */
-export const visible = (owners: string[]) => and(eq(p.published, true), or(isNotNull(allowedEmails.email), isOwner(owners)));
+/** Published by someone who can still use the app: a person taken off the list, or whose access ended, stops being shown. */
+export const visible = (owners: string[]) => and(eq(p.published, true), or(hasActiveAccess(new Date()), isOwner(owners)));
 
 const likeText = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 

@@ -3,6 +3,7 @@ import type { Database } from "@/shared/db/client";
 import { session, user } from "@/shared/db/schema";
 import { normalizeEmail } from "../domain/email";
 import { isListedRole, type ListedRole } from "../domain/role";
+import { hasActiveAccess } from "./active-access";
 import { allowedEmails } from "./schema";
 
 export interface AllowedEmail {
@@ -31,6 +32,17 @@ const toEntry = (row: Omit<AllowedEmail, "role"> & { role: string }): AllowedEma
 export async function findAllowed(db: Database, email: string): Promise<AllowedEmail | null> {
   const rows = await db.select(columns).from(allowedEmails).where(eq(allowedEmails.email, normalizeEmail(email))).limit(1);
   return rows[0] ? toEntry(rows[0]) : null;
+}
+
+/** The role of an email that can use the app at `now`; null when it is not listed or its access ended. */
+export async function findActiveRole(db: Database, email: string, now: Date): Promise<ListedRole | null> {
+  const rows = await db
+    .select({ role: allowedEmails.role })
+    .from(allowedEmails)
+    .where(and(eq(allowedEmails.email, normalizeEmail(email)), hasActiveAccess(now)))
+    .limit(1);
+  if (!rows[0]) return null;
+  return isListedRole(rows[0].role) ? rows[0].role : "member";
 }
 
 /** Whether the email has a row in the allowlist. */

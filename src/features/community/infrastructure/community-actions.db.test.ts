@@ -109,6 +109,17 @@ describe("community actions", () => {
     expect(await photoStatus(id)).toBe(404);
   });
 
+  it("stops showing someone whose access ended, and shows them again when it is renewed", async () => {
+    const until = (accessUntil: Date) =>
+      db().update(schema.allowedEmails).set({ accessUntil }).where(eq(schema.allowedEmails.email, "ana@example.com"));
+    await publish("ana");
+    as("beto");
+    await until(new Date(Date.now() - 60_000));
+    expect(await names()).toEqual([]);
+    await until(new Date(Date.now() + 60 * 60_000));
+    expect(await names()).toEqual(["ana"]);
+  });
+
   it("finds by every word, ignoring accents and case, and takes % literally", async () => {
     await publish("ana", { what: "Diseñadora", city: "Córdoba" });
     await publish("beto", { what: "QA", city: "Córdoba" });

@@ -237,5 +237,13 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797966546594,
     "hash": "bd7751b99b0e47ac9faa075e9e2c726d157871b58871bd51db7b8eb88b687831"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `allowed_emails` ADD `access_until` timestamp(3);"
+    ],
+    "bps": true,
+    "folderMillis": 1797974011349,
+    "hash": "eaa6ad6908aecb58dc9512f0687865750ba2d8fcd544c6c4d74f7786cd7a5be1"
   }
 ];

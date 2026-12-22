@@ -118,6 +118,12 @@ describe("runReminderDigest", () => {
     expect((await run(DAY2)).sent).toBe(0);
   });
 
+  it("does not email a member whose access ended", async () => {
+    await app("ana", "a1", "Postulado", "2026-12-01");
+    await db().update(schema.allowedEmails).set({ accessUntil: DAY1 }).where(eq(schema.allowedEmails.email, "ana@example.com"));
+    expect(await run(DAY1)).toEqual({ sent: 0, skipped: 1, failed: 0 });
+  });
+
   it("sends once a day and only again when a new question appears", async () => {
     await app("ana", "a1", "Postulado", "2026-12-01");
     await run(DAY1);
