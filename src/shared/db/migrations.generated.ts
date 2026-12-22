@@ -245,5 +245,17 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797974011349,
     "hash": "eaa6ad6908aecb58dc9512f0687865750ba2d8fcd544c6c4d74f7786cd7a5be1"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `payments` (\n\t`id` varchar(32) NOT NULL,\n\t`purchase_id` varchar(36) NOT NULL,\n\t`status` varchar(32) NOT NULL,\n\t`amount` decimal(12,2) NOT NULL,\n\t`received` decimal(12,2) NOT NULL,\n\t`provider_updated_at` timestamp(3) NOT NULL,\n\t`counted_at` timestamp(3),\n\tCONSTRAINT `payments_id` PRIMARY KEY(`id`)\n);\n",
+      "\nCREATE TABLE `purchases` (\n\t`id` varchar(36) NOT NULL,\n\t`plan_id` varchar(32) NOT NULL,\n\t`email` varchar(255) NOT NULL,\n\t`payer_email` varchar(255) NOT NULL,\n\t`amount` decimal(12,2) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `purchases_id` PRIMARY KEY(`id`)\n);\n",
+      "\nALTER TABLE `payments` ADD CONSTRAINT `payments_purchase_id_purchases_id_fk` FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE no action ON UPDATE no action;",
+      "\nCREATE INDEX `payments_purchase_idx` ON `payments` (`purchase_id`);",
+      "\nCREATE INDEX `purchases_email_idx` ON `purchases` (`email`);"
+    ],
+    "bps": true,
+    "folderMillis": 1797976485920,
+    "hash": "546dd3040822845c07e35b9dee3685cdf0d25b99ed3f1e818b65d718d98170fd"
   }
 ];

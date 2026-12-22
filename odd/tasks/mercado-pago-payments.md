@@ -19,9 +19,9 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 
 ## Tasks
 
-- T1 Probe Mercado Pago with test accounts (S8, S10, S11). Inline. Script ready; waits for the owner's test accounts.
+- T1 Probe Mercado Pago with test accounts (S8, S10, S11). Inline. One-time payment and subscription work; left: rejected card, cancel, notices, interest-free instalments.
 - T2 Access with an end date (S3, S5). Inline. Done, see Log.
-- T3 Payments ledger (S7). Inline. Pending.
+- T3 Payments ledger (S7). Inline. Done, see Log; its independent check goes together with T4, the first code that uses it.
 - T4 One-time payment and its notice (S1, S6, S7, S8). Inline. Pending, needs T1.
 - T5 Monthly subscription: free days, renewal, failed charge, cancel (S1, S4, S8, S10). Inline. Pending, needs T1.
 - T6 Coach limits (S2, S9). Inline. Pending. Also: an ended coach must not receive new session requests (`booking-service.ts`), and removing or demoting an ended coach must not leave their clients with endless access (`allowlist-repository.ts`).
@@ -38,3 +38,5 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - L6 Independent check of T2 (commit `46a1956`): S3 and S5 met, no data deleted, no blockers. Its two follow-ups are in T6 and T8. Adding an ended person again in the admin panel does not renew them: covered by T7.
 - L7 T1: the test seller token works (`MLA`, test account).
 - L8 T1, one-time payment with test accounts: the Suscripciones application also creates and charges Checkout Pro payments, so one application is enough. `external_reference` comes back on the payment (`/v1/payments/search`). Payment of 350.000: `approved` / `accredited`, fee 14.350 (4,1 %), received 335.650, released 18 days later. That matches the 18-day fee found on third-party sites (3,39 % + IVA); the owner's real account still has to be set to 35 days. Paid in 1 instalment: interest-free instalments not seen yet.
+- L9 T1, subscription with test accounts: `/preapproval` 25.000 per month with 7 free days goes from `pending` to `authorized`, first charge on day 7, paid with `account_money`. The buyer saw the free week; the checkout offers the cards of their Mercado Pago account or its balance, so they need an account. `back_url` refuses localhost.
+- L10 T3: `purchases` keeps the price of the day and both emails, its id is the `external_reference`; `payments` is keyed by the Mercado Pago payment id and `counted_at` is set once. 7 of 7 db tests, including two notices at the same time, old news after a refund and a dispute. The tests were written first but not run against missing code, so no RED was observed.

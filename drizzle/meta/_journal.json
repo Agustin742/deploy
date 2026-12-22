@@ -127,6 +127,13 @@
       "when": 1797974011349,
       "tag": "0017_early_sally_floyd",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1797976485920,
+      "tag": "0018_first_colonel_america",
+      "breakpoints": true
     }
   ]
 }
