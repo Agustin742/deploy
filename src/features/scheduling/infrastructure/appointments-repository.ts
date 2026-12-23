@@ -20,6 +20,7 @@ export interface NewAppointment {
   endAt: Date;
   googleEventId: string;
   meetUrl: string;
+  paymentId?: string | null;
 }
 
 export interface AppointmentRow {
@@ -28,6 +29,7 @@ export interface AppointmentRow {
   endAt: Date;
   googleEventId: string;
   meetUrl: string;
+  paymentId: string | null;
   member: { id: string; name: string; email: string };
   staff: { id: string; name: string; email: string };
 }
@@ -61,6 +63,7 @@ async function listWhere(db: Database, now: Date, scope?: ReturnType<typeof eq>)
       endAt: appointments.endAt,
       googleEventId: appointments.googleEventId,
       meetUrl: appointments.meetUrl,
+      paymentId: appointments.paymentId,
       memberId: user.id,
       memberName: user.name,
       memberEmail: user.email,
@@ -80,6 +83,7 @@ async function listWhere(db: Database, now: Date, scope?: ReturnType<typeof eq>)
     endAt: r.endAt,
     googleEventId: r.googleEventId,
     meetUrl: r.meetUrl,
+    paymentId: r.paymentId,
     member: { id: r.memberId, name: r.memberName, email: r.memberEmail },
     staff: { id: r.staffId, name: r.staffName, email: r.staffEmail },
   }));

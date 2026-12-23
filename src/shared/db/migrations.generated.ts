@@ -278,5 +278,15 @@ export const MIGRATIONS: MigrationMeta[] = [
     "bps": true,
     "folderMillis": 1797978496337,
     "hash": "bc9cc58904f33c69613bb837bc84941b8cbcd4ec0f60dd0a504a4272ec646c71"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `appointments` ADD `payment_id` varchar(32);",
+      "\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_payment_uq` UNIQUE(`payment_id`);",
+      "\nALTER TABLE `appointments` ADD CONSTRAINT `appointments_payment_id_payments_id_fk` FOREIGN KEY (`payment_id`) REFERENCES `payments`(`id`) ON DELETE no action ON UPDATE no action;"
+    ],
+    "bps": true,
+    "folderMillis": 1798044417341,
+    "hash": "345007ca8e97225a8113b6146be5a358b4310bd0a518e0da03277c9d8acbc49a"
   }
 ];

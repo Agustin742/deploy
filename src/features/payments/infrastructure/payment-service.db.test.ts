@@ -7,6 +7,8 @@ import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db"
 import type { PlanId } from "../domain/plans";
 import { createPurchase, type ProviderPayment } from "./payments-repository";
 import { receivePayment } from "./payment-service";
+import { purchases } from "./schema";
+import { countSessionCredits } from "./session-credits";
 
 describe("one-time payments and access", () => {
   let handle: DbHandle;
@@ -59,6 +61,51 @@ describe("one-time payments and access", () => {
   it("records the training without giving access: the founders enable the coach", async () => {
     expect(await pay("training", 350_000)).toBe("approved");
     expect(await entry()).toBeNull();
+  });
+
+  describe("a session with the founders", () => {
+    const DAY = 86_400_000;
+    const inDays = (days: number) => new Date(NOW.getTime() + days * DAY);
+    const refund = () => {
+      inMercadoPago = { ...inMercadoPago!, status: "refunded", updatedAt: new Date(NOW.getTime() + 1000) };
+      return receive();
+    };
+
+    it("gives a new person 30 days and one session to book, once", async () => {
+      expect(await pay("session", 51_000)).toBe("approved");
+      await receive();
+      expect(await entry()).toMatchObject({ role: "member", mentorEmail: null, accessUntil: inDays(30) });
+      expect(await countSessionCredits(db(), " Carla@x.com")).toBe(1);
+    });
+
+    it("adds 30 days to the time left, and leaves someone enabled by hand without an end date", async () => {
+      await addAllowed(db(), "carla@x.com", null, {});
+      await pay("session", 51_000);
+      expect(await entry()).toMatchObject({ accessUntil: null });
+      await until(inDays(10));
+      await pay("session", 51_000, { id: "2" });
+      expect(await entry()).toMatchObject({ accessUntil: inDays(40) });
+      expect(await countSessionCredits(db(), "carla@x.com")).toBe(2);
+    });
+
+    it("takes the days and the session back when the money is returned, but not the time a subscription paid", async () => {
+      await pay("session", 51_000);
+      await refund();
+      expect((await entry())!.accessUntil).toEqual(NOW);
+      expect(await countSessionCredits(db(), "carla@x.com")).toBe(0);
+
+      await pay("session", 51_000, { id: "2" });
+      const subscription = await createPurchase(db(), { planId: "solo", email: "carla@x.com", payerEmail: "carla@x.com" });
+      await db().update(purchases).set({ accessEnd: inDays(20) }).where(eq(purchases.id, subscription));
+      await refund();
+      expect((await entry())!.accessUntil).toEqual(inDays(20));
+    });
+
+    it("counts no session for a payment below the price", async () => {
+      expect(await pay("session", 1_000)).toBe("wrong_amount");
+      expect(await countSessionCredits(db(), "carla@x.com")).toBe(0);
+      expect(await entry()).toBeNull();
+    });
   });
 
   it("takes the year back when the money is returned", async () => {

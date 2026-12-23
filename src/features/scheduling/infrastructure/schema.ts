@@ -1,5 +1,6 @@
 import { bigint, index, json, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 import { user } from "../../../shared/db/schema/auth-schema";
+import { payments } from "../../payments/infrastructure/schema";
 import { ownerId } from "../../../shared/db/schema/columns";
 
 /**
@@ -37,9 +38,13 @@ export const appointments = mysqlTable(
     endAt: timestamp("end_at", { fsp: 3 }).notNull(),
     googleEventId: varchar("google_event_id", { length: 255 }).notNull(),
     meetUrl: varchar("meet_url", { length: 512 }).notNull().default(""),
+    /** The Mercado Pago payment this session uses; null when it was paid another way. */
+    paymentId: varchar("payment_id", { length: 32 }).references(() => payments.id),
     createdAt: timestamp("created_at", { fsp: 3 }).defaultNow().notNull(),
   },
   (t) => [
+    // One session per payment, also when two are booked at once.
+    uniqueIndex("appointments_payment_uq").on(t.paymentId),
     // One session per recruiter per start: the database backs the "no double booking" rule.
     uniqueIndex("appointments_staff_start_uq").on(t.staffUserId, t.startAt),
     index("appointments_member_start_idx").on(t.memberId, t.startAt),

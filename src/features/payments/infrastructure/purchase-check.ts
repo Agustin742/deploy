@@ -14,7 +14,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * What would make the person pay for nothing, or `null` when they can go on. The training is never
- * stopped by the access: it gives none by itself, the founders enable it by hand.
+ * stopped by the access: it gives none by itself, the founders enable it by hand. A session can always be
+ * paid by the founders' own clients: besides the days, it is a session to book.
  */
 export async function findObstacle(
   { db, now, owners }: { db: Database; now: Date; owners: readonly string[] },
@@ -29,6 +30,11 @@ export async function findObstacle(
   if (buyer.planId === "training") return null;
 
   const [entry] = await db.select().from(allowedEmails).where(eq(allowedEmails.email, email)).limit(1);
+  if (buyer.planId === "session") {
+    if (owners.includes(email)) return "already_enabled";
+    if (entry && entry.role !== roleOf(buyer.planId)) return "other_role";
+    return entry?.mentorEmail && !owners.includes(normalizeEmail(entry.mentorEmail)) ? "other_coach" : null;
+  }
   if (owners.includes(email) || (entry && !entry.accessUntil)) return "already_enabled";
   if (entry && entry.role !== roleOf(buyer.planId)) return "other_role";
 

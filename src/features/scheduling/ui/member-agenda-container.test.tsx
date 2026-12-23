@@ -6,10 +6,12 @@ const get = vi.fn();
 const bookFn = vi.fn();
 const cancelFn = vi.fn();
 const cancelRequestFn = vi.fn();
+const payFn = vi.fn();
 vi.mock("../infrastructure/booking-actions", () => ({
   getMyBooking: (...args: unknown[]) => get(...args),
   bookSession: (...args: unknown[]) => bookFn(...args),
   cancelMySession: (...args: unknown[]) => cancelFn(...args),
+  payMySession: (...args: unknown[]) => payFn(...args),
   cancelMyRequest: (...args: unknown[]) => cancelRequestFn(...args),
 }));
 
@@ -19,7 +21,7 @@ import { MemberAgendaContainer } from "./member-agenda-container";
 const SLOT_A = { start: "2026-12-09T13:00:00.000Z", end: "2026-12-09T14:00:00.000Z" };
 const SLOT_B = { start: "2026-12-09T15:00:00.000Z", end: "2026-12-09T16:00:00.000Z" };
 const SLOT_C = { start: "2026-12-11T15:00:00.000Z", end: "2026-12-11T16:00:00.000Z" };
-const open = (extra: Partial<MyBooking> = {}): MyBooking => ({ mentor: { name: "Carla" }, ready: true, next: null, request: null, slots: [SLOT_A, SLOT_B, SLOT_C], past: [], ...extra });
+const open = (extra: Partial<MyBooking> = {}): MyBooking => ({ mentor: { name: "Carla" }, ready: true, next: null, request: null, slots: [SLOT_A, SLOT_B, SLOT_C], past: [], sessionPrice: null, paidSessions: 0, ...extra });
 const TIME = { name: /^\d{2}:\d{2}$/ };
 const session = { id: 7, startAt: SLOT_A.start, endAt: SLOT_A.end, meetUrl: "https://meet.google.com/abc", mentorName: "Carla" };
 const ok = (booking: MyBooking) => ({ ok: true, booking });
@@ -31,11 +33,13 @@ describe("MemberAgendaContainer", () => {
     bookFn.mockReset();
     cancelFn.mockReset();
     cancelRequestFn.mockReset();
+    payFn.mockReset();
+    window.history.replaceState(null, "", "/app?tab=agenda");
   });
   afterEach(cleanup);
 
   it("shows a loading state, then says the agenda is not enabled when the mentor is not ready", async () => {
-    get.mockResolvedValue(ok({ mentor: { name: "Carla" }, ready: false, next: null, request: null, slots: [], past: [] }));
+    get.mockResolvedValue(ok({ mentor: { name: "Carla" }, ready: false, next: null, request: null, slots: [], past: [], sessionPrice: null, paidSessions: 0 }));
     render(<MemberAgendaContainer />);
     expect(screen.getByText("Cargando…")).toBeTruthy();
     expect(await screen.findByText("Tu mentor/a todavía no habilitó la agenda")).toBeTruthy();
@@ -163,5 +167,61 @@ describe("MemberAgendaContainer", () => {
     render(<MemberAgendaContainer />);
     expect(await screen.findByText("En 2 días")).toBeTruthy();
     expect(screen.getByText("Sesión con Carla")).toBeTruthy();
+  });
+
+  it("asks for the time before it opens Mercado Pago, and leaves it to pay later when it does not open", async () => {
+    get.mockResolvedValue(ok(open({ sessionPrice: 51_000 })));
+    bookFn.mockResolvedValue(ok(open({ sessionPrice: 51_000, request: pending, slots: [] })));
+    payFn.mockResolvedValue({ ok: false, error: "payment_failed" });
+    render(<MemberAgendaContainer />);
+    const payButton = () => screen.getByRole("button", { name: "Pagar $51.000" }) as HTMLButtonElement;
+    await screen.findByRole("group", { name: "Días con horarios libres" });
+    expect(payButton().disabled).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", TIME)[0]);
+    fireEvent.click(payButton());
+    expect((await screen.findByRole("alert")).textContent).toContain("no se cobró nada");
+    expect(bookFn).toHaveBeenCalledWith(SLOT_A.start);
+    expect(screen.getByText(/Esperando confirmación/)).toBeTruthy();
+
+    fireEvent.click(payButton());
+    await waitFor(() => expect(payFn).toHaveBeenCalledTimes(2));
+    expect(bookFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("can ask for the time without Mercado Pago", async () => {
+    get.mockResolvedValue(ok(open({ sessionPrice: 51_000 })));
+    bookFn.mockResolvedValue(ok(open({ sessionPrice: 51_000, request: pending, slots: [] })));
+    render(<MemberAgendaContainer />);
+    fireEvent.click((await screen.findAllByRole("button", TIME))[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Pagar de otra forma" }));
+    await screen.findByText(/Esperando confirmación/);
+    expect(payFn).not.toHaveBeenCalled();
+  });
+
+  it("books with a session already paid, without asking for money again", async () => {
+    get.mockResolvedValue(ok(open({ sessionPrice: 51_000, paidSessions: 1 })));
+    bookFn.mockResolvedValue(ok(open({ next: session, slots: [] })));
+    render(<MemberAgendaContainer />);
+    fireEvent.click((await screen.findAllByRole("button", TIME))[0]);
+    expect(screen.queryByRole("button", { name: /Pagar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar sesión" }));
+    await waitFor(() => expect(bookFn).toHaveBeenCalledWith(SLOT_A.start));
+  });
+
+  it("back from paying, waits for the confirmation without offering to pay twice", async () => {
+    window.history.replaceState(null, "", "/app?tab=agenda&status=approved&payment_id=1");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      get.mockResolvedValueOnce(ok(open({ sessionPrice: 51_000, request: pending, slots: [] })));
+      get.mockResolvedValue(ok(open({ sessionPrice: 51_000, next: session, slots: [] })));
+      render(<MemberAgendaContainer />);
+      await screen.findByText(/Ya recibimos tu pago/);
+      expect(screen.queryByRole("button", { name: /Pagar/ })).toBeNull();
+      expect(window.location.search).toBe("?tab=agenda");
+      await vi.advanceTimersByTimeAsync(4_500);
+      expect(await screen.findByRole("link", { name: /Unirme a la reunión/ })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

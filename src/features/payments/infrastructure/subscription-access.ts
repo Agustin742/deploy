@@ -24,10 +24,10 @@ function addMonths(date: Date, months: number): Date {
 const goesOn = (status: string | null) => status !== "cancelled" && status !== "paused";
 
 /** Role a plan gives. */
-export const roleOf = (planId: string) => (planId === "solo" ? "member" : "admin");
+export const roleOf = (planId: string) => (planId === "solo" || planId === "session" ? "member" : "admin");
 
 /** Latest end given by the person's other subscriptions to the same kind of access. The locking read sees what was just saved. */
-async function otherAccessEnd(tx: DbTransaction, purchase: Purchase): Promise<Date | null> {
+export async function otherAccessEnd(tx: DbTransaction, purchase: Purchase): Promise<Date | null> {
   const others = await tx
     .select({ planId: purchases.planId, accessEnd: purchases.accessEnd })
     .from(purchases)

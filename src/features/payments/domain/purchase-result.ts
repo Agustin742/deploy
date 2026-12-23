@@ -4,6 +4,8 @@ export type PurchaseObstacle =
   | "already_enabled"
   /** Has, or had, the access of another plan: a payment never changes a role. */
   | "other_role"
+  /** Followed by a coach who is not one of the founders: their sessions are not paid here. */
+  | "other_coach"
   | "subscription_running"
   /** A new subscription would not add to the time already there. */
   | "time_left"

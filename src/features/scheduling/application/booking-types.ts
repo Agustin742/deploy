@@ -44,6 +44,10 @@ export interface MyBooking {
   slots: SlotView[];
   /** Sessions that already ended, newest first. */
   past: PastSession[];
+  /** Pesos a session costs through Mercado Pago; null when it is not paid here (another coach's member, or no payments set up). */
+  sessionPrice: number | null;
+  /** Sessions already paid and still to be booked. */
+  paidSessions: number;
 }
 
 export interface Person {

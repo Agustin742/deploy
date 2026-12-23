@@ -1,10 +1,10 @@
-import { PLANS, type PlanId } from "@/features/payments/domain/plans";
+import { PLANS, pesos, type PlanId } from "@/features/payments/domain/plans";
 import type { PurchaseError } from "@/features/payments/domain/purchase-result";
 import type { SectionTone } from "./tones";
 
 /** Texts of /planes. The prices come from the payments feature. */
 
-export const pesos = (amount: number): string => `$${String(amount).replace(/\B(?=(\d{3})+$)/g, ".")}`;
+export { pesos };
 
 export const PLANS_HERO = {
   title: "La plataforma, por tu cuenta.",
@@ -102,6 +102,7 @@ export const PURCHASE_ERRORS: Record<PurchaseError, { text: string; help?: true 
   invalid_payer_email: { text: "Revisá el email de Mercado Pago: parece incompleto." },
   already_enabled: { text: "Ese email ya está habilitado, no hace falta que pagues. Si no podés entrar, escribinos.", help: true },
   other_role: { text: "Ese email ya se usó con otro tipo de acceso. Escribinos antes de pagar, así lo cambiamos.", help: true },
+  other_coach: { text: "Ese email ya tiene su coach en la plataforma. La sesión se la pedís y se la pagás directamente a esa persona." },
   subscription_running: { text: "Ese email ya tiene una suscripción en curso. Si querés cambiarla, escribinos.", help: true },
   time_left: { text: "Ese email todavía tiene acceso. Suscribite cuando termine, así no pagás dos veces el mismo tiempo." },
   too_many: { text: "Hubo muchos intentos con ese email. Probá mañana o escribinos.", help: true },

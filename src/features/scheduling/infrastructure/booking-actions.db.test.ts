@@ -9,10 +9,12 @@ type Access = { state: "allowed"; role: "member" | "admin" | "owner"; session: {
 const access = vi.hoisted(() => ({ current: { state: "anonymous" } as unknown }));
 const live = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/auth/infrastructure/session", () => ({ getAccess: async () => access.current }));
+const checkout = vi.hoisted(() => vi.fn());
+vi.mock("@/features/payments/infrastructure/open-checkout", () => ({ openCheckout: checkout }));
 vi.mock("../application/booking-deps", () => ({ liveDeps: () => live.current }));
 
 import { insertAppointment, listUpcomingByMember } from "./appointments-repository";
-import { bookSession, cancelMyRequest, cancelMySession, getMyBooking } from "./booking-actions";
+import { bookSession, cancelMyRequest, cancelMySession, getMyBooking, payMySession } from "./booking-actions";
 import { listRequestsByMember } from "./requests-repository";
 import { saveSettings } from "./settings-repository";
 
@@ -140,5 +142,17 @@ describe("member booking actions", () => {
     signIn("ana");
     calendar.queryBusy.mockRejectedValue(new Error("Google is down"));
     expect(await getMyBooking()).toEqual({ ok: false, error: "failed" });
+  });
+
+  it("opens the payment only for a founders' member with a time asked for, always with their own email", async () => {
+    checkout.mockReset().mockResolvedValue({ ok: true, url: "https://mp.example/pay" });
+    expect(await payMySession()).toEqual({ ok: false, error: "forbidden" });
+    signIn("ana");
+    await bookSession(SLOT);
+    expect(await payMySession()).toEqual({ ok: false, error: "payment_failed" });
+    Object.assign(live.current as BookingDeps, { ownerEmails: ["carla@example.com"], sessionPrice: 51_000 });
+    expect(await payMySession()).toEqual({ ok: true, url: "https://mp.example/pay" });
+    expect(checkout).toHaveBeenCalledTimes(1);
+    expect(checkout.mock.calls[0][0]).toEqual({ planId: "session", email: "ana@example.com", payerEmail: "ana@example.com" });
   });
 });

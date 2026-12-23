@@ -4,6 +4,7 @@ import { normalizeEmail } from "@/features/access/domain/email";
 import type { StaffRole } from "@/features/access/domain/role";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { isMemberInScope, scopeFor } from "@/features/admin-metrics/infrastructure/metrics-repository";
+import { countSessionCredits, nextSessionPayment } from "@/features/payments/infrastructure/session-credits";
 import type { Database } from "@/shared/db/client";
 import { user } from "@/shared/db/schema/auth-schema";
 import { hasHours, validateAvailability, type Availability } from "../domain/availability";
@@ -47,6 +48,8 @@ export interface BookingDeps {
   accessToken: (userId: string) => Promise<string | null>;
   calendar: Pick<typeof GoogleCalendar, "queryBusy" | "insertEvent" | "getEvent" | "deleteEvent">;
   newId: () => string;
+  /** Pesos of a session paid to the founders through Mercado Pago, or null while payments are not set up. */
+  sessionPrice: number | null;
 }
 
 export interface MemberRef {
@@ -88,6 +91,9 @@ export async function mentorFor(deps: BookingDeps, member: MemberRef): Promise<P
   }
   return null;
 }
+
+/** Only sessions with the founders are paid here: the money of another coach's sessions is not ours. */
+const isPaidHere = (deps: BookingDeps, staff: Person): boolean => deps.ownerEmails.includes(normalizeEmail(staff.email));
 
 async function availabilityOf(db: Database, userId: string): Promise<Availability | null> {
   const stored = validateAvailability(await readSettings(db, userId));
@@ -182,12 +188,18 @@ const pendingOf = (rows: RequestRow[]) => rows.find((r) => r.status === "pending
 
 /**
  * The member's Agenda tab: their mentor, whether booking is open, their next session, their latest
- * request (pending, or the answer to it) and the free slots.
+ * request (pending, or the answer to it), the free slots and how the session is paid.
  */
 export async function bookingState(deps: BookingDeps, member: MemberRef): Promise<MyBooking> {
+  const mentor = await mentorFor(deps, member);
+  const paidHere = mentor !== null && isPaidHere(deps, mentor);
+  const [state, paidSessions] = await Promise.all([agendaState(deps, member, mentor), paidHere ? countSessionCredits(deps.db, member.email) : 0]);
+  return { ...state, sessionPrice: paidHere ? deps.sessionPrice : null, paidSessions };
+}
+
+async function agendaState(deps: BookingDeps, member: MemberRef, mentor: Person | null): Promise<Omit<MyBooking, "sessionPrice" | "paidSessions">> {
   const now = deps.now();
-  const [mentor, upcoming, pastRows, requests] = await Promise.all([
-    mentorFor(deps, member),
+  const [upcoming, pastRows, requests] = await Promise.all([
     listUpcomingByMember(deps.db, member.id, now).then((rows) => reconcile(deps, rows)),
     listPastByMember(deps.db, member.id, now),
     listRequestsByMember(deps.db, member.id, now),
@@ -268,7 +280,7 @@ type ReserveResult = { ok: true } | { ok: false; error: "already_booked" | "slot
  * Books a slot with the recruiter: the row goes in first, so its unique (recruiter, start) index
  * settles races and only the winner reaches Google. A Google failure removes the row again.
  */
-async function reserve(deps: BookingDeps, member: Person, staffUserId: string, token: string, slot: { start: Date; end: Date }): Promise<ReserveResult> {
+async function reserve(deps: BookingDeps, member: Person, staffUserId: string, token: string, slot: { start: Date; end: Date }, paymentId: string | null): Promise<ReserveResult> {
   const now = deps.now();
   let id: number;
   try {
@@ -279,6 +291,7 @@ async function reserve(deps: BookingDeps, member: Person, staffUserId: string, t
       endAt: slot.end,
       googleEventId: "",
       meetUrl: "",
+      paymentId,
     });
   } catch (error) {
     if (error instanceof SlotTakenError) return { ok: false, error: "slot_taken" };
@@ -329,9 +342,31 @@ const overlaps = (a: { start: Date; end: Date }, b: { start: Date; end: Date }) 
  * when it is taken the request is closed as unavailable. Other pending requests for that time close too.
  */
 export async function confirmRequest(deps: BookingDeps, actor: StaffActor, requestId: number): Promise<ConfirmResult> {
-  const now = deps.now();
   const row = await findRequest(deps.db, requestId);
   if (!row || !(await mayAnswer(deps, actor, row))) return { ok: false, error: "forbidden" };
+  return bookRequest(deps, row);
+}
+
+/**
+ * Confirms by itself the time the member asked for, when they have a session paid. Runs when the payment
+ * arrives and when the member opens the Agenda, so a lost notice or a Google failure only delays it. A
+ * payment is never lost: when the time was taken, it stays for the next one they choose.
+ */
+export async function settlePaidRequest(deps: BookingDeps, member: Pick<MemberRef, "id" | "email">): Promise<boolean> {
+  const row = pendingOf(await listRequestsByMember(deps.db, member.id, deps.now()));
+  if (!row || !isPaidHere(deps, row.staff) || !(await nextSessionPayment(deps.db, member.email))) return false;
+  return (await bookRequest(deps, row)).ok;
+}
+
+/** The same, for a payment notice: it only knows the email, and the buyer may not have an account yet. */
+export async function settlePaidEmail(deps: BookingDeps, email: string): Promise<boolean> {
+  const member = await userByEmail(deps.db, normalizeEmail(email));
+  return member ? settlePaidRequest(deps, member) : false;
+}
+
+/** Turns a pending request into a session, using a payment of the member when they have one. */
+async function bookRequest(deps: BookingDeps, row: RequestRow): Promise<ConfirmResult> {
+  const now = deps.now();
   if (row.status !== "pending" || row.startAt <= now) return { ok: false, error: "gone" };
 
   const token = await deps.accessToken(row.staff.id);
@@ -352,7 +387,8 @@ export async function confirmRequest(deps: BookingDeps, actor: StaffActor, reque
     return { ok: false, error: "slot_taken" };
   }
 
-  const result = await reserve(deps, row.member, row.staff.id, token, slot);
+  const paymentId = isPaidHere(deps, row.staff) ? await nextSessionPayment(deps.db, row.member.email) : null;
+  const result = await reserve(deps, row.member, row.staff.id, token, slot, paymentId);
   if (!result.ok) {
     if (result.error === "slot_taken") await setRequestStatus(deps.db, row.id, "unavailable");
     return result;
@@ -393,10 +429,12 @@ async function mayCancel(deps: BookingDeps, actor: CancelActor, row: Pick<Appoin
  * Cancels a session: the Google event first (the attendee gets the cancellation), then the row.
  * Unknown ids and sessions the actor may not touch answer the same `forbidden`. When the recruiter's
  * token is gone the event cannot be removed from here; the row is dropped so the member is not stuck.
+ * Dropping it gives a paid session back, so the member cannot do it once the session started.
  */
 export async function cancel(deps: BookingDeps, actor: CancelActor, appointmentId: number): Promise<CancelResult> {
   const row = await findAppointment(deps.db, appointmentId);
   if (!row || !(await mayCancel(deps, actor, row))) return { ok: false, error: "forbidden" };
+  if (actor.kind === "member" && row.paymentId && row.startAt <= deps.now()) return { ok: false, error: "forbidden" };
   try {
     const token = await deps.accessToken(row.staff.id);
     if (token && row.googleEventId) await deps.calendar.deleteEvent(token, row.googleEventId);

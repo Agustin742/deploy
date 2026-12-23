@@ -2,12 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { MyBooking } from "../application/booking-types";
-import { bookSession, cancelMyRequest, cancelMySession, getMyBooking, type BookingActionError, type BookingResult } from "../infrastructure/booking-actions";
+import { bookSession, cancelMyRequest, cancelMySession, getMyBooking, payMySession, type BookingActionError, type BookingResult } from "../infrastructure/booking-actions";
 import { browserTimeZone } from "./format";
 import { MemberAgendaView } from "./member-agenda-view";
 
 /** After these the member's view of the offer is stale: reload it. */
 const STALE: BookingActionError[] = ["slot_taken", "already_booked", "already_requested", "not_ready"];
+
+/** How often, and how many times, the Agenda looks for a payment just made. */
+const PAYMENT_CHECK_MS = 4_000;
+const PAYMENT_CHECKS = 10;
+
+/** Whether Mercado Pago sent the member back with the payment made. Only for the wait: it proves nothing. */
+function cameBackPaid(): boolean {
+  return new URLSearchParams(window.location.search).get("status") === "approved";
+}
+
+/** Leaves only the tab in the address, so a reload does not wait for the same payment again. */
+function forgetPayment(): void {
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}?tab=agenda`);
+}
 
 /** The member's Agenda tab. Loads when opened; every action answers with the fresh booking. */
 export function MemberAgendaContainer() {
@@ -20,6 +34,8 @@ export function MemberAgendaContainer() {
   const [nowIso] = useState(() => new Date().toISOString());
   const [busy, setBusy] = useState(false);
   const [timeZone] = useState(browserTimeZone);
+  const [checksLeft, setChecksLeft] = useState(() => (cameBackPaid() ? PAYMENT_CHECKS : 0));
+  const confirmingPayment = checksLeft > 0 && booking?.request?.status === "pending" && !booking.next;
 
   const apply = useCallback((result: BookingResult) => {
     if (result.ok) {
@@ -46,6 +62,51 @@ export function MemberAgendaContainer() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading from the server once, when the tab opens
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (cameBackPaid()) forgetPayment();
+  }, []);
+
+  useEffect(() => {
+    if (!confirmingPayment) return;
+    const timer = setTimeout(async () => {
+      const fresh = await getMyBooking().catch(() => null);
+      if (fresh?.ok) setBooking(fresh.booking);
+      setChecksLeft((left) => left - 1);
+    }, PAYMENT_CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [confirmingPayment, checksLeft]);
+
+  /** Saves the time first: if Mercado Pago does not open, the request is there to pay later. */
+  const pay = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (selected) {
+        const asked = await bookSession(selected);
+        setSelected(null);
+        if (!asked.ok) {
+          const fresh = STALE.includes(asked.error) ? await getMyBooking() : null;
+          if (fresh?.ok) setBooking(fresh.booking);
+          setError(asked.error);
+          setBusy(false);
+          return;
+        }
+        setBooking(asked.booking);
+      }
+      const payment = await payMySession();
+      if (payment.ok) {
+        // Stays busy until the browser leaves.
+        window.location.assign(payment.url);
+        return;
+      }
+      setError(payment.error);
+    } catch {
+      setError("payment_failed");
+    }
+    setBusy(false);
+  };
 
   const run = async (action: () => Promise<BookingResult>) => {
     if (busy) return;
@@ -79,6 +140,7 @@ export function MemberAgendaContainer() {
       day={day}
       selected={selected}
       busy={busy}
+      confirmingPayment={confirmingPayment}
       timeZone={timeZone}
       nowIso={nowIso}
       onDay={(next) => {
@@ -91,6 +153,7 @@ export function MemberAgendaContainer() {
         setError(null);
       }}
       onConfirm={() => selected && void run(() => bookSession(selected))}
+      onPay={() => void pay()}
       onCancel={(id) => void run(() => cancelMySession(id))}
       onCancelRequest={(id) => void run(() => cancelMyRequest(id))}
       onRetry={() => void load()}

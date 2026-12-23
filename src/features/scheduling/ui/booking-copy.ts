@@ -9,6 +9,7 @@ export const BOOKING_ERROR_TEXT: Record<BookingActionError, string> = {
   already_booked: "Ya tenés una sesión reservada.",
   already_requested: "Ya tenés una solicitud esperando confirmación.",
   calendar_error: "No pudimos hablar con Google Calendar. Probá de nuevo en unos minutos.",
+  payment_failed: "No pudimos abrir Mercado Pago y no se cobró nada. Tu pedido quedó guardado: probá pagar de nuevo.",
   forbidden: "Tu cuenta no puede reservar sesiones.",
   failed: "Algo salió mal. Probá de nuevo.",
 };

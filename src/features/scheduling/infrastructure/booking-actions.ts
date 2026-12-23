@@ -2,11 +2,13 @@
 
 import { normalizeEmail } from "@/features/access/domain/email";
 import { getAccess } from "@/features/auth/infrastructure/session";
+import { agendaReturnUrl } from "@/features/payments/domain/paths";
+import { openCheckout } from "@/features/payments/infrastructure/open-checkout";
 import { liveDeps } from "../application/booking-deps";
-import { bookingState, cancel, cancelRequest, requestSession, type MemberRef } from "../application/booking-service";
+import { bookingState, cancel, cancelRequest, requestSession, settlePaidRequest, type MemberRef } from "../application/booking-service";
 import type { BookError, MyBooking } from "../application/booking-types";
 
-export type BookingActionError = BookError | "forbidden" | "failed";
+export type BookingActionError = BookError | "payment_failed" | "forbidden" | "failed";
 export type BookingResult = { ok: true; booking: MyBooking } | { ok: false; error: BookingActionError };
 
 /**
@@ -36,19 +38,51 @@ async function respond(run: (member: MemberRef, deps: ReturnType<typeof liveDeps
   }
 }
 
-/** The member's Agenda: mentor, next session and free slots. */
+/** The member's Agenda: mentor, next session and free slots. A request already paid is confirmed on the way. */
 export async function getMyBooking(): Promise<BookingResult> {
-  return respond(async () => null);
+  return respond(async (member, deps) => {
+    await settle(member, deps);
+    return null;
+  });
 }
 
-/** Asks the member's mentor for the slot starting at `startIso` (an ISO date-time); confirmed when the payment is received. */
+/** The Agenda still answers when it fails: the request stays pending and the payment unused. */
+async function settle(member: MemberRef, deps: ReturnType<typeof liveDeps>): Promise<void> {
+  try {
+    await settlePaidRequest(deps, member);
+  } catch (error) {
+    console.error("Confirming a paid session failed", error);
+  }
+}
+
+export type PayResult = { ok: true; url: string } | { ok: false; error: BookingActionError };
+
+/** Opens Mercado Pago for the time the member asked for. The payment confirms it by itself. */
+export async function payMySession(): Promise<PayResult> {
+  const member = await currentMember();
+  if (!member) return { ok: false, error: "forbidden" };
+  try {
+    const booking = await bookingState(liveDeps(), member);
+    // Already paid or nothing to pay here: a second payment would be for nothing.
+    if (booking.sessionPrice === null || booking.paidSessions > 0 || booking.request?.status !== "pending") return { ok: false, error: "payment_failed" };
+    const result = await openCheckout({ planId: "session", email: member.email, payerEmail: member.email }, agendaReturnUrl);
+    return result.ok ? result : { ok: false, error: "payment_failed" };
+  } catch (error) {
+    console.error("Opening the payment of a session failed", error);
+    return { ok: false, error: "payment_failed" };
+  }
+}
+
+/** Asks the member's mentor for the slot starting at `startIso` (an ISO date-time); confirmed when the payment is received, or now when they have a session paid. */
 export async function bookSession(startIso: string): Promise<BookingResult> {
   if (typeof startIso !== "string" || startIso.length > 40) {
     return (await currentMember()) ? { ok: false, error: "invalid_start" } : forbidden;
   }
   return respond(async (member, deps) => {
     const result = await requestSession(deps, member, startIso);
-    return result.ok ? null : result.error;
+    if (!result.ok) return result.error;
+    await settle(member, deps);
+    return null;
   });
 }
 

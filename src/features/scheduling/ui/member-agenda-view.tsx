@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { pesos } from "@/features/payments/domain/plans";
 import { Button, PageHead } from "@/shared/ui/primitives";
 import { btnPrimary, smallMuted } from "@/shared/ui/styles";
 import type { MemberRequest, MemberSession, MyBooking, PastSession, SlotView } from "../application/booking-types";
@@ -19,12 +20,16 @@ export interface MemberAgendaViewProps {
   day: string | null;
   selected: string | null;
   busy: boolean;
+  /** Back from Mercado Pago with the payment made, waiting for its notice. */
+  confirmingPayment: boolean;
   timeZone: string;
   /** Server time, for "Hoy", "Mañana" and how long until the next session. */
   nowIso: string;
   onDay: (day: string) => void;
   onSelect: (start: string) => void;
   onConfirm: () => void;
+  /** Asks for the chosen time, when there is one, and goes to Mercado Pago. */
+  onPay: () => void;
   onCancel: (id: number) => void;
   onCancelRequest: (id: number) => void;
   onRetry: () => void;
@@ -125,7 +130,26 @@ function NextSession({ session, busy, timeZone, nowIso, onCancel }: { session: M
   );
 }
 
-function PendingRequest({ request, busy, timeZone, nowIso, onCancel }: { request: MemberRequest; busy: boolean; timeZone: string; nowIso: string; onCancel: (id: number) => void }) {
+/** How the request becomes a session, depending on who is paid and whether it already is. */
+function pendingText(mentor: string, price: number | null, paid: boolean): string {
+  if (paid) return "Ya recibimos tu pago y estamos confirmando la sesión. Cuando quede confirmada te llega la invitación por mail.";
+  if (price === null) return `La sesión se confirma cuando ${mentor} reciba el pago. Hasta entonces el horario no queda reservado. Cuando se confirme te llega la invitación por mail.`;
+  return `Con Mercado Pago la sesión se confirma sola apenas pagás. Si pagás de otra forma, la confirma ${mentor} cuando reciba el pago. Hasta entonces el horario no queda reservado.`;
+}
+
+interface PendingRequestProps {
+  request: MemberRequest;
+  /** Null when it is not paid through Mercado Pago. */
+  price: number | null;
+  paid: boolean;
+  busy: boolean;
+  timeZone: string;
+  nowIso: string;
+  onCancel: (id: number) => void;
+  onPay: () => void;
+}
+
+function PendingRequest({ request, price, paid, busy, timeZone, nowIso, onCancel, onPay }: PendingRequestProps) {
   const [confirming, setConfirming] = useState(false);
   return (
     <section aria-labelledby="pending-request" className="card mb-5 p-4 sm:p-5">
@@ -146,7 +170,7 @@ function PendingRequest({ request, busy, timeZone, nowIso, onCancel }: { request
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-4">
         <p className={`${smallMuted} m-0 min-w-0 flex-1`}>
-          La sesión se confirma cuando {request.mentorName} reciba el pago. Hasta entonces el horario no queda reservado. Cuando se confirme te llega la invitación por mail.
+          {pendingText(request.mentorName, price, paid)}
         </p>
         <span className="ml-auto flex flex-wrap items-center gap-2">
           {confirming ? (
@@ -164,6 +188,11 @@ function PendingRequest({ request, busy, timeZone, nowIso, onCancel }: { request
               Cancelar solicitud
             </Button>
           )}
+          {price !== null && !paid && !confirming ? (
+            <Button variant="primary" busy={busy} onClick={onPay}>
+              Pagar {pesos(price)}
+            </Button>
+          ) : null}
         </span>
       </div>
     </section>
@@ -219,12 +248,20 @@ function Booking({
   onDay,
   onSelect,
   onConfirm,
-}: Pick<MemberAgendaViewProps, "day" | "selected" | "busy" | "timeZone" | "nowIso" | "onDay" | "onSelect" | "onConfirm"> & { booking: MyBooking }) {
+  onPay,
+}: Pick<MemberAgendaViewProps, "day" | "selected" | "busy" | "timeZone" | "nowIso" | "onDay" | "onSelect" | "onConfirm" | "onPay"> & { booking: MyBooking }) {
   const groups = groupByDay(booking.slots, timeZone);
   const current = groups.find((g) => g.key === day) ?? groups[0];
   const todayKey = dayKey(nowIso, timeZone);
   const tomorrowKey = dayKey(new Date(Date.parse(nowIso) + DAY_MS).toISOString(), timeZone);
   const mentor = booking.mentor?.name ?? "tu mentor/a";
+  const price = booking.paidSessions > 0 ? null : booking.sessionPrice;
+  const terms =
+    booking.paidSessions > 0
+      ? "Ya tenés una sesión paga: queda confirmada apenas elegís el horario."
+      : price !== null
+        ? "Pagás con Mercado Pago y queda confirmada."
+        : `${mentor} confirma la sesión cuando recibe el pago.`;
 
   return (
     <section aria-labelledby="pick-slot" className="mb-5 overflow-hidden rounded-card border border-line bg-surface">
@@ -233,7 +270,7 @@ function Booking({
           Reservá tu próxima sesión
         </h3>
         <p className={`${smallMuted} m-0 mt-0.5`}>
-          Elegí un día y después un horario. Horarios en tu zona: {zoneLabel(timeZone)}. {mentor} confirma la sesión cuando recibe el pago.
+          Elegí un día y después un horario. Horarios en tu zona: {zoneLabel(timeZone)}. {terms}
         </p>
       </div>
 
@@ -300,19 +337,30 @@ function Booking({
               <span className="text-muted"> con {mentor}</span>
             </>
           ) : (
-            <span className="text-muted">Elegí un horario para enviar la solicitud.</span>
+            <span className="text-muted">{booking.paidSessions > 0 ? "Elegí un horario para confirmar la sesión." : price !== null ? "Elegí un horario para reservar y pagar." : "Elegí un horario para enviar la solicitud."}</span>
           )}
         </p>
-        <Button variant="primary" busy={busy} disabled={!selected} onClick={onConfirm}>
-          Solicitar
-        </Button>
+        {price !== null ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" disabled={busy || !selected} onClick={onConfirm}>
+              Pagar de otra forma
+            </Button>
+            <Button variant="primary" busy={busy} disabled={!selected} onClick={onPay}>
+              Pagar {pesos(price)}
+            </Button>
+          </span>
+        ) : (
+          <Button variant="primary" busy={busy} disabled={!selected} onClick={onConfirm}>
+            {booking.paidSessions > 0 ? "Confirmar sesión" : "Solicitar"}
+          </Button>
+        )}
       </div>
     </section>
   );
 }
 
 export function MemberAgendaView(props: MemberAgendaViewProps) {
-  const { booking, loading, error, busy, timeZone, nowIso, onCancel, onCancelRequest, onRetry } = props;
+  const { booking, loading, error, busy, timeZone, nowIso, onCancel, onCancelRequest, onPay, onRetry, confirmingPayment } = props;
   const request = booking?.next ? null : booking?.request;
   const header = <PageHead title="Agenda">{booking?.mentor ? `Tus sesiones con ${booking.mentor.name}.` : "Reservá una sesión con tu mentor/a."}</PageHead>;
 
@@ -354,7 +402,7 @@ export function MemberAgendaView(props: MemberAgendaViewProps) {
       {booking.next ? (
         <NextSession key={booking.next.id} session={booking.next} busy={busy} timeZone={timeZone} nowIso={nowIso} onCancel={onCancel} />
       ) : request?.status === "pending" ? (
-        <PendingRequest key={request.id} request={request} busy={busy} timeZone={timeZone} nowIso={nowIso} onCancel={onCancelRequest} />
+        <PendingRequest key={request.id} request={request} price={booking.sessionPrice} paid={booking.paidSessions > 0 || confirmingPayment} busy={busy} timeZone={timeZone} nowIso={nowIso} onCancel={onCancelRequest} onPay={onPay} />
       ) : !booking.ready ? (
         <Quiet title="Tu mentor/a todavía no habilitó la agenda">Cuando cargue sus horarios vas a poder reservar tu sesión desde acá.</Quiet>
       ) : booking.slots.length === 0 ? (

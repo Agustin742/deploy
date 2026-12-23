@@ -66,6 +66,20 @@ describe("what stops a purchase before the checkout", () => {
     expect(await obstacle("coach-year")).toBeNull();
   });
 
+  it("lets the founders' own clients pay a session at any moment, and nobody else's", async () => {
+    await subscribe("authorized");
+    await allow("member", null);
+    expect(await obstacle("session")).toBeNull();
+    const followedBy = (mentorEmail: string) => db().update(allowedEmails).set({ mentorEmail }).where(eq(allowedEmails.email, EMAIL));
+    await followedBy("owner@x.com");
+    expect(await obstacle("session")).toBeNull();
+    await followedBy("carla@x.com");
+    expect(await obstacle("session")).toBe("other_coach");
+    await db().update(allowedEmails).set({ role: "admin", mentorEmail: null }).where(eq(allowedEmails.email, EMAIL));
+    expect(await obstacle("session")).toBe("other_role");
+    expect(await obstacle("session", "owner@x.com")).toBe("already_enabled");
+  });
+
   it("never stops the training: the founders handle it by hand", async () => {
     await allow("member", null);
     await subscribe("authorized");

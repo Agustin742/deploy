@@ -1,0 +1,32 @@
+import "server-only";
+import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
+import { getDb } from "@/shared/db/get-db";
+import type { PlanId } from "../domain/plans";
+import type { PurchaseResult } from "../domain/purchase-result";
+import { createMercadoPago } from "./mercado-pago";
+import { findObstacle } from "./purchase-check";
+import { startPurchase } from "./subscription-service";
+
+export interface Buyer {
+  planId: PlanId;
+  /** Email that gets the access. */
+  email: string;
+  /** Email of the Mercado Pago account that pays. */
+  payerEmail: string;
+}
+
+/** Checks that paying makes sense and opens the page of Mercado Pago. `returnTo` builds the address to come back to from the app's own. */
+export async function openCheckout(buyer: Buyer, returnTo: (baseUrl: string) => string): Promise<PurchaseResult> {
+  const token = process.env.MERCADO_PAGO_ACCESS_TOKEN?.trim();
+  const baseUrl = process.env.BETTER_AUTH_URL?.trim();
+  if (!token || !baseUrl) return { ok: false, error: "unavailable" };
+  try {
+    const db = getDb();
+    const obstacle = await findObstacle({ db, now: new Date(), owners: readOwnerEmails() }, buyer);
+    if (obstacle) return { ok: false, error: obstacle };
+    return { ok: true, url: await startPurchase({ db, provider: createMercadoPago(token), returnUrl: returnTo(baseUrl) }, buyer) };
+  } catch (error) {
+    console.error("[mercado-pago] opening a purchase failed", error);
+    return { ok: false, error: "failed" };
+  }
+}

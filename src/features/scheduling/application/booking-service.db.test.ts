@@ -7,7 +7,9 @@ import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db"
 import { emptyAvailability } from "../domain/availability";
 import { insertAppointment, listUpcomingByMember } from "../infrastructure/appointments-repository";
 import { saveSettings } from "../infrastructure/settings-repository";
+import { countSessionCredits } from "@/features/payments/infrastructure/session-credits";
 import { listRequestsByMember } from "../infrastructure/requests-repository";
+import { recordPayment, createPurchase } from "@/features/payments/infrastructure/payments-repository";
 import {
   bookingState,
   cancel,
@@ -17,6 +19,7 @@ import {
   listForStaff,
   mentorFor,
   requestSession,
+  settlePaidRequest,
   type BookingDeps,
   type CancelActor,
   type MemberRef,
@@ -43,6 +46,7 @@ describe("booking service", () => {
   let busy: { start: Date; end: Date }[] = [];
   let events: Map<string, { start: Date; end: Date }>;
   let eventCount = 0;
+  let sessionPrice: number | null = null;
   let calendar: {
     queryBusy: ReturnType<typeof vi.fn>;
     insertEvent: ReturnType<typeof vi.fn>;
@@ -53,6 +57,7 @@ describe("booking service", () => {
     db: db(),
     now: () => NOW,
     ownerEmails: OWNERS,
+    sessionPrice,
     accessToken: async (userId) => (connected.has(userId) ? `token-${userId}` : null),
     calendar: calendar as unknown as BookingDeps["calendar"],
     newId: () => "request-1",
@@ -72,6 +77,7 @@ describe("booking service", () => {
     busy = [];
     events = new Map();
     eventCount = 0;
+    sessionPrice = null;
     calendar = {
       queryBusy: vi.fn(async () => busy),
       insertEvent: vi.fn(async (_token: string, event: { start: Date; end: Date }) => {
@@ -141,6 +147,88 @@ describe("booking service", () => {
     expect(await requestSession(deps(), who, start)).toEqual({ ok: true });
     expect(await confirmRequest(deps(), staff("owner1", "owner"), await pendingId(who.id))).toEqual({ ok: true });
   };
+
+  describe("sessions paid with Mercado Pago", () => {
+    const beto = { id: "beto", email: "beto@example.com", name: "beto" };
+    let paid = 0;
+    const pay = async (email: string) => {
+      const purchaseId = await createPurchase(db(), { planId: "session", email, payerEmail: email });
+      await recordPayment(db(), { id: String(++paid), purchaseId, status: "approved", amount: 51_000, received: 49_000, updatedAt: NOW });
+    };
+    const credits = async () => (await bookingState(deps(), beto)).paidSessions;
+
+    it("offers the price only to the founders' own members", async () => {
+      await enable("owner1");
+      await enable("carla");
+      expect((await bookingState(deps(), beto)).sessionPrice).toBeNull();
+      sessionPrice = 51_000;
+      expect((await bookingState(deps(), beto)).sessionPrice).toBe(51_000);
+      expect((await bookingState(deps(), ana)).sessionPrice).toBeNull();
+    });
+
+    it("confirms the time asked for once it is paid, and uses that payment up", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      expect(await settlePaidRequest(deps(), beto)).toBe(false);
+      await pay(beto.email);
+      expect(await settlePaidRequest(deps(), beto)).toBe(true);
+      expect(await bookingState(deps(), beto)).toMatchObject({ next: { startAt: SLOT }, request: null, paidSessions: 0 });
+      expect(await settlePaidRequest(deps(), beto)).toBe(false);
+      expect(calendar.insertEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the payment for another time when the one asked for was taken, or Google fails", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      await pay(beto.email);
+      calendar.insertEvent.mockRejectedValueOnce(new Error("boom"));
+      expect(await settlePaidRequest(deps(), beto)).toBe(false);
+      expect(await bookingState(deps(), beto)).toMatchObject({ request: { status: "pending" }, paidSessions: 1 });
+      busy = [{ start: new Date(SLOT), end: new Date("2026-12-09T11:00:00Z") }];
+      expect(await settlePaidRequest(deps(), beto)).toBe(false);
+      expect(await bookingState(deps(), beto)).toMatchObject({ request: { status: "unavailable" }, paidSessions: 1 });
+    });
+
+    it("never uses a payment to the founders with another coach", async () => {
+      await enable("carla");
+      await requestSession(deps(), ana, SLOT);
+      await pay(ana.email);
+      expect(await settlePaidRequest(deps(), ana)).toBe(false);
+      await confirmRequest(deps(), staff("carla", "admin"), await pendingId("ana"));
+      expect(await countSessionCredits(db(), ana.email)).toBe(1);
+    });
+
+    it("uses the payment too when an owner confirms by hand", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      await pay(beto.email);
+      expect(await confirmRequest(deps(), staff("owner1", "owner"), await pendingId("beto"))).toEqual({ ok: true });
+      expect(await credits()).toBe(0);
+    });
+
+    it("gives the paid session back when it is cancelled before it starts, never after", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      await pay(beto.email);
+      await settlePaidRequest(deps(), beto);
+      const [row] = await listUpcomingByMember(db(), "beto", NOW);
+      const during = { ...deps(), now: () => new Date("2026-12-09T10:05:00Z") };
+      expect(await cancel(during, member("beto"), row.id)).toEqual({ ok: false, error: "forbidden" });
+      expect(await credits()).toBe(0);
+      expect(await cancel(deps(), member("beto"), row.id)).toEqual({ ok: true });
+      expect(await credits()).toBe(1);
+    });
+
+    it("books one session when the notice and the Agenda settle at the same time", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      await pay(beto.email);
+      await pay(beto.email);
+      await Promise.all([settlePaidRequest(deps(), beto), settlePaidRequest(deps(), beto)]);
+      expect(await listUpcomingByMember(db(), "beto", NOW)).toHaveLength(1);
+      expect(await credits()).toBe(1);
+    });
+  });
 
   describe("mentorFor", () => {
     it("is the admin named by the allowlist", async () => {
