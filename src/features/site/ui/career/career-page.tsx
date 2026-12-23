@@ -4,39 +4,28 @@ import Link from "next/link";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { consultLink, contactLink } from "@/features/offer/domain/contact";
 import { OFERTA } from "@/features/offer/domain/offer";
-import { SESSION_PRICES } from "@/features/offer/domain/prices";
 import {
   CAREER_CLOSING,
   CAREER_COMPANION,
   CAREER_EXTRAS,
   CAREER_GIFT,
   CAREER_HERO,
-  CAREER_PRICE,
   CAREER_QUESTIONS,
   CAREER_SERVICE_NAME,
   CAREER_STEPS,
   CAREER_TOOL,
 } from "../../domain/career-content";
-import { CountryPrice, type CountryPriceOption } from "../shell/country-price";
 import { Cta, Intro, Questions } from "../shell/sections";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
 import { CareerMotion } from "./career-motion";
 import styles from "./career.module.css";
+import type { BuyPlan } from "./payment-dialog";
+import { Pricing } from "./pricing";
 
 const SECTIONS: SectionLink[] = [
   { href: "#herramienta", label: "La herramienta" },
 ];
-
-const PRICES: CountryPriceOption[] = SESSION_PRICES.map(({ country, base, promo }) => ({
-  country,
-  amount: promo,
-  note: (
-    <>
-      {CAREER_PRICE.withoutDiscount} <s>{base}</s>
-    </>
-  ),
-}));
 
 /** The offer has one product that is free: the first look at the CV and the LinkedIn profile. */
 function freeReviewName(): string {
@@ -48,7 +37,7 @@ function freeReviewName(): string {
 const writeUs = <Cta link={contactLink()}>{CAREER_HERO.action}</Cta>;
 
 /** /empleo: accompaniment to find a job in any field, and the tool that comes with it. */
-export function CareerPage() {
+export function CareerPage({ buy }: { buy: BuyPlan }) {
   return (
     <SitePage
       sections={SECTIONS}
@@ -69,7 +58,7 @@ export function CareerPage() {
       <section className={styles.also}>
         <p>{CAREER_TOOL.also}</p>
       </section>
-      <Price />
+      <Pricing buy={buy} />
       <Extras />
       <Gift />
       <Questions id="preguntas" questions={CAREER_QUESTIONS} />
@@ -151,27 +140,6 @@ function Tool() {
         </div>
       </div>
     </section>
-  );
-}
-
-function Price() {
-  const [aboutSessions, aboutTool] = CAREER_PRICE.terms;
-  return (
-    <CountryPrice
-      id="precios"
-      title={CAREER_PRICE.title}
-      prices={PRICES}
-      tone="lime"
-    >
-      <div>
-        <p>{aboutSessions}</p>
-        <p>{aboutTool}</p>
-      </div>
-      <div>
-        <p>{CAREER_PRICE.access}</p>
-        <Cta link={contactLink()}>{CAREER_PRICE.action}</Cta>
-      </div>
-    </CountryPrice>
   );
 }
 

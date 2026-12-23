@@ -1,12 +1,13 @@
 import type { PlanId } from "./plans";
 
-export const PLANS_PATH = "/planes";
+/** Where everything is sold: the prices of Deploy Your Career. */
+export const PRICES_PATH = "/empleo#precios";
 
 /** Where Mercado Pago sends back a member who pays from the Agenda. */
 export const AGENDA_PATH = "/app?tab=agenda";
 
 /** Where Mercado Pago sends the buyer back. */
-export const RETURN_PATH = "/planes/gracias";
+export const RETURN_PATH = "/empleo/gracias";
 
 const PUBLIC_ORIGIN = "https://somosdeploy.com";
 

@@ -1,0 +1,240 @@
+.dialog {
+  width: min(1080px, calc(100vw - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 26px;
+  background: #0b0e1f;
+  color: #fff;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  scrollbar-color: #6d7594 transparent;
+  animation: up 0.6s var(--heavy);
+}
+.dialog::backdrop {
+  background: #03040cd0;
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+  }
+}
+.sheet {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  min-height: 560px;
+}
+
+.info {
+  padding: clamp(28px, 3.4vw, 46px);
+}
+.info h3 {
+  margin-bottom: clamp(22px, 3vh, 32px);
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  line-height: 1;
+}
+.info h4 {
+  margin-bottom: 12px;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.info ul + h4 {
+  margin-top: 26px;
+}
+.info ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.info li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.info svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.info ul[data-has="false"] {
+  color: var(--muted);
+}
+.info ul[data-has="false"] svg {
+  stroke: var(--coral);
+}
+
+.pay,
+.pay form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pay {
+  padding: clamp(26px, 3vw, 40px) clamp(28px, 3.4vw, 46px);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.4;
+}
+.pay b,
+.pay label {
+  font-weight: 600;
+}
+.pay hr {
+  width: 100%;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid #d3d7e3;
+}
+.periods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: -6px 46px 0 0;
+  padding: 4px;
+  border-radius: 99px;
+  background: #dfe2ec;
+}
+.periods button {
+  padding: 9px;
+  border-radius: 99px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.periods button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+.total {
+  font-size: clamp(2.6rem, 4.4vw, 3.9rem);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pay label {
+  font-size: 16px;
+}
+.pay input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 11px 16px;
+  border: 1.5px solid #848aa0;
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font-size: 18px;
+  caret-color: var(--blue);
+}
+.pay input:focus-visible {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.pay input[aria-invalid] {
+  border-color: #b3260e;
+}
+.pay small {
+  display: block;
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 14.5px;
+}
+.error:empty {
+  display: none;
+}
+.error {
+  color: #9c1f0a;
+  font-size: 16px;
+}
+.error a {
+  text-decoration: underline;
+}
+.submit {
+  padding: 16px 28px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.submit:hover {
+  background: var(--blue);
+}
+.submit[aria-disabled="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.close:hover {
+  background: #dfe2ec;
+}
+.close svg {
+  width: 20px;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+@media (max-width: 820px) {
+  .dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .info {
+    padding-top: 64px;
+  }
+  .periods {
+    margin-right: 0;
+  }
+  .close {
+    position: fixed;
+    background: #232842;
+    color: #fff;
+  }
+  .close:hover {
+    background: #3a4168;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog {
+    animation: none;
+  }
+}

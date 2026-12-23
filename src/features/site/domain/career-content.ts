@@ -1,4 +1,5 @@
 import { PROMO_DISCOUNT } from "@/features/offer/domain/prices";
+import { SESSION_ACCESS_DAYS } from "@/features/payments/domain/plans";
 
 /** Texts of /empleo. */
 
@@ -52,7 +53,7 @@ export interface ToolScreen {
 
 export const CAREER_TOOL = {
   title: "Toda tu búsqueda en un solo lugar",
-  lead: "La herramienta viene incluida con el acompañamiento, por un año.",
+  lead: "La herramienta viene incluida con cada sesión. También podés usarla por tu cuenta.",
   screens: [
     {
       title: "Tareas",
@@ -89,18 +90,6 @@ export const CAREER_TOOL = {
     },
   ] satisfies ToolScreen[],
   also: "También arma tu CV en un PDF que los filtros de selección leen bien, lleva tu plan de la semana y del mes, y guarda tus contactos, tu actividad en LinkedIn y lo que preparás para cada entrevista.",
-};
-
-export const CAREER_PRICE = {
-  title: "Precio por sesión en",
-  withoutDiscount: "Precio sin descuento:",
-  terms: [
-    `Se paga por sesión con tu mentor/a. El ${PROMO_DISCOUNT}% de descuento es por tiempo limitado.`,
-    "La herramienta no se paga aparte.",
-  ],
-  access:
-    "Nos escribís por WhatsApp, coordinamos tu primera sesión y habilitamos tu email. Después entrás con Google o con un link que te llega por correo.",
-  action: "Pedir acceso por WhatsApp",
 };
 
 export interface ExtraService {
@@ -151,16 +140,16 @@ export const CAREER_QUESTIONS = [
   {
     question: "¿Cómo consigo acceso?",
     answer:
-      "Nos escribís por WhatsApp y coordinamos con vos. Cuando quedamos de acuerdo, habilitamos tu email. Después entrás con Google o con un link que te llega por email.",
+      "Elegís una opción en Precios y pagás con Mercado Pago. Apenas se confirma el pago, tu email queda habilitado y entrás con Google o con un link que te llega por email. Si estás fuera de Argentina, lo coordinamos por WhatsApp.",
   },
   {
     question: "¿Cómo entro a la herramienta?",
     answer:
-      "Entrás con tu cuenta de Google o con un link por email, sin contraseñas que recordar. Solo pueden entrar los emails que habilitamos, así que usá el mismo email que nos pasaste por WhatsApp.",
+      "Entrás con tu cuenta de Google o con un link por email, sin contraseñas que recordar. Solo pueden entrar los emails que habilitamos, así que usá el mismo que dejaste al pagar o que nos pasaste por WhatsApp.",
   },
   {
     question: "¿Cuánto cuesta?",
-    answer: `Se paga por sesión con tu mentor/a, y el precio depende de tu país. Ahora hay una promoción por tiempo limitado con ${PROMO_DISCOUNT}% de descuento en cada sesión. La herramienta viene incluida con el acompañamiento.`,
+    answer: `Se paga por sesión con tu mentor/a, y el precio depende de tu país. Ahora hay una promoción por tiempo limitado con ${PROMO_DISCOUNT}% de descuento en cada sesión, y la herramienta viene incluida. Si preferís usarla por tu cuenta, sin sesiones, se paga por mes. En Precios ves cada opción y qué incluye.`,
   },
   {
     question: "¿Cómo es el acompañamiento?",
@@ -170,7 +159,7 @@ export const CAREER_QUESTIONS = [
   {
     question: "¿Cuánto dura el acceso?",
     answer:
-      "El acceso a la herramienta viene incluido con el acompañamiento y dura un año desde que lo activamos. En ese tiempo podés cargar tus postulaciones, mirar tus tableros y usar el plan y la búsqueda diaria.",
+      `Cada sesión que pagás te da ${SESSION_ACCESS_DAYS} días de la herramienta, y cada sesión nueva suma otros ${SESSION_ACCESS_DAYS}. Si la usás por tu cuenta, el acceso sigue mientras la suscripción esté al día, y la cancelás cuando quieras.`,
   },
   {
     question: "¿Qué puedo hacer con la herramienta?",

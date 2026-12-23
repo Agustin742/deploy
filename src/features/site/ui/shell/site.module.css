@@ -142,10 +142,6 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   inset: 0 0 -90px;
   background: linear-gradient(#03040cf5 30%, #03040c00);
 }
-.header[data-shade="solid"] {
-  background: var(--night);
-}
-.header[data-shade="solid"]::before,
 .header[data-tone]::before,
 .header[data-bare]::before {
   opacity: 0;
@@ -494,7 +490,7 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* Phones: the menu stays in one line */
+/* Phones: the menu stays in one line; the name takes two only where the menu has one more link */
 @media (max-width: 430px) {
   .header {
     gap: 12px;
@@ -502,9 +498,10 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   .brand {
     gap: 8px;
     font-size: 16px;
-    white-space: nowrap;
+    line-height: 1.1;
   }
   .nav {
+    flex-shrink: 0;
     gap: 16px;
     font-size: 15px;
   }

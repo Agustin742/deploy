@@ -169,7 +169,7 @@ function PendingRequest({ request, price, paid, busy, timeZone, nowIso, onCancel
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-4">
-        <p className={`${smallMuted} m-0 min-w-0 flex-1`}>
+        <p className={`${smallMuted} m-0 min-w-0 flex-[1_1_16rem]`}>
           {pendingText(request.mentorName, price, paid)}
         </p>
         <span className="ml-auto flex flex-wrap items-center gap-2">

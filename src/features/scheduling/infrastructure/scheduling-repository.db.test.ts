@@ -171,6 +171,7 @@ describe("scheduling repositories", () => {
         endAt: base.endAt,
         googleEventId: "evt1",
         meetUrl: "https://meet.google.com/abc",
+        paymentId: null,
         member: { id: "ana", name: "ANA", email: "ana@example.com" },
         staff: { id: "rec", name: "REC", email: "rec@example.com" },
       });
