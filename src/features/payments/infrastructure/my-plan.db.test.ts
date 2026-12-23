@@ -3,6 +3,7 @@ import { addAllowed } from "@/features/access/infrastructure/allowlist-repositor
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
 import type { PlanId } from "../domain/plans";
+import { readEndedAccess } from "./ended-access";
 import { readMyPlan } from "./my-plan";
 import { receivePayment } from "./payment-service";
 import { cancelSubscription, receiveSubscription, startPurchase, type CheckoutProvider, type ProviderSubscription } from "./subscription-service";
@@ -71,6 +72,19 @@ describe("what a person sees in Mi plan", () => {
     expect(before.subscription?.openAfterCancel).toBe(inDays(44).toISOString());
     await cancelSubscription({ db: db(), provider }, "ana@x.com");
     expect((await read()).accessUntil).toBe(before.subscription!.openAfterCancel);
+  });
+
+  it("tells why someone who was let in cannot come in", async () => {
+    expect(await readEndedAccess(db(), "ana@x.com", now)).toBeNull();
+
+    await subscribe();
+    now = inDays(20);
+    expect(await readEndedAccess(db(), "ana@x.com", now)).toMatchObject({ reason: "time", charging: "unpaid" });
+    await cancelSubscription({ db: db(), provider }, "ana@x.com");
+    expect(await readEndedAccess(db(), "ana@x.com", now)).toMatchObject({ reason: "time", charging: null });
+
+    await addAllowed(db(), "leo@x.com", null, { mentorEmail: "coach@x.com" });
+    expect(await readEndedAccess(db(), "leo@x.com", now)).toEqual({ reason: "coach" });
   });
 
   it("lists what was paid and returned, and nothing of other people nor unfinished", async () => {

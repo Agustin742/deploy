@@ -8,6 +8,9 @@ import { isGoogleEnabled } from "@/features/auth/infrastructure/auth";
 import { getAccess } from "@/features/auth/infrastructure/session";
 import { SignInContainer } from "@/features/auth/ui/sign-in-container";
 import { PRIVACY_PATH } from "@/features/legal/domain/privacy";
+import { readEndedAccess } from "@/features/payments/infrastructure/ended-access";
+import { EndedAccessContainer } from "@/features/payments/ui/ended-access-container";
+import { getDb } from "@/shared/db/get-db";
 import { PageHeader } from "@/shared/ui/page-header";
 
 export const metadata: Metadata = { title: "Ingresar · Deploy your Career" };
@@ -19,7 +22,11 @@ async function SignIn({ searchParams }: { searchParams: SearchParams }) {
   const access = await getAccess();
   if (access.state === "allowed") redirect(APP_PATH);
   const { error } = await searchParams;
-  // A removed user still has a session cookie: show them the same "no access" message.
+  if (access.state === "denied") {
+    const ended = await readEndedAccess(getDb(), access.email, new Date());
+    if (ended) return <EndedAccessContainer email={access.email} initial={ended} />;
+  }
+  // Someone removed may still have a session cookie: they get the same "no access" message.
   const noAccess = access.state === "denied" || error === EMAIL_NOT_ALLOWED;
   return <SignInContainer googleEnabled={isGoogleEnabled()} initialNoAccess={noAccess} />;
 }

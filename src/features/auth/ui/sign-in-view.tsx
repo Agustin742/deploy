@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { NO_ACCESS_MESSAGE } from "@/features/access/domain/access-error";
+import { PRICES_PATH } from "@/features/payments/domain/paths";
 import { Notice } from "@/shared/ui/primitives";
 import { btn, btnPrimary, fieldLabel, input, panel, smallMuted } from "@/shared/ui/styles";
 
@@ -53,7 +55,13 @@ export function SignInView({ email, status, googleEnabled, onEmailChange, onSubm
             ) : null}
             {status === "noAccess" ? (
               <div role="alert">
-                <Notice tone="warn">{NO_ACCESS_MESSAGE}</Notice>
+                <Notice tone="warn">
+                  {NO_ACCESS_MESSAGE} Si lo tenías y terminó,{" "}
+                  <Link href={PRICES_PATH} className="font-semibold underline underline-offset-2">
+                    mirá cómo seguir
+                  </Link>
+                  .
+                </Notice>
               </div>
             ) : null}
             <button type="submit" className={btnPrimary} disabled={status === "sending"}>

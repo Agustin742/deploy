@@ -8,8 +8,8 @@ type RawSession = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>["api
 
 export type AccessState =
   | { state: "anonymous" }
-  /** Signed in, but the email is no longer on the allowlist (removed after signing in). */
-  | { state: "denied" }
+  /** Signed in, but the email can no longer use the app: it was removed or its access ended. */
+  | { state: "denied"; email: string }
   | { state: "allowed"; session: RawSession; role: Role };
 
 /**
@@ -22,7 +22,7 @@ export async function getAccess(): Promise<AccessState> {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return { state: "anonymous" };
   const role = await roleOf(session.user.email);
-  if (!role) return { state: "denied" };
+  if (!role) return { state: "denied", email: session.user.email };
   return { state: "allowed", session, role };
 }
 
@@ -30,6 +30,16 @@ export async function getAccess(): Promise<AccessState> {
 export async function requireAllowedSession(): Promise<RawSession | null> {
   const access = await getAccess();
   return access.state === "allowed" ? access.session : null;
+}
+
+/**
+ * The email of whoever is signed in, even when their access ended. Only for what must stay possible
+ * without access, such as cancelling a subscription; never to open the app or its data.
+ */
+export async function signedInEmail(): Promise<string | null> {
+  const access = await getAccess();
+  if (access.state === "anonymous") return null;
+  return access.state === "allowed" ? access.session.user.email : access.email;
 }
 
 /** The current session only when its user is an owner (OWNER_EMAILS) and still allowed; null otherwise. */
