@@ -5,7 +5,7 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 
 ## Specs
 
-- S1 Prices in ARS. Without coach 25.000 per month, 7 days free. With a Somos Deploy coach: included with the sessions, enabled by hand as today. External coach 50.000 per month or 500.000 per year, 1 month free. Training 350.000 per person, provisional ("dejalo en 350 de momento hasta que lo hable con fran"), includes one year, up to 3 interest-free instalments; then 50.000 per month.
+- S1 Prices in ARS. Without coach 25.000 per month, 7 days free. With a Somos Deploy coach: included with the sessions (S12). External coach 50.000 per month or 500.000 per year, 1 month free. Training 350.000 per person, provisional ("dejalo en 350 de momento hasta que lo hable con fran"), includes one year, up to 3 interest-free instalments; then 50.000 per month.
 - S2 A coach's payment covers their clients, up to 10 ("10").
 - S3 Paid access has an end date. People already enabled by hand have none and keep their access.
 - S4 A failed charge gives 7 days before the access is cut. Whoever cancels keeps the access until the end of what they paid. Data is never deleted.
@@ -17,6 +17,8 @@ Branch: `feat/mercado-pago-payments` (from `4cbffd5`). Delivery: ask-on-risk; no
 - S9 An external coach sees only their own clients.
 - S10 The person leaves two emails: the one for the app and the one of their Mercado Pago account. Mercado Pago refuses a subscription when `payer_email` is not the payer's.
 - S11 Tests with Mercado Pago use test accounts only. Keys are never pasted in the chat nor committed.
+- S12 Sessions with the founders (`OWNER_EMAILS`) are paid with Mercado Pago, ARS 51.000 in Argentina; other countries arrange it by chat. The first one is paid at `/empleo#precios`, the next ones from the Agenda. Each gives 30 days of the platform, added to what is left, and one session. The payment confirms the time asked for by itself; nothing is held while paying, and if the time was taken the payment stays for another one. Cancelling before the start gives it back, after the start it does not. A founder can still confirm by hand. Members of other coaches keep asking as before and never pay here. Money returned takes back its days and its unused session.
+- S13 Everything is sold inside `/empleo#precios`: first who the person is, then two options, and a window with what it gives and does not give before asking for the payment data. There is no plans page.
 
 ## Tasks
 
