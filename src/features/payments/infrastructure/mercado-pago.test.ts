@@ -15,6 +15,12 @@ const PAYMENT = {
 };
 
 describe("Mercado Pago client", () => {
+  it("finds the payments of a purchase", async () => {
+    const fetch = reply({ results: [PAYMENT, { id: 2 }] });
+    expect(await createMercadoPago("token", fetch).findPayments("buy-1")).toEqual(["195781137553", "2"]);
+    expect(fetch.mock.calls[0]![0]).toBe("https://api.mercadopago.com/v1/payments/search?external_reference=buy-1");
+  });
+
   it("reads a payment", async () => {
     const fetch = reply(PAYMENT);
     expect(await createMercadoPago("token", fetch).readPayment("195781137553")).toEqual({

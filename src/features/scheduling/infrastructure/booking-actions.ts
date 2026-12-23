@@ -3,10 +3,12 @@
 import { normalizeEmail } from "@/features/access/domain/email";
 import { getAccess } from "@/features/auth/infrastructure/session";
 import { agendaReturnUrl } from "@/features/payments/domain/paths";
+import { confirmPurchase } from "@/features/payments/infrastructure/confirm-purchase";
 import { openCheckout } from "@/features/payments/infrastructure/open-checkout";
 import { liveDeps } from "../application/booking-deps";
 import { bookingState, cancel, cancelRequest, requestSession, settlePaidRequest, type MemberRef } from "../application/booking-service";
 import type { BookError, MyBooking } from "../application/booking-types";
+import { livePaymentDeps } from "./live-payments";
 
 export type BookingActionError = BookError | "payment_failed" | "forbidden" | "failed";
 export type BookingResult = { ok: true; booking: MyBooking } | { ok: false; error: BookingActionError };
@@ -38,12 +40,25 @@ async function respond(run: (member: MemberRef, deps: ReturnType<typeof liveDeps
   }
 }
 
-/** The member's Agenda: mentor, next session and free slots. A request already paid is confirmed on the way. */
-export async function getMyBooking(): Promise<BookingResult> {
+/**
+ * The member's Agenda: mentor, next session and free slots. A request already paid is confirmed on the way.
+ * `paymentId` comes when the member returns from paying: it is read from Mercado Pago, in case its notice was lost.
+ */
+export async function getMyBooking(paymentId?: string): Promise<BookingResult> {
   return respond(async (member, deps) => {
+    if (paymentId) await receive(paymentId);
     await settle(member, deps);
     return null;
   });
+}
+
+async function receive(paymentId: string): Promise<void> {
+  try {
+    const payments = livePaymentDeps();
+    if (payments) await confirmPurchase(payments, { paymentId, purchase: null });
+  } catch (error) {
+    console.error("Reading a payment just made failed", error);
+  }
 }
 
 /** The Agenda still answers when it fails: the request stays pending and the payment unused. */

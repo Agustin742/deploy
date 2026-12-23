@@ -9,11 +9,11 @@ const MAX_ADDRESSES = 5_000;
  * Counts attempts by address, in memory: enough to stop someone from trying emails one after another,
  * to learn who has access or to use up the attempts of another person.
  */
-export function createAttemptLimit() {
+export function createAttemptLimit(perHour = MAX_ATTEMPTS_PER_HOUR) {
   const attempts = new Map<string, number[]>();
   return (address: string, now: number): boolean => {
     const recent = (attempts.get(address) ?? []).filter((at) => at > now - HOUR_MS);
-    if (recent.length >= MAX_ATTEMPTS_PER_HOUR) return false;
+    if (recent.length >= perHour) return false;
     recent.push(now);
     attempts.delete(address);
     attempts.set(address, recent);

@@ -11,6 +11,7 @@ import type { Database } from "@/shared/db/client";
 import * as schema from "@/shared/db/schema";
 import type { MagicLinkSender } from "../domain/magic-link-sender";
 import type { GoogleCredentials } from "./auth-env";
+import { newAccountEntry } from "./new-account-entry";
 
 export interface AuthDeps {
   db: Database;
@@ -83,6 +84,7 @@ export function createAuth({ db, secret, baseURL, google, sender, isEmailAllowed
           await sender.send({ email, url });
         },
       }),
+      newAccountEntry(db),
       // Must be the last plugin: it sets cookies from Server Actions.
       nextCookies(),
     ],

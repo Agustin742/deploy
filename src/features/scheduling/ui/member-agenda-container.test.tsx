@@ -67,6 +67,13 @@ describe("MemberAgendaContainer", () => {
     expect((screen.getByRole("button", { name: "Solicitar" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("sends the payment just made, so it counts even if its notice was lost", async () => {
+    window.history.replaceState(null, "", "/app?tab=agenda&status=approved&payment_id=123");
+    get.mockResolvedValue(ok(open()));
+    render(<MemberAgendaContainer />);
+    await waitFor(() => expect(get).toHaveBeenCalledWith("123"));
+  });
+
   it("lists past sessions, newest first, under the agenda", async () => {
     const past = [
       { id: 2, startAt: "2026-12-01T14:00:00.000Z", mentorName: "Carla" },

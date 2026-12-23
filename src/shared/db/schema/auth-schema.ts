@@ -64,7 +64,8 @@ export const account = mysqlTable(
 export const verification = mysqlTable(
   "verification",
   {
-    id: varchar("id", { length: 36 }).primaryKey(),
+    // Better Auth sets its own ids here, longer than a UUID, to close the sessions of an unproven email.
+  id: varchar("id", { length: 64 }).primaryKey(),
     identifier: varchar("identifier", { length: 255 }).notNull(),
     value: text("value").notNull(),
     expiresAt: timestamp("expires_at", { fsp: 3 }).notNull(),

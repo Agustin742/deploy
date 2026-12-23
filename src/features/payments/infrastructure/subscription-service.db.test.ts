@@ -227,7 +227,7 @@ describe("monthly subscriptions and access", () => {
       },
     };
     const start = (planId: PlanId, email = "bea@x.com") =>
-      startPurchase({ db: db(), provider, returnUrl: "https://somosdeploy.com/x" }, { planId, email, payerEmail: "bea.mp@x.com" });
+      startPurchase({ db: db(), provider, returnUrl: "https://somosdeploy.com/x" }, { planId, email, payerEmail: "bea.mp@x.com" }).then(({ url }) => url);
     beforeEach(() => {
       opened = [];
       cancelled.length = 0;

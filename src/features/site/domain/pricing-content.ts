@@ -206,12 +206,12 @@ export function returnKind(plan: string | undefined, status: string | undefined)
 export const RETURN_TEXTS: Record<ReturnKind, { title: string; lead: string; action: "enter" | "retry" | "write" }> = {
   done: {
     title: "Listo, ya podés entrar.",
-    lead: "Entrá con el email que nos dejaste. Si todavía no te reconoce, esperá unos minutos: Mercado Pago nos está avisando.",
+    lead: "Tu acceso ya está activo.",
     action: "enter",
   },
   session: {
     title: "Listo, ya podés elegir el horario.",
-    lead: "Entrá con el email que nos dejaste y elegí el día y la hora en la Agenda. Si todavía no te reconoce, esperá unos minutos: Mercado Pago nos está avisando.",
+    lead: "Entrá y elegí el día y la hora en la Agenda.",
     action: "enter",
   },
   training: {
@@ -231,4 +231,15 @@ export const RETURN_TEXTS: Record<ReturnKind, { title: string; lead: string; act
   },
 };
 
-export const RETURN_ACTIONS = { enter: "Entrar a la plataforma", retry: "Volver a los precios", write: "Escribinos por WhatsApp" };
+/** While Mercado Pago is asked about the payment. */
+export const RETURN_CONFIRMING = { title: "Estamos confirmando tu pago.", lead: "Tarda unos segundos. No cierres esta página." };
+
+/** The email already had an account: only its owner can open it. */
+export const returnMailed = (email: string) => ({
+  title: "Te mandamos un link para entrar.",
+  lead: `Ya hay una cuenta con ${email}. Abrí el mensaje que te acaba de llegar y entrá desde ahí.`,
+});
+
+export const RETURN_ENTER_FAILED = "No pudimos abrir tu cuenta. Probá de nuevo en un rato.";
+
+export const RETURN_ACTIONS = { enter: "Entrar a la plataforma", entering: "Entrando…", retry: "Volver a los precios", write: "Escribinos por WhatsApp" };

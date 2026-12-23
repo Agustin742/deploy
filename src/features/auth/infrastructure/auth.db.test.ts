@@ -68,6 +68,41 @@ describe("Better Auth on MySQL (hand-written schema smoke test)", () => {
     expect(session?.user.email).toBe("ana@example.com");
   });
 
+  describe("someone who just paid", () => {
+    const enter = (auth: ReturnType<typeof makeAuth>, email = "ana@example.com") =>
+      auth.api.enterNewAccount({ body: { email }, headers: new Headers(), asResponse: true });
+
+    it("gets an account and a session, until the owner of the email proves it", async () => {
+      const auth = makeAuth();
+      const headers = new Headers({ cookie: cookieHeader(await enter(auth)) });
+      expect((await auth.api.getSession({ headers }))?.user).toMatchObject({ email: "ana@example.com", emailVerified: false });
+
+      const proven = new Headers({ cookie: await signIn(auth, "ana@example.com") });
+      expect((await auth.api.getSession({ headers: proven }))?.user).toMatchObject({ emailVerified: true });
+      expect(await auth.api.getSession({ headers })).toBeNull();
+      expect(await handle.db.select().from(schema.user)).toHaveLength(1);
+    });
+
+    it("never opens an account that exists, nor an email without access", async () => {
+      const auth = makeAuth();
+      await signIn(auth, "ana@example.com");
+      await expect(enter(auth)).rejects.toThrow();
+      expect(await handle.db.select().from(schema.session)).toHaveLength(1);
+      const refused = await enter(auth, "eva@example.com").catch(() => null);
+      expect(refused?.ok ?? false).toBe(false);
+      expect(await handle.db.select().from(schema.session)).toHaveLength(1);
+    });
+
+    it("cannot be called from outside", async () => {
+      const auth = makeAuth();
+      for (const path of ["enter-new-account", "new-account-entry/enter-new-account", "enterNewAccount"]) {
+        const answer = await auth.handler(new Request(`http://localhost:3000/api/auth/${path}`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: JSON.stringify({ email: "ana@example.com" }) }));
+        expect(answer.status).toBe(404);
+      }
+      expect(await handle.db.select().from(schema.user)).toHaveLength(0);
+    });
+  });
+
   it("records a login activity event for every new session", async () => {
     const auth = makeAuth();
     await signIn(auth, "ana@example.com");

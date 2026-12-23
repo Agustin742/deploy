@@ -69,20 +69,22 @@ async function hadSubscription(db: Database | DbTransaction, email: string, paye
   return rows.length > 0;
 }
 
-/** Saves the purchase and returns the address of Mercado Pago where the person pays. */
+/** Saves the purchase and returns it with the address of Mercado Pago where the person pays. */
 export async function startPurchase(
   deps: { db: Database; provider: CheckoutProvider; returnUrl: string },
   buyer: { planId: PlanId; email: string; payerEmail: string },
-): Promise<string> {
+): Promise<{ purchaseId: string; url: string }> {
   const plan = PLANS[buyer.planId];
   const trial = plan.trial && !(await hadSubscription(deps.db, buyer.email, buyer.payerEmail)) ? plan.trial : undefined;
   const purchaseId = await createPurchase(deps.db, buyer);
   const input = { purchaseId, title: plan.name, amount: plan.amount, payerEmail: normalizeEmail(buyer.payerEmail), returnUrl: deps.returnUrl };
-  if (plan.charge === "once") return deps.provider.openCheckout({ ...input, instalments: plan.instalments ?? 1 });
+  if (plan.charge === "once") {
+    return { purchaseId, url: await deps.provider.openCheckout({ ...input, instalments: plan.instalments ?? 1 }) };
+  }
 
   const { id, url } = await deps.provider.openSubscription({ ...input, trial });
   await deps.db.update(purchases).set({ subscriptionId: id }).where(eq(purchases.id, purchaseId));
-  return url;
+  return { purchaseId, url };
 }
 
 const isRunning = (status: string | null) => status === "authorized" || status === "paused";

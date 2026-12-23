@@ -23,8 +23,13 @@ interface PaymentBody {
   transaction_details?: { net_received_amount?: number };
 }
 
+export interface PaymentReader {
+  readPayment(id: string): Promise<ProviderPayment | null>;
+  findPayments(purchaseId: string): Promise<string[]>;
+}
+
 /** The few calls the app makes to Mercado Pago. The token decides the account, and whether money is real. */
-export function createMercadoPago(token: string, fetcher: typeof fetch = fetch): CheckoutProvider & { readPayment(id: string): Promise<ProviderPayment | null> } {
+export function createMercadoPago(token: string, fetcher: typeof fetch = fetch): CheckoutProvider & PaymentReader {
   const call = (path: string, init: RequestInit = {}) =>
     fetcher(`${API}${path}`, {
       ...init,
@@ -49,6 +54,14 @@ export function createMercadoPago(token: string, fetcher: typeof fetch = fetch):
         received: body.transaction_details?.net_received_amount ?? 0,
         updatedAt: new Date(body.date_last_updated),
       };
+    },
+
+    /** Ids of the payments made for a purchase, when nobody told which one it was. */
+    async findPayments(purchaseId: string): Promise<string[]> {
+      const response = await call(`/v1/payments/search?external_reference=${encodeURIComponent(purchaseId)}`);
+      if (!response.ok) throw new Error(`Mercado Pago answered ${response.status} to a payment search`);
+      const body = (await response.json()) as { results?: { id: number }[] };
+      return (body.results ?? []).map(({ id }) => String(id));
     },
 
     /** The subscription as it is now, or null when this account has no such subscription. */

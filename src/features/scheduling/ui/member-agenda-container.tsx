@@ -18,6 +18,9 @@ function cameBackPaid(): boolean {
   return new URLSearchParams(window.location.search).get("status") === "approved";
 }
 
+/** The payment just made, for the server to look at it. */
+const paymentJustMade = (): string | undefined => (cameBackPaid() ? (new URLSearchParams(window.location.search).get("payment_id") ?? undefined) : undefined);
+
 /** Leaves only the tab in the address, so a reload does not wait for the same payment again. */
 function forgetPayment(): void {
   window.history.replaceState(window.history.state, "", `${window.location.pathname}?tab=agenda`);
@@ -35,6 +38,7 @@ export function MemberAgendaContainer() {
   const [busy, setBusy] = useState(false);
   const [timeZone] = useState(browserTimeZone);
   const [checksLeft, setChecksLeft] = useState(() => (cameBackPaid() ? PAYMENT_CHECKS : 0));
+  const [paymentId] = useState(paymentJustMade);
   const confirmingPayment = checksLeft > 0 && booking?.request?.status === "pending" && !booking.next;
 
   const apply = useCallback((result: BookingResult) => {
@@ -50,13 +54,13 @@ export function MemberAgendaContainer() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      apply(await getMyBooking());
+      apply(await getMyBooking(paymentId));
     } catch {
       setError("failed");
     } finally {
       setLoading(false);
     }
-  }, [apply]);
+  }, [apply, paymentId]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading from the server once, when the tab opens
@@ -70,12 +74,12 @@ export function MemberAgendaContainer() {
   useEffect(() => {
     if (!confirmingPayment) return;
     const timer = setTimeout(async () => {
-      const fresh = await getMyBooking().catch(() => null);
+      const fresh = await getMyBooking(paymentId).catch(() => null);
       if (fresh?.ok) setBooking(fresh.booking);
       setChecksLeft((left) => left - 1);
     }, PAYMENT_CHECK_MS);
     return () => clearTimeout(timer);
-  }, [confirmingPayment, checksLeft]);
+  }, [confirmingPayment, checksLeft, paymentId]);
 
   /** Saves the time first: if Mercado Pago does not open, the request is there to pay later. */
   const pay = async () => {
