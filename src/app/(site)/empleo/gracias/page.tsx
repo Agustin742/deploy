@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { readReturn } from "@/features/payments/domain/paths";
 import { returnKind } from "@/features/site/domain/pricing-content";
 import { ReturnPage } from "@/features/site/ui/career/return-page";
 import { confirmReturn, enterAfterPaying } from "./actions";
@@ -12,10 +13,11 @@ const single = (value: string | string[] | undefined) => (Array.isArray(value) ?
 
 async function Return({ searchParams }: { searchParams: SearchParams }) {
   const { plan, status, collection_status, payment_id, preapproval_id } = await searchParams;
+  const back = readReturn(single(plan), single(preapproval_id));
   return (
     <ReturnPage
-      kind={returnKind(single(plan), single(status) ?? single(collection_status))}
-      confirm={confirmReturn.bind(null, single(payment_id), single(preapproval_id))}
+      kind={returnKind(back.plan, single(status) ?? single(collection_status))}
+      confirm={confirmReturn.bind(null, single(payment_id), back.subscriptionId)}
       enter={enterAfterPaying}
     />
   );

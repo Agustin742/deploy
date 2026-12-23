@@ -20,4 +20,13 @@ function publicUrl(baseUrl: string, path: string): string {
 
 export const returnUrl = (baseUrl: string, planId: PlanId): string => publicUrl(baseUrl, `${RETURN_PATH}?plan=${planId}`);
 
+/**
+ * Mercado Pago adds the id of a subscription with a second "?", so it arrives inside the plan:
+ * `?plan=solo?preapproval_id=abc`.
+ */
+export function readReturn(plan: string | undefined, preapprovalId: string | undefined): { plan?: string; subscriptionId?: string } {
+  const [name, rest] = plan?.split("?") ?? [];
+  return { plan: name, subscriptionId: preapprovalId ?? new URLSearchParams(rest).get("preapproval_id") ?? undefined };
+}
+
 export const agendaReturnUrl = (baseUrl: string): string => publicUrl(baseUrl, AGENDA_PATH);
