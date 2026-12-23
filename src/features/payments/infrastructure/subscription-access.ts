@@ -23,7 +23,8 @@ function addMonths(date: Date, months: number): Date {
 /** Whether the subscription will go on charging; only then the renewal days apply. */
 const goesOn = (status: string | null) => status !== "cancelled" && status !== "paused";
 
-const roleOf = (planId: string) => (planId === "solo" ? "member" : "admin");
+/** Role a plan gives. */
+export const roleOf = (planId: string) => (planId === "solo" ? "member" : "admin");
 
 /** Latest end given by the person's other subscriptions to the same kind of access. The locking read sees what was just saved. */
 async function otherAccessEnd(tx: DbTransaction, purchase: Purchase): Promise<Date | null> {

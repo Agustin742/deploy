@@ -10,6 +10,7 @@ export const SITE_CONTACT = {
   events: ask("Hola, vi un evento en la página de Somos Deploy y quiero ir"),
   team: ask("Hola, quiero consultar por formación para mi equipo"),
   yourself: ask("Hola, quiero consultar por Deploy Yourself"),
+  plans: ask("Hola, quiero consultar por el pago de la plataforma"),
 } as const;
 
 export const FRANCISCA_LINKEDIN = contactLink("https://www.linkedin.com/in/founderofdeploy/");

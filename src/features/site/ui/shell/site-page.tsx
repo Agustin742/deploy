@@ -21,8 +21,8 @@ interface SitePageProps {
   closing: ReactNode;
   /** Extra line beside the legal links. */
   legalNote?: ReactNode;
-  /** Gradient that keeps the menu readable over the skin. */
-  headerShade?: "none" | "soft" | "strong";
+  /** Gradient that keeps the menu readable over the skin; "solid" is for pages without a scene that colours the menu. */
+  headerShade?: "none" | "soft" | "strong" | "solid";
   /** Where "Precios" leads: the prices of the page, or the contact when the page has none. */
   pricesHref?: string;
   /** The way into the tool. Only Deploy Your Career shows it: the tool is part of that service alone. */

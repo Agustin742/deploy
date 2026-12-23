@@ -1,0 +1,80 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { allowedEmails } from "@/features/access/infrastructure/schema";
+import { createDb, type DbHandle } from "@/shared/db/client";
+import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
+import type { PlanId } from "../domain/plans";
+import { createPurchase } from "./payments-repository";
+import { findObstacle, MAX_PURCHASES_PER_DAY } from "./purchase-check";
+import { purchases } from "./schema";
+
+const EMAIL = "ana@x.com";
+const now = new Date();
+const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000);
+
+describe("what stops a purchase before the checkout", () => {
+  let handle: DbHandle;
+  const db = () => handle.db;
+  const obstacle = (planId: PlanId, email = EMAIL) => findObstacle({ db: db(), now, owners: ["owner@x.com"] }, { planId, email });
+  const allow = (role: string, accessUntil: Date | null) => db().insert(allowedEmails).values({ email: EMAIL, role, accessUntil });
+  const subscribe = async (subscriptionStatus: string) => {
+    const id = await createPurchase(db(), { planId: "coach-month", email: EMAIL, payerEmail: EMAIL });
+    await db().update(purchases).set({ subscriptionId: "sub", subscriptionStatus }).where(eq(purchases.id, id));
+  };
+
+  beforeAll(() => {
+    handle = createDb(testDatabaseUrl());
+  });
+  afterAll(async () => {
+    await handle.close();
+  });
+  beforeEach(async () => {
+    await truncateAllTables(db());
+  });
+
+  it("lets a new person buy any plan", async () => {
+    for (const planId of ["solo", "coach-month", "coach-year", "training"] as const) expect(await obstacle(planId)).toBeNull();
+  });
+
+  it("stops someone enabled by hand, and the owners, however the email is written", async () => {
+    await allow("member", null);
+    expect(await obstacle("solo", " Ana@X.com ")).toBe("already_enabled");
+    expect(await obstacle("coach-year")).toBe("already_enabled");
+    expect(await obstacle("solo", "Owner@x.com")).toBe("already_enabled");
+  });
+
+  it("stops a plan for another role, even when the access ended", async () => {
+    await allow("member", inDays(-5));
+    expect(await obstacle("coach-month")).toBe("other_role");
+    expect(await obstacle("coach-year")).toBe("other_role");
+    expect(await obstacle("solo")).toBeNull();
+  });
+
+  it("stops a second plan while a subscription is running, not after it is cancelled or before it is accepted", async () => {
+    await subscribe("pending");
+    expect(await obstacle("coach-month")).toBeNull();
+    await subscribe("cancelled");
+    expect(await obstacle("coach-month")).toBeNull();
+    await subscribe("authorized");
+    expect(await obstacle("coach-month")).toBe("subscription_running");
+    expect(await obstacle("coach-year")).toBe("subscription_running");
+  });
+
+  it("stops a subscription while there is time left, but a year adds to it", async () => {
+    await allow("admin", inDays(5));
+    expect(await obstacle("coach-month")).toBe("time_left");
+    expect(await obstacle("coach-year")).toBeNull();
+  });
+
+  it("never stops the training: the founders handle it by hand", async () => {
+    await allow("member", null);
+    await subscribe("authorized");
+    expect(await obstacle("training")).toBeNull();
+  });
+
+  it("stops an email that opens too many checkouts in a day", async () => {
+    for (let i = 0; i < MAX_PURCHASES_PER_DAY; i++) await createPurchase(db(), { planId: "solo", email: EMAIL, payerEmail: EMAIL });
+    expect(await obstacle("solo")).toBe("too_many");
+    expect(await obstacle("solo", "otra@x.com")).toBeNull();
+  });
+});
