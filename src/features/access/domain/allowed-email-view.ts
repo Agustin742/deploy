@@ -10,6 +10,6 @@ export interface AllowedEmailView {
   mentorEmail: string | null;
 }
 
-export type AdminError = "forbidden" | "invalid_email" | "invalid_role" | "invalid_mentor" | "taken" | "coach_full" | "failed";
+export type AdminError = "forbidden" | "invalid_email" | "invalid_role" | "invalid_mentor" | "taken" | "coach_full" | "still_charging" | "failed";
 
 export type AdminResult = { ok: true; emails: AllowedEmailView[] } | { ok: false; error: AdminError };

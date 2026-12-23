@@ -12,6 +12,7 @@ import { BOOKING_WINDOW_DAYS, freeSlots, isSlotOffered } from "../domain/slots";
 import {
   deleteAppointment,
   findAppointment,
+  findHolder,
   insertAppointment,
   listAllUpcoming,
   listPastByMember,
@@ -390,7 +391,11 @@ async function bookRequest(deps: BookingDeps, row: RequestRow): Promise<ConfirmR
   const paymentId = isPaidHere(deps, row.staff) ? await nextSessionPayment(deps.db, row.member.email) : null;
   const result = await reserve(deps, row.member, row.staff.id, token, slot, paymentId);
   if (!result.ok) {
-    if (result.error === "slot_taken") await setRequestStatus(deps.db, row.id, "unavailable");
+    if (result.error !== "slot_taken") return result;
+    // The payment notice and the Agenda can confirm the same request at once: losing against oneself is not losing the time.
+    const holder = await findHolder(deps.db, row.staff.id, slot.start);
+    if (holder === null || holder === row.member.id) return { ok: false, error: "already_booked" };
+    await setRequestStatus(deps.db, row.id, "unavailable");
     return result;
   }
   await deleteRequest(deps.db, row.id);

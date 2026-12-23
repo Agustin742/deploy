@@ -219,6 +219,15 @@ describe("booking service", () => {
       expect(await credits()).toBe(1);
     });
 
+    it("keeps the request to try again when both run at once and Google fails", async () => {
+      await enable("owner1");
+      await requestSession(deps(), beto, SLOT);
+      await pay(beto.email);
+      calendar.insertEvent.mockRejectedValue(new Error("boom"));
+      await Promise.all([settlePaidRequest(deps(), beto), settlePaidRequest(deps(), beto)]);
+      expect(await bookingState(deps(), beto)).toMatchObject({ request: { status: "pending" }, paidSessions: 1 });
+    });
+
     it("books one session when the notice and the Agenda settle at the same time", async () => {
       await enable("owner1");
       await requestSession(deps(), beto, SLOT);

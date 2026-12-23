@@ -1,6 +1,7 @@
 "use server";
 
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
+import { stopCharging } from "@/features/payments/infrastructure/stop-charging";
 import type { Database } from "@/shared/db/client";
 import { getDb } from "@/shared/db/get-db";
 import type { AdminError, AdminResult } from "../domain/allowed-email-view";
@@ -63,17 +64,23 @@ export async function removeAllowedEmail(email: string): Promise<AdminResult> {
     const existing = await findAllowed(db, email);
     if (!existing) return;
     if (!canManage(actor, existing)) return "forbidden";
+    if (!(await stopCharging(db, email))) return "still_charging";
     await removeAllowed(db, email);
   });
 }
 
-/** Owners only: makes a member an admin or an admin a member. */
+/** Owners only: makes a member an admin or an admin a member. A plan never pays for another role, so its subscription is cancelled. */
 export async function setEntryRole(email: string, role: ListedRole): Promise<AdminResult> {
   const actor = await currentActor();
   if (!actor || actor.role !== "owner") return forbidden;
   if (typeof email !== "string") return { ok: false, error: "invalid_email" };
   if (!isListedRole(role)) return { ok: false, error: "invalid_role" };
-  return respond(actor, (db) => setRole(db, email, role));
+  return respond(actor, async (db) => {
+    const existing = await findAllowed(db, email);
+    if (!existing || existing.role === role) return;
+    if (!(await stopCharging(db, email))) return "still_charging";
+    await setRole(db, email, role);
+  });
 }
 
 /** Owners only: assigns a member to an admin, or back to the owner's pool with null. */

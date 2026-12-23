@@ -131,15 +131,19 @@ export async function removeAllowed(db: Database, email: string, now = new Date(
   });
 }
 
-/** Changes the role. Demoting an admin sends their members back to the owner's pool; an admin has no mentor. */
+/**
+ * Changes the role. Demoting an admin sends their members back to the owner's pool; an admin has no
+ * mentor. Whoever the founders change by hand is enabled by hand: what they had paid no longer sets an end.
+ */
 export async function setRole(db: Database, email: string, role: ListedRole, now = new Date()): Promise<void> {
   const normalized = normalizeEmail(email);
   await db.transaction(async (tx) => {
+    // Before the change: how long their clients keep the app depends on the end date the admin had.
+    if (role === "member") await releaseClients(tx, normalized, now);
     await tx
       .update(allowedEmails)
-      .set(role === "admin" ? { role, mentorEmail: null } : { role })
+      .set({ role, accessUntil: null, ...(role === "admin" ? { mentorEmail: null } : {}) })
       .where(eq(allowedEmails.email, normalized));
-    if (role === "member") await releaseClients(tx, normalized, now);
   });
 }
 

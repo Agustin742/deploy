@@ -6,6 +6,8 @@ export type PurchaseObstacle =
   | "other_role"
   /** Followed by a coach who is not one of the founders: their sessions are not paid here. */
   | "other_coach"
+  /** Their coach's access ended and took theirs along: the founders have to release them first. */
+  | "coach_ended"
   | "subscription_running"
   /** A new subscription would not add to the time already there. */
   | "time_left"

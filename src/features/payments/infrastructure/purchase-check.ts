@@ -1,5 +1,6 @@
 import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { normalizeEmail } from "@/features/access/domain/email";
+import { findActiveRole } from "@/features/access/infrastructure/allowlist-repository";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { Database } from "@/shared/db/client";
 import { PLANS, type PlanId } from "../domain/plans";
@@ -30,6 +31,9 @@ export async function findObstacle(
   if (buyer.planId === "training") return null;
 
   const [entry] = await db.select().from(allowedEmails).where(eq(allowedEmails.email, email)).limit(1);
+  // No end date of their own and still no access: only a coach whose time ended does that.
+  const lostWithCoach = entry && !entry.accessUntil && !owners.includes(email) && !(await findActiveRole(db, email, now));
+  if (lostWithCoach) return "coach_ended";
   if (buyer.planId === "session") {
     if (owners.includes(email)) return "already_enabled";
     if (entry && entry.role !== roleOf(buyer.planId)) return "other_role";

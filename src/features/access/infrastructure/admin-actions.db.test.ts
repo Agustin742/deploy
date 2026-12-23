@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
@@ -9,6 +9,10 @@ const database = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("@/features/auth/infrastructure/session", () => ({ requireStaffSession: async () => staff.current }));
 vi.mock("@/shared/db/get-db", () => ({ getDb: () => database.current }));
 
+const provider = vi.hoisted(() => ({ readSubscription: vi.fn(), cancelSubscription: vi.fn() }));
+vi.mock("@/features/payments/infrastructure/mercado-pago", () => ({ createMercadoPago: () => provider }));
+
+import { purchases } from "@/features/payments/infrastructure/schema";
 import {
   addAllowedEmail,
   listAllowedEmails,
@@ -64,6 +68,45 @@ describe("allowlist admin actions", () => {
 
     const removed = await removeAllowedEmail("Ana@Example.com");
     expect(removed).toEqual({ ok: true, emails: [] });
+  });
+
+  describe("someone with a monthly subscription", () => {
+    const until = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    let status: string;
+    beforeEach(async () => {
+      as("owner@example.com", "owner");
+      vi.stubEnv("MERCADO_PAGO_ACCESS_TOKEN", "token");
+      status = "authorized";
+      provider.cancelSubscription.mockReset().mockImplementation(async () => void (status = "cancelled"));
+      provider.readSubscription.mockReset().mockImplementation(async () => ({ id: "sub", purchaseId: "p", status, amount: 25_000, trial: false, nextPaymentAt: null, updatedAt: new Date() }));
+      await handle.db.insert(allowedEmails).values({ email: "ana@x.com", accessUntil: until });
+      await handle.db.insert(purchases).values({ id: "p", planId: "solo", email: "ana@x.com", payerEmail: "ana@x.com", amount: 25_000, subscriptionId: "sub", subscriptionStatus: "authorized", paidUntil: until, accessEnd: until });
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it("is no longer charged when removed, and stays out", async () => {
+      expect(await removeAllowedEmail("ana@x.com")).toEqual({ ok: true, emails: [] });
+      expect(provider.cancelSubscription).toHaveBeenCalledWith("sub");
+    });
+
+    it("is enabled without an end when the founders make them a coach, and no longer charged", async () => {
+      await setEntryRole("ana@x.com", "admin");
+      expect(await findAllowed(handle.db, "ana@x.com")).toMatchObject({ role: "admin" });
+      const [row] = await handle.db.select().from(allowedEmails).where(eq(allowedEmails.email, "ana@x.com"));
+      expect(row!.accessUntil).toBeNull();
+      expect(status).toBe("cancelled");
+    });
+
+    it("is left as they were when Mercado Pago does not cancel", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      provider.cancelSubscription.mockRejectedValue(new Error("down"));
+      expect(await removeAllowedEmail("ana@x.com")).toEqual({ ok: false, error: "still_charging" });
+      expect(await setEntryRole("ana@x.com", "admin")).toEqual({ ok: false, error: "still_charging" });
+      expect(await findAllowed(handle.db, "ana@x.com")).toMatchObject({ role: "member" });
+    });
   });
 
   describe("a coach who pays", () => {

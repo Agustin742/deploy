@@ -102,6 +102,16 @@ export async function findAppointment(db: Database, id: number): Promise<Appoint
   return row ?? null;
 }
 
+/** Member who has the recruiter's session starting at that time, or null when it is free again. */
+export async function findHolder(db: Database, staffUserId: string, startAt: Date): Promise<string | null> {
+  const [row] = await db
+    .select({ memberId: appointments.memberId })
+    .from(appointments)
+    .where(and(eq(appointments.staffUserId, staffUserId), eq(appointments.startAt, startAt)))
+    .limit(1);
+  return row?.memberId ?? null;
+}
+
 export async function deleteAppointment(db: Database, id: number): Promise<void> {
   await db.delete(appointments).where(eq(appointments.id, id));
 }

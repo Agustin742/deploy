@@ -42,8 +42,10 @@ export async function otherAccessEnd(tx: DbTransaction, purchase: Purchase): Pro
 /**
  * Moves the access to what the subscription has paid. Someone enabled by hand (no end date) or with
  * another role stays as they are, and a longer access that came from another payment is not shortened.
+ * `chargedAt` comes with a charge or its return: then the days that other payments added, such as those
+ * of a session, move along with the subscription instead of being absorbed by it.
  */
-export async function saveSubscription(tx: DbTransaction, purchase: Purchase, change: Partial<Purchase>): Promise<void> {
+export async function saveSubscription(tx: DbTransaction, purchase: Purchase, change: Partial<Purchase>, chargedAt?: Date): Promise<void> {
   const next = { ...purchase, ...change };
   if (!next.paidUntil) {
     await tx.update(purchases).set(change).where(eq(purchases.id, purchase.id));
@@ -55,10 +57,19 @@ export async function saveSubscription(tx: DbTransaction, purchase: Purchase, ch
   const role = roleOf(purchase.planId);
   const [entry] = await tx.select().from(allowedEmails).where(eq(allowedEmails.email, purchase.email)).for("update");
   if (!entry) {
+    // Only time just gained opens the door: old news must not let back in someone who was removed.
+    if (purchase.paidUntil && next.paidUntil <= purchase.paidUntil) return;
     await tx.insert(allowedEmails).values({ email: purchase.email, role, accessUntil: accessEnd });
     return;
   }
   if (!entry.accessUntil || entry.role !== role) return;
+  if (chargedAt) {
+    const other = await otherAccessEnd(tx, purchase);
+    const latest = (...dates: (Date | null)[]) => Math.max(...dates.map((date) => date?.getTime() ?? 0));
+    const extra = Math.max(0, entry.accessUntil.getTime() - latest(purchase.accessEnd, other, chargedAt));
+    await tx.update(allowedEmails).set({ accessUntil: new Date(latest(accessEnd, other) + extra) }).where(eq(allowedEmails.email, purchase.email));
+    return;
+  }
   const isOurs = entry.accessUntil.getTime() === purchase.accessEnd?.getTime();
   if (isOurs || accessEnd > entry.accessUntil) {
     const other = await otherAccessEnd(tx, purchase);
@@ -71,6 +82,6 @@ export async function saveSubscription(tx: DbTransaction, purchase: Purchase, ch
 export async function applyMonth(tx: DbTransaction, purchase: Purchase, news: "approved" | "reversed", now: Date): Promise<boolean> {
   const from = purchase.paidUntil && purchase.paidUntil > now ? purchase.paidUntil : now;
   const paidUntil = news === "approved" ? addMonths(from, 1) : addMonths(purchase.paidUntil ?? now, -1);
-  await saveSubscription(tx, purchase, { paidUntil });
+  await saveSubscription(tx, purchase, { paidUntil }, now);
   return true;
 }

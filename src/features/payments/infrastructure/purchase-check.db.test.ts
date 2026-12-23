@@ -66,6 +66,14 @@ describe("what stops a purchase before the checkout", () => {
     expect(await obstacle("coach-year")).toBeNull();
   });
 
+  it("sends to the founders whoever lost the access with their coach, instead of saying it is enabled", async () => {
+    await db().insert(allowedEmails).values({ email: "carla@x.com", role: "admin", accessUntil: inDays(-40) });
+    await db().insert(allowedEmails).values({ email: EMAIL, mentorEmail: "carla@x.com" });
+    for (const planId of ["solo", "session"] as const) expect(await obstacle(planId)).toBe("coach_ended");
+    await db().update(allowedEmails).set({ accessUntil: inDays(-5) }).where(eq(allowedEmails.email, "carla@x.com"));
+    expect(await obstacle("solo")).toBe("already_enabled");
+  });
+
   it("lets the founders' own clients pay a session at any moment, and nobody else's", async () => {
     await subscribe("authorized");
     await allow("member", null);

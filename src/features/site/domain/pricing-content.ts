@@ -186,9 +186,10 @@ export const PURCHASE_ERRORS: Record<PurchaseError, { text: string; help?: true 
   already_enabled: { text: "Ese email ya está habilitado, no hace falta que pagues. Si no podés entrar, escribinos.", help: true },
   other_role: { text: "Ese email ya se usó con otro tipo de acceso. Escribinos antes de pagar, así lo cambiamos.", help: true },
   other_coach: { text: "Ese email ya tiene su coach en la plataforma. La sesión se la pedís y se la pagás directamente a esa persona." },
+  coach_ended: { text: "El acceso de tu coach terminó y el tuyo también. Escribinos antes de pagar, así te habilitamos para seguir por tu cuenta.", help: true },
   subscription_running: { text: "Ese email ya tiene una suscripción en curso. Si querés cambiarla, escribinos.", help: true },
   time_left: { text: "Ese email todavía tiene acceso. Suscribite cuando termine, así no pagás dos veces el mismo tiempo." },
-  too_many: { text: "Hubo muchos intentos con ese email. Probá mañana o escribinos.", help: true },
+  too_many: { text: "Hubo muchos intentos seguidos. Probá más tarde o escribinos.", help: true },
   unavailable: { text: "Todavía no podemos cobrar desde acá. Escribinos y lo resolvemos.", help: true },
   failed: { text: "No pudimos abrir Mercado Pago. No se cobró nada: probá de nuevo en un rato." },
 };

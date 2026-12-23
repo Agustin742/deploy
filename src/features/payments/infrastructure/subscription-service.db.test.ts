@@ -128,6 +128,45 @@ describe("monthly subscriptions and access", () => {
     expect(await ends()).toEqual(day("2028-01-01"));
   });
 
+  it("adds the days of a session to a running subscription, and takes each one back alone", async () => {
+    await buy("solo", false);
+    const solo = purchaseId;
+    await charge("a1");
+    expect(await ends()).toEqual(day("2027-02-08"));
+    purchaseId = await createPurchase(db(), { planId: "session", email: "ana@x.com", payerEmail: "ana@x.com" });
+    const session = purchaseId;
+    await charge("s1", "approved", 51_000);
+    expect(await ends()).toEqual(day("2027-03-10"));
+    purchaseId = solo;
+    now = day("2027-02-01");
+    await charge("a2");
+    expect(await ends()).toEqual(day("2027-04-07")); // 2027-03-08 and the 30 days
+    now = day("2027-02-02");
+    await charge("a2", "refunded");
+    expect(await ends()).toEqual(day("2027-03-10"));
+    purchaseId = session;
+    await charge("s1", "refunded", 51_000);
+    expect(await ends()).toEqual(day("2027-02-08"));
+  });
+
+  it("does not count again the days of a session that already passed", async () => {
+    await buy("solo", false);
+    await charge("a1");
+    await db().update(allowedEmails).set({ accessUntil: day("2027-03-10") });
+    now = day("2027-06-01");
+    await charge("a2");
+    expect(await ends()).toEqual(day("2027-07-08"));
+  });
+
+  it("does not let back in someone removed when old news of the subscription arrives", async () => {
+    await buy("solo", false);
+    await charge("a1");
+    await db().delete(allowedEmails);
+    await news({ status: "cancelled" });
+    await charge("a1", "refunded");
+    expect(await entry()).toBeNull();
+  });
+
   it("gives the free days once, even through checkouts opened before using them", async () => {
     const first = purchaseId;
     await buy();

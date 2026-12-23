@@ -33,6 +33,7 @@ const ERROR_COPY: Record<AdminError, string> = {
   invalid_mentor: "Solo se puede asignar un usuario a un admin.",
   taken: "Ese email ya tiene acceso y lo acompaña otra persona.",
   coach_full: "Tu plan cubre hasta 10 personas. Para sumar a alguien más, primero quitá a otra.",
+  still_charging: "Tiene una suscripción en Mercado Pago y no pudimos cancelarla, así que no cambiamos nada. Probá de nuevo en unos minutos.",
   failed: "No pudimos completar la acción. Intentá de nuevo.",
 };
 
