@@ -1,4 +1,5 @@
-// Temporary public address for trying Mercado Pago on this machine, through localhost.run. Only for tests.
+// Temporary public address for trying Mercado Pago on this machine, through pinggy.io. Only for tests.
+// The address lasts 60 minutes. On the way back from paying, the service shows a notice page first.
 //   node scripts/mp-tunnel.mjs      then, in another terminal, `pnpm dev:payments`
 // Only the payment notice gets through to the local app. The pages people come back to after paying are
 // sent to localhost, so nobody else can see the local app. Closing this script closes the address.
@@ -15,6 +16,7 @@ const URL_FILE = `${URL_DIR}/mp-tunnel-url`;
 /** An anonymous connection: no key, agent or setting of this machine is offered or saved. */
 const SSH = [
   "-F", "none",
+  "-p", "443",
   "-o", "IdentityAgent=none",
   "-o", "IdentityFile=none",
   "-o", "IdentitiesOnly=yes",
@@ -24,9 +26,8 @@ const SSH = [
   "-o", "ExitOnForwardFailure=yes",
   "-o", "ServerAliveInterval=30",
   "-T",
-  "-R", `80:127.0.0.1:${GATE_PORT}`,
-  "nokey@localhost.run",
-  "--", "--output", "json",
+  "-R", `0:127.0.0.1:${GATE_PORT}`,
+  "a.pinggy.io",
 ];
 
 const gate = createServer((incoming, outgoing) => {
@@ -58,14 +59,16 @@ const gate = createServer((incoming, outgoing) => {
 gate.listen(GATE_PORT, "127.0.0.1", () => {
   mkdirSync(URL_DIR, { recursive: true });
   const tunnel = spawn("ssh", SSH, { stdio: ["ignore", "pipe", "pipe"] });
-  let found = false;
+  let current = null;
   const read = (chunk) => {
-    const host = /"address":"([a-z0-9.-]+\.lhr\.life)"/.exec(String(chunk))?.[1];
+    const host = /https:\/\/([a-z0-9-]+\.free\.pinggy\.net)/.exec(String(chunk))?.[1];
     const url = host && `https://${host}`;
-    if (!url || found) return;
-    found = true;
+    if (!url || url === current) return;
+    // The service can give the same connection another address, and then the old one stops working.
+    if (current) console.log("THE ADDRESS CHANGED: set the new one in Webhooks and start `pnpm dev:payments` again.");
+    current = url;
     writeFileSync(URL_FILE, url);
-    console.log(`Address of the notices: ${url}${NOTICE_PATH}`);
+    console.log(`${new Date().toLocaleTimeString()} address of the notices: ${url}${NOTICE_PATH}`);
   };
   tunnel.stdout.on("data", read);
   tunnel.stderr.on("data", read);
