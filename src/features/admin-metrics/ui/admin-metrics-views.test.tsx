@@ -23,14 +23,16 @@ describe("AdminTabs", () => {
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("href")).toBe("/app/admin/agenda");
     expect(within(nav).getByRole("link", { name: "Agenda" }).getAttribute("aria-current")).toBeNull();
     expect(within(nav).getByRole("link", { name: "Sugerencias" }).getAttribute("href")).toBe("/app/admin/sugerencias");
+    expect(within(nav).getByRole("link", { name: "Pagos" }).getAttribute("href")).toBe("/app/admin/pagos");
     expect(within(nav).getByRole("link", { name: "Tareas" }).getAttribute("href")).toBe("/app/admin/tareas");
     expect(within(nav).getByRole("link", { name: "Variables" }).getAttribute("href")).toBe("/app/admin/variables");
   });
 
-  it("shows Sugerencias only to the owner", () => {
+  it("shows Pagos and Sugerencias only to the owner", () => {
     render(<AdminTabs current={METRICS_PATH} />);
     const nav = screen.getByRole("navigation", { name: "Administración" });
     expect(within(nav).queryByRole("link", { name: "Sugerencias" })).toBeNull();
+    expect(within(nav).queryByRole("link", { name: "Pagos" })).toBeNull();
     expect(within(nav).getByRole("link", { name: "Agenda" })).toBeTruthy();
     expect(within(nav).getByRole("link", { name: "Tareas" })).toBeTruthy();
     expect(within(nav).getByRole("link", { name: "Variables" })).toBeTruthy();

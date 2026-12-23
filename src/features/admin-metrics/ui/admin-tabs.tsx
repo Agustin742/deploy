@@ -7,6 +7,7 @@ export const SUGGESTIONS_PATH = "/app/admin/sugerencias";
 export const TASKS_PATH = "/app/admin/tareas";
 export const VARIABLES_PATH = "/app/admin/variables";
 export const ADMIN_EVENTS_PATH = "/app/admin/eventos";
+export const PAYMENTS_PATH = "/app/admin/pagos";
 export const memberPath = (id: string) => `/app/admin/usuarios/${encodeURIComponent(id)}`;
 
 /** `?ver=` values of the Métricas roster filter. */
@@ -28,6 +29,7 @@ const TABS = [
   { href: TASKS_PATH, label: "Tareas", ownerOnly: false },
   { href: VARIABLES_PATH, label: "Variables", ownerOnly: false },
   { href: ADMIN_EVENTS_PATH, label: "Eventos", ownerOnly: false },
+  { href: PAYMENTS_PATH, label: "Pagos", ownerOnly: true },
   { href: SUGGESTIONS_PATH, label: "Sugerencias", ownerOnly: true },
 ] as const;
 
@@ -35,7 +37,7 @@ export type AdminTabPath = (typeof TABS)[number]["href"];
 
 /**
  * Admin area navigation (owners and admins). `current` is the tab of the page, or of its parent for nested pages.
- * Owner-only tabs (Sugerencias) show only with `owner`; their pages check the role again on the server.
+ * Owner-only tabs (Pagos, Sugerencias) show only with `owner`; their pages check the role again on the server.
  */
 export function AdminTabs({ current, owner = false }: { current: AdminTabPath; owner?: boolean }) {
   return (

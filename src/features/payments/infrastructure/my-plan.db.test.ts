@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { addAllowed } from "@/features/access/infrastructure/allowlist-repository";
+import { addAllowed, setRole } from "@/features/access/infrastructure/allowlist-repository";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
 import type { PlanId } from "../domain/plans";
 import { readEndedAccess } from "./ended-access";
 import { readMyPlan } from "./my-plan";
+import { readPaymentsReport } from "./payments-report";
 import { receivePayment } from "./payment-service";
 import { cancelSubscription, receiveSubscription, startPurchase, type CheckoutProvider, type ProviderSubscription } from "./subscription-service";
 import type { ProviderPayment } from "./payments-repository";
@@ -85,6 +86,16 @@ describe("what a person sees in Mi plan", () => {
 
     await addAllowed(db(), "leo@x.com", null, { mentorEmail: "coach@x.com" });
     expect(await readEndedAccess(db(), "leo@x.com", now)).toEqual({ reason: "coach" });
+  });
+
+  it("tells the founders who paid to be a coach and is still a client", async () => {
+    await addAllowed(db(), "ana@x.com", null, { mentorEmail: "fran@x.com" });
+    await pay(await buy("training"), 350_000);
+    const report = await readPaymentsReport(db(), now);
+    expect(report.attention).toEqual([{ kind: "make_coach", email: "ana@x.com", name: "Capacitación para coaches" }]);
+    expect(report.payments).toMatchObject([{ email: "ana@x.com", amount: 350_000, state: "paid" }]);
+    await setRole(db(), "ana@x.com", "admin");
+    expect((await readPaymentsReport(db(), now)).attention).toEqual([]);
   });
 
   it("lists what was paid and returned, and nothing of other people nor unfinished", async () => {
