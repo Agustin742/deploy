@@ -10,6 +10,7 @@ const dateLabel = (iso: string) => DATE.format(new Date(iso));
 const STATE: Record<SubscriptionState, { label: string; tone: Tone }> = {
   free: { label: "Tiempo gratis", tone: "info" },
   active: { label: "Al día", tone: "ok" },
+  due: { label: "Cobro en camino", tone: "info" },
   late: { label: "Cobro pendiente", tone: "warn" },
   starting: { label: "Empezando", tone: "info" },
   paused: { label: "En pausa", tone: "warn" },
@@ -28,6 +29,7 @@ function headline({ accessUntil, subscription }: MyPlan): { title: string; text:
 
 function subscriptionHeadline({ state, amount, paidUntil }: Subscription, accessUntil: string | null): { title: string; text: string } {
   const price = pesos(amount);
+  if (state === "due") return { title: "Estamos esperando el cobro de este mes", text: `Son ${price}. Mercado Pago puede demorar unas horas. No tenés que hacer nada: podés seguir entrando.` };
   if (state === "late") {
     return {
       title: "No pudimos cobrar este mes",

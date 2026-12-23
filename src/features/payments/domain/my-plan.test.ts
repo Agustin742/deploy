@@ -3,12 +3,15 @@ import { openAfterCancel, subscriptionState } from "./my-plan";
 
 const NOW = new Date("2027-01-10T12:00:00Z");
 const BEFORE = new Date("2027-01-09T12:00:00Z");
+const JUST_NOW = new Date("2027-01-10T09:00:00Z");
 const AFTER = new Date("2027-01-20T12:00:00Z");
 
 describe("state of a subscription", () => {
   it.each([
     ["authorized", AFTER, false, "free"],
     ["authorized", AFTER, true, "active"],
+    ["authorized", JUST_NOW, true, "due"],
+    ["authorized", JUST_NOW, false, "due"],
     ["authorized", BEFORE, true, "late"],
     ["authorized", null, false, "starting"],
     ["paused", AFTER, true, "paused"],

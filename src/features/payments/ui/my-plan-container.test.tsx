@@ -64,6 +64,12 @@ describe("Mi plan", () => {
     expect(screen.getByRole("heading", { name: /El próximo cobro/ })).toBeTruthy();
   });
 
+  it("does not say a charge failed while it may still come in", async () => {
+    await open(withState({ state: "due", paidUntil: "2020-01-01T00:00:00.000Z" }));
+    expect(screen.getByRole("heading", { name: "Estamos esperando el cobro de este mes" })).toBeTruthy();
+    expect(screen.queryByText(/No pudimos cobrar/)).toBeNull();
+  });
+
   it("warns that the access ends now when the last month is not paid", async () => {
     await open(withState({ state: "late", paidUntil: "2020-01-01T00:00:00.000Z", openAfterCancel: "2020-01-01T00:00:00.000Z" }));
     expect(screen.getByRole("heading", { name: "No pudimos cobrar este mes" })).toBeTruthy();
