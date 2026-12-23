@@ -240,15 +240,15 @@ export const MIGRATIONS: MigrationMeta[] = [
   },
   {
     "sql": [
-      "ALTER TABLE `allowed_emails` ADD `access_until` timestamp(3);"
+      "ALTER TABLE `allowed_emails` ADD `access_until` timestamp(3) NULL;"
     ],
     "bps": true,
     "folderMillis": 1797974011349,
-    "hash": "eaa6ad6908aecb58dc9512f0687865750ba2d8fcd544c6c4d74f7786cd7a5be1"
+    "hash": "4cd81bca6a96397a9a97ba729fc72ae18be1951e958d3a815ec20182a4990024"
   },
   {
     "sql": [
-      "CREATE TABLE `payments` (\n\t`id` varchar(32) NOT NULL,\n\t`purchase_id` varchar(36) NOT NULL,\n\t`status` varchar(32) NOT NULL,\n\t`amount` decimal(12,2) NOT NULL,\n\t`received` decimal(12,2) NOT NULL,\n\t`provider_updated_at` timestamp(3) NOT NULL,\n\t`counted_at` timestamp(3),\n\tCONSTRAINT `payments_id` PRIMARY KEY(`id`)\n);\n",
+      "CREATE TABLE `payments` (\n\t`id` varchar(32) NOT NULL,\n\t`purchase_id` varchar(36) NOT NULL,\n\t`status` varchar(32) NOT NULL,\n\t`amount` decimal(12,2) NOT NULL,\n\t`received` decimal(12,2) NOT NULL,\n\t`provider_updated_at` timestamp(3) NOT NULL,\n\t`counted_at` timestamp(3) NULL,\n\tCONSTRAINT `payments_id` PRIMARY KEY(`id`)\n);\n",
       "\nCREATE TABLE `purchases` (\n\t`id` varchar(36) NOT NULL,\n\t`plan_id` varchar(32) NOT NULL,\n\t`email` varchar(255) NOT NULL,\n\t`payer_email` varchar(255) NOT NULL,\n\t`amount` decimal(12,2) NOT NULL,\n\t`created_at` timestamp(3) NOT NULL DEFAULT (now()),\n\tCONSTRAINT `purchases_id` PRIMARY KEY(`id`)\n);\n",
       "\nALTER TABLE `payments` ADD CONSTRAINT `payments_purchase_id_purchases_id_fk` FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE no action ON UPDATE no action;",
       "\nCREATE INDEX `payments_purchase_idx` ON `payments` (`purchase_id`);",
@@ -256,7 +256,7 @@ export const MIGRATIONS: MigrationMeta[] = [
     ],
     "bps": true,
     "folderMillis": 1797976485920,
-    "hash": "546dd3040822845c07e35b9dee3685cdf0d25b99ed3f1e818b65d718d98170fd"
+    "hash": "9c0187061cc341f89e05e1f4ae2b9c122638b91a0331826dbe54a5cdf900bb43"
   },
   {
     "sql": [
@@ -270,14 +270,14 @@ export const MIGRATIONS: MigrationMeta[] = [
     "sql": [
       "ALTER TABLE `purchases` ADD `subscription_id` varchar(64);",
       "\nALTER TABLE `purchases` ADD `subscription_status` varchar(32);",
-      "\nALTER TABLE `purchases` ADD `subscription_updated_at` timestamp(3);",
-      "\nALTER TABLE `purchases` ADD `paid_until` timestamp(3);",
-      "\nALTER TABLE `purchases` ADD `access_end` timestamp(3);",
+      "\nALTER TABLE `purchases` ADD `subscription_updated_at` timestamp(3) NULL;",
+      "\nALTER TABLE `purchases` ADD `paid_until` timestamp(3) NULL;",
+      "\nALTER TABLE `purchases` ADD `access_end` timestamp(3) NULL;",
       "\nCREATE INDEX `purchases_payer_email_idx` ON `purchases` (`payer_email`);"
     ],
     "bps": true,
     "folderMillis": 1797978496337,
-    "hash": "bc9cc58904f33c69613bb837bc84941b8cbcd4ec0f60dd0a504a4272ec646c71"
+    "hash": "075c38eca151fd55e744e890b2d146187097cc87c3479e609e9ad31ffe3a3edd"
   },
   {
     "sql": [

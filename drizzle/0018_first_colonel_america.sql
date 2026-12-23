@@ -5,7 +5,7 @@ CREATE TABLE `payments` (
 	`amount` decimal(12,2) NOT NULL,
 	`received` decimal(12,2) NOT NULL,
 	`provider_updated_at` timestamp(3) NOT NULL,
-	`counted_at` timestamp(3),
+	`counted_at` timestamp(3) NULL,
 	CONSTRAINT `payments_id` PRIMARY KEY(`id`)
 );
 --> statement-breakpoint

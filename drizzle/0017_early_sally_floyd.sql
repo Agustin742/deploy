@@ -1,1 +1,1 @@
-ALTER TABLE `allowed_emails` ADD `access_until` timestamp(3);
+ALTER TABLE `allowed_emails` ADD `access_until` timestamp(3) NULL;
