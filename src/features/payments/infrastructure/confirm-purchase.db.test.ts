@@ -117,6 +117,13 @@ describe("a buyer who comes back from paying", () => {
       expect(await entryOf({ db: db(), now, owners: OWNERS }, purchase)).toBe("mail");
     });
 
+    it("lets nobody in with a lookalike of another email", async () => {
+      const purchase = (await findPurchase(db(), await createPurchase(db(), { planId: "session", email: "c\u00e1rla@x.com", payerEmail: "eva@x.com" })))!;
+      paid = [payment(purchase)];
+      await confirmPurchase(deps(), { paymentId: "1", purchase });
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, purchase)).toBe("none");
+    });
+
     it("asks for proof when another purchase had paid that access, even if its money went back", async () => {
       const mine = await buy("session");
       const theirs = await buy("session");

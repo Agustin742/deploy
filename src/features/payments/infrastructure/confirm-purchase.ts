@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
+import { isValidEmail } from "@/features/access/domain/email";
 import { findActiveRole } from "@/features/access/infrastructure/allowlist-repository";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { Database } from "@/shared/db/client";
@@ -81,7 +82,7 @@ async function paidByAnother(db: Database, purchase: Purchase): Promise<boolean>
  * not come from the payment. So does someone whose access another purchase paid. `none`: no access.
  */
 export async function entryOf({ db, now, owners }: { db: Database; now: Date; owners: readonly string[] }, purchase: Purchase): Promise<"direct" | "mail" | "none"> {
-  if (!(await isPaid(db, purchase.id)) || !(await findActiveRole(db, purchase.email, now))) return "none";
+  if (!isValidEmail(purchase.email) || !(await isPaid(db, purchase.id)) || !(await findActiveRole(db, purchase.email, now))) return "none";
   if (owners.includes(purchase.email) || (await paidByAnother(db, purchase))) return "mail";
   const [account] = await db.select({ id: user.id }).from(user).where(eq(user.email, purchase.email)).limit(1);
   const [access] = await db.select().from(allowedEmails).where(eq(allowedEmails.email, purchase.email)).limit(1);

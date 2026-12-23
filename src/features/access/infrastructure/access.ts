@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/shared/db/get-db";
-import { normalizeEmail } from "../domain/email";
+import { isValidEmail, normalizeEmail } from "../domain/email";
 import type { Role } from "../domain/role";
 import { findActiveRole } from "./allowlist-repository";
 import { readOwnerEmails } from "./owner-env";
@@ -13,6 +13,7 @@ export function isOwnerEmail(email: string): boolean {
 /** The single access rule: owners are always allowed, everyone else must be on the list with an access that has not ended. Null means no access. */
 export async function roleOf(email: string): Promise<Role | null> {
   if (isOwnerEmail(email)) return "owner";
+  if (!isValidEmail(email)) return null;
   return findActiveRole(getDb(), email, new Date());
 }
 

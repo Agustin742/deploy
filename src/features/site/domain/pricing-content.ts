@@ -235,10 +235,10 @@ export const RETURN_TEXTS: Record<ReturnKind, { title: string; lead: string; act
 /** While Mercado Pago is asked about the payment. */
 export const RETURN_CONFIRMING = { title: "Estamos confirmando tu pago.", lead: "Tarda unos segundos. No cierres esta página." };
 
-/** The email already had an account: only its owner can open it. */
+/** The email has to be proven first: only its owner can open the account. */
 export const returnMailed = (email: string) => ({
   title: "Te mandamos un link para entrar.",
-  lead: `Ya hay una cuenta con ${email}. Abrí el mensaje que te acaba de llegar y entrá desde ahí.`,
+  lead: `Para comprobar que ${email} es tuyo, abrí el mensaje que te acaba de llegar y entrá desde ahí.`,
 });
 
 export const RETURN_ENTER_FAILED = "No pudimos abrir tu cuenta. Probá de nuevo en un rato.";

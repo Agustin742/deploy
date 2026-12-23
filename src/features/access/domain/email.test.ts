@@ -15,6 +15,13 @@ describe("email", () => {
     expect(isValidEmail(`${"a".repeat(250)}@example.com`)).toBe(false);
   });
 
+  it("refuses lookalikes the database would take for another address", () => {
+    for (const bad of ["fr\u00e1n@example.com", "fran\u200b@example.com", "fran@ex\u00e1mple.com", "fran\u0301@example.com", "fran\u0000@example.com"]) {
+      expect(isValidEmail(bad)).toBe(false);
+    }
+    expect(isValidEmail("ana.o'neil+trabajo@example.com")).toBe(true);
+  });
+
   it("parses a separated list, normalized and de-duplicated", () => {
     expect(parseEmailList(" A@x.com, b@x.com;a@X.com\n")).toEqual(["a@x.com", "b@x.com"]);
     expect(parseEmailList(undefined)).toEqual([]);
