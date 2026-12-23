@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate && node scripts/embed-migrations.mjs",
     "db:migrate": "drizzle-kit migrate",
     "dev:local": "node scripts/dev-local.mjs",
+    "dev:payments": "node scripts/dev-payments.mjs",
     "db:down": "docker compose down"
   },
   "dependencies": {
