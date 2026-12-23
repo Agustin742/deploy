@@ -52,5 +52,6 @@ console.log("Applying migrations…");
 run("pnpm", ["exec", "drizzle-kit", "migrate"], env);
 
 console.log("Starting the app at http://localhost:3000 — the magic link is printed in this console.");
-const dev = spawn("pnpm", ["exec", "next", "dev"], { stdio: "inherit", shell: true, env: process.env });
+// "Conectar Google Calendar" connects a stand-in: Google does not know the address of this machine.
+const dev = spawn("pnpm", ["exec", "next", "dev"], { stdio: "inherit", shell: true, env: { ...process.env, LOCAL_CALENDAR: "1" } });
 dev.on("exit", (code) => process.exit(code ?? 0));

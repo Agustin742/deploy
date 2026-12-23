@@ -6,6 +6,7 @@ import { readAuthEnv } from "@/features/auth/infrastructure/auth-env";
 import { requireStaffSession } from "@/features/auth/infrastructure/session";
 import { getDb } from "@/shared/db/get-db";
 import { deleteConnection, findConnection, saveConnection } from "./calendar-connection-repository";
+import { usesLocalCalendar } from "./local-calendar";
 import { buildConsentUrl, CALENDAR_SCOPES, exchangeCode, GoogleError, revokeToken } from "./google-oauth";
 
 /**
@@ -45,8 +46,13 @@ function sameState(expected: string | undefined, actual: string | null): boolean
 /** Starts the consent flow: remembers a random state in a cookie and sends the recruiter to Google. */
 export async function handleConnect(): Promise<NextResponse> {
   const staff = await requireStaffSession();
-  const { baseURL, google } = readAuthEnv();
+  const { baseURL, secret, google } = readAuthEnv();
   if (!staff) return to(baseURL, SIGN_IN_PATH);
+  if (usesLocalCalendar()) {
+    const { id, email } = staff.session.user;
+    await saveConnection(getDb(), { userId: id, googleEmail: email, refreshToken: "local", scopes: CALENDAR_SCOPES.join(" ") }, secret);
+    return agenda(baseURL, "connected");
+  }
   if (!google) return agenda(baseURL, "not_configured");
 
   const state = randomBytes(32).toString("base64url");
@@ -116,7 +122,7 @@ export async function handleDisconnect(request: NextRequest): Promise<NextRespon
   const userId = staff.session.user.id;
   try {
     const connection = await findConnection(db, userId, secret);
-    if (connection) await revokeToken(connection.refreshToken);
+    if (connection && !usesLocalCalendar()) await revokeToken(connection.refreshToken);
   } catch {
     // Unreadable token or Google unreachable: the connection is deleted below either way.
   }
