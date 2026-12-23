@@ -15,7 +15,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * What would make the person pay for nothing, or `null` when they can go on. The training is never
- * stopped by the access: it gives none by itself, the founders enable it by hand. A session can always be
+ * stopped by the access: it is worth paying whatever the person has, and the founders make a coach of
+ * whoever was a client. A session can always be
  * paid by the founders' own clients: besides the days, it is a session to book.
  */
 export async function findObstacle(

@@ -125,12 +125,13 @@ const COACH: PriceGroup = {
       terms: {
         planId: "training",
         price: ars(PLANS.training.amount),
-        when: () => ({ before: `Un solo pago, en hasta ${PLANS.training.instalments} cuotas. `, strong: "Después te escribimos para coordinar." }),
+        when: () => ({ before: `Un solo pago, en hasta ${PLANS.training.instalments} cuotas. `, strong: "Cuando se confirma, entrás como coach." }),
         action: "Pagar la capacitación",
       },
-      gives: ["La capacitación en la forma de trabajar de Deploy", "Un año de la plataforma para coaches", "Acceso para hasta 10 clientes durante ese año"],
+      gives: ["La capacitación en la forma de trabajar de Deploy", "Un año de la plataforma para coaches, desde que pagás", "Acceso para hasta 10 clientes durante ese año"],
       lacks: [
-        "Acceso en el momento: te escribimos para coordinar y lo habilitamos nosotros",
+        "Las fechas de la capacitación: te escribimos para coordinarlas",
+        "El paso automático a coach si ya usás la plataforma como cliente: lo hacemos nosotros",
         `El segundo año de plataforma: sigue a ${ars(PLANS["coach-month"].amount)} por mes`,
         "Clientes: los traés vos",
       ],
@@ -215,9 +216,9 @@ export const RETURN_TEXTS: Record<ReturnKind, { title: string; lead: string; act
     action: "enter",
   },
   training: {
-    title: "Listo, recibimos tu pago.",
-    lead: "Te escribimos al email que nos dejaste para coordinar la capacitación y habilitar tu acceso.",
-    action: "write",
+    title: "Listo, ya podés entrar.",
+    lead: "Te escribimos al email que nos dejaste para coordinar la capacitación. Si ya usabas la plataforma como cliente, te pasamos a coach nosotros.",
+    action: "enter",
   },
   pending: {
     title: "Tu pago está en proceso.",

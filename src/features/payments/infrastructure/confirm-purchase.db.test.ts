@@ -128,11 +128,13 @@ describe("a buyer who comes back from paying", () => {
     it("opens nothing for a purchase that was not paid, even if the email has access", async () => {
       await pay();
       expect(await entryOf(db(), await buy("session"), now)).toBe("none");
+    });
+
+    it("lets a new coach who paid the training in directly", async () => {
       const training = await buy("training");
-      await db().delete(allowedEmails);
       paid = [payment(training, { id: "9" })];
       await confirmPurchase(deps(), { paymentId: "9", purchase: training });
-      expect(await entryOf(db(), training, now)).toBe("none");
+      expect(await entryOf(db(), training, now)).toBe("direct");
     });
   });
 });

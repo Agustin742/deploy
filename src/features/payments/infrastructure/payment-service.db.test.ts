@@ -58,9 +58,20 @@ describe("one-time payments and access", () => {
     expect(await entry()).toMatchObject({ role: "member", mentorEmail: "fran@x.com", accessUntil: null });
   });
 
-  it("records the training without giving access: the founders enable the coach", async () => {
+  it("gives whoever pays the training a year as a coach, and takes it back with the money", async () => {
     expect(await pay("training", 350_000)).toBe("approved");
-    expect(await entry()).toBeNull();
+    await receive();
+    expect(await entry()).toMatchObject({ role: "admin", mentorEmail: null, accessUntil: IN_A_YEAR });
+    inMercadoPago = { ...inMercadoPago!, status: "refunded", updatedAt: new Date(NOW.getTime() + 1000) };
+    await receive();
+    expect((await entry())!.accessUntil).toEqual(NOW);
+  });
+
+  it("leaves a client who pays the training as they are: the founders make them a coach", async () => {
+    await addAllowed(db(), "carla@x.com", null, { mentorEmail: "fran@x.com" });
+    await until(new Date("2027-03-10T00:00:00.000Z"));
+    expect(await pay("training", 350_000)).toBe("approved");
+    expect(await entry()).toMatchObject({ role: "member", mentorEmail: "fran@x.com", accessUntil: new Date("2027-03-10T00:00:00.000Z") });
   });
 
   describe("a session with the founders", () => {

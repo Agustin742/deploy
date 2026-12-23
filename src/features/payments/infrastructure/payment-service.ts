@@ -21,7 +21,7 @@ function addYears(date: Date, years: number): Date {
 }
 
 /**
- * The coach's year. Someone enabled by hand (no end date) is left as they are, and a payment never
+ * The coach's year, bought alone or with the training. Someone enabled by hand (no end date) is left as they are, and a payment never
  * changes a role or a coach: those cases stay recorded for the founders.
  */
 async function applyCoachYear(tx: DbTransaction, email: string, news: "approved" | "reversed", now: Date): Promise<boolean> {
@@ -73,9 +73,8 @@ export async function receivePayment({ db, now, readPayment, onSessionPaid }: Pa
       if (news === "approved") paidBy = purchase.email;
       return applySession(tx, purchase, news, now());
     }
-    if (purchase.planId === "coach-year") return applyCoachYear(tx, purchase.email, news, now());
+    if (purchase.planId === "coach-year" || purchase.planId === "training") return applyCoachYear(tx, purchase.email, news, now());
     if (PLANS[purchase.planId as PlanId]?.charge === "monthly") return applyMonth(tx, purchase, news, now());
-    // The training gives no access by itself: the founders enable the coach when it ends.
     return false;
   });
   if (paidBy) await onSessionPaid?.(paidBy);
