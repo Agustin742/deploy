@@ -26,6 +26,8 @@ export interface AppHeaderProps {
   onHome: () => void;
   /** Opens the new-application view (the global main action). */
   onNewApplication: () => void;
+  /** Opens Mi plan from the account menu. */
+  onMyPlan: () => void;
   /** Opens Sugerencias from the account menu; members only. */
   onSuggestions?: () => void;
   /** Wide layouts get the main action in the header; narrow ones have it in the bottom bar. */
@@ -36,7 +38,7 @@ export interface AppHeaderProps {
   canAdmin?: boolean;
 }
 
-export function AppHeader({ who, initials, ready, onHome, onNewApplication, onSuggestions, wide, menuKey, canAdmin = false }: AppHeaderProps) {
+export function AppHeader({ who, initials, ready, onHome, onNewApplication, onMyPlan, onSuggestions, wide, menuKey, canAdmin = false }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-[1380px] items-center gap-3 px-4 lg:gap-6">
@@ -83,6 +85,7 @@ export function AppHeader({ who, initials, ready, onHome, onNewApplication, onSu
             <div className="mt-0.5 break-words text-body font-semibold">{who || "Cargando…"}</div>
           </div>
           <MenuSeparator />
+          <MenuItem onSelect={onMyPlan}>Mi plan</MenuItem>
           {onSuggestions ? <MenuItem onSelect={onSuggestions}>Sugerencias</MenuItem> : null}
           <CloseOnActivate>
             <ThemeToggle variant="menuitem" />

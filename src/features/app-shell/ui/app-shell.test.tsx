@@ -111,6 +111,14 @@ describe("AppShell", () => {
       expect(screen.getByRole("heading", { level: 2, name: "Sugerencias" })).toBeTruthy();
     });
 
+    it.each([false, true])("opens Mi plan from the account menu, for members and coaches (staff: %s)", async (canAdmin) => {
+      render(<AppShell canAdmin={canAdmin} />);
+      openAccount();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Mi plan" }));
+      expect(screen.getByRole("heading", { level: 2, name: "Mi plan" })).toBeTruthy();
+      expect(await screen.findByText("Tu acceso está activo")).toBeTruthy();
+    });
+
     it("hides the member Agenda, Tareas and Sugerencias from owners and admins, who manage them in the admin panel", () => {
       window.history.replaceState(null, "", "/app?tab=agenda");
       render(<AppShell canAdmin />);

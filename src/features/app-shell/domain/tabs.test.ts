@@ -22,6 +22,7 @@ describe("visibleTabs", () => {
       "tareas",
       "eventos",
       "comunidad",
+      "mi-plan",
     ]);
   });
 
@@ -71,10 +72,11 @@ describe("navigation groups", () => {
     expect(bar(true).slice(3)).toEqual([["Comunidad", ["Comunidad"]]]);
   });
 
-  it("never lists the new-application view or Sugerencias in the groups", () => {
+  it("never lists the new-application view, Sugerencias or Mi plan in the groups", () => {
     const ids = navGroups(mods({ empleadores: true, experimentos: true })).flatMap((g) => g.tabs.map((t) => t.id));
     expect(ids).not.toContain("nueva");
     expect(ids).not.toContain("sugerencias");
+    expect(ids).not.toContain("mi-plan");
   });
 
   it("leaves Eventos and Mi acompañante out for owners and admins, who have them in the admin panel", () => {

@@ -16,6 +16,7 @@ import { ExperimentsTab } from "@/features/experiments/ui/experiments-tab";
 import { NewOfferTab } from "@/features/new-offer/ui/new-offer-tab";
 import { NetworkTab } from "@/features/network/ui/network-tab";
 import { MemberAgendaContainer } from "@/features/scheduling/ui/member-agenda-container";
+import { MyPlanContainer } from "@/features/payments/ui/my-plan-container";
 import { PlanTab } from "@/features/plan/ui/plan-tab";
 import { SuggestionsContainer } from "@/features/suggestions/ui/suggestions-container";
 import { computeReminders } from "@/features/reminders/domain/rules";
@@ -154,6 +155,8 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         return <MyTasksContainer onPendingChange={setPendingTasks} />;
       case "eventos":
         return <AttendEventsContainer heading={<PageHead title="Eventos">Tocá &quot;Voy&quot; y sumate a la cuenta. Tu nombre no se muestra.</PageHead>} />;
+      case "mi-plan":
+        return <MyPlanContainer />;
       case "comunidad":
         return <CommunityHome />;
     }
@@ -167,6 +170,7 @@ export function AppShell({ canAdmin = false, email = "" }: { canAdmin?: boolean;
         ready={loaded}
         onHome={() => go("resumen")}
         onNewApplication={() => go("nueva")}
+        onMyPlan={() => go("mi-plan")}
         onSuggestions={canAdmin ? undefined : () => go("sugerencias")}
         wide={wide}
         menuKey={active}

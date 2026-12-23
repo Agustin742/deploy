@@ -16,7 +16,8 @@ export type TabId =
   | "sugerencias"
   | "tareas"
   | "eventos"
-  | "comunidad";
+  | "comunidad"
+  | "mi-plan";
 
 export interface TabDef {
   id: TabId;
@@ -58,7 +59,7 @@ export function visibleTabs(mods: Mods, staff = false): TabDef[] {
       { id: "eventos", label: "Eventos" },
     );
   }
-  tabs.push({ id: "comunidad", label: "Comunidad" });
+  tabs.push({ id: "comunidad", label: "Comunidad" }, { id: "mi-plan", label: "Mi plan" });
   return tabs;
 }
 
@@ -74,7 +75,7 @@ export interface NavGroup {
 
 /**
  * The navigation, grouped by what each section is for: searching, growing, and working with the companion.
- * Cargar postulación is the global action and Sugerencias lives in the account menu, so neither is listed.
+ * Cargar postulación is the global action, and Sugerencias and Mi plan live in the account menu, so none is listed.
  */
 const GROUPS: readonly { id: NavGroupId; label: string; short: string; tabs: readonly TabId[] }[] = [
   { id: "inicio", label: "Inicio", short: "Inicio", tabs: ["resumen"] },
