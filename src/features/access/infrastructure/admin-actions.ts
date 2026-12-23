@@ -7,7 +7,7 @@ import { getDb } from "@/shared/db/get-db";
 import type { AdminError, AdminResult } from "../domain/allowed-email-view";
 import { isValidEmail, normalizeEmail } from "../domain/email";
 import { canManage, isListedRole, mentorForNew, type Actor, type ListedRole } from "../domain/role";
-import { addAllowed, addClient, findAllowed, removeAllowed, setMentor, setRole } from "./allowlist-repository";
+import { addAllowed, addClient, closeUnprovenSessions, findAllowed, removeAllowed, setMentor, setRole } from "./allowlist-repository";
 import { visibleEntries } from "./visible-entries";
 
 /**
@@ -49,7 +49,9 @@ export async function addAllowedEmail(email: string, role: ListedRole = "member"
   if (role === "admin" && actor.role !== "owner") return forbidden;
   return respond(actor, async (db) => {
     const existing = await findAllowed(db, email);
-    if (existing) return canManage(actor, existing) ? undefined : "taken";
+    if (existing && !canManage(actor, existing)) return "taken";
+    await closeUnprovenSessions(db, email);
+    if (existing) return;
     const coachEmail = role === "admin" ? null : mentorForNew(actor);
     if (coachEmail) return (await addClient(db, email, coachEmail)) ? undefined : "coach_full";
     await addAllowed(db, email, actor.email, { role });
@@ -79,6 +81,7 @@ export async function setEntryRole(email: string, role: ListedRole): Promise<Adm
     const existing = await findAllowed(db, email);
     if (!existing || existing.role === role) return;
     if (!(await stopCharging(db, email))) return "still_charging";
+    await closeUnprovenSessions(db, email);
     await setRole(db, email, role);
   });
 }
@@ -94,6 +97,7 @@ export async function setEntryMentor(email: string, mentorEmail: string | null):
     const entry = await findAllowed(db, email);
     if (entry?.role !== "member") return "invalid_mentor";
     if (mentorEmail !== null && (await findAllowed(db, mentorEmail))?.role !== "admin") return "invalid_mentor";
+    await closeUnprovenSessions(db, email);
     await setMentor(db, email, mentorEmail);
   });
 }

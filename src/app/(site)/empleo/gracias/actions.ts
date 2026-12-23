@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { readOwnerEmails } from "@/features/access/infrastructure/owner-env";
 import { getAuth } from "@/features/auth/infrastructure/auth";
 import { getAccess } from "@/features/auth/infrastructure/session";
 import { APP_PATH, SIGN_IN_PATH } from "@/features/auth/domain/route-guard";
@@ -38,7 +39,7 @@ export async function enterAfterPaying(): Promise<EnterResult> {
   if (!purchase) return { to: SIGN_IN_PATH };
 
   const { email } = purchase;
-  const entry = await entryOf(getDb(), purchase, new Date());
+  const entry = await entryOf({ db: getDb(), now: new Date(), owners: readOwnerEmails() }, purchase);
   if (entry === "none") return { to: SIGN_IN_PATH };
   const request = { headers: await headers() };
   if (entry === "direct") {

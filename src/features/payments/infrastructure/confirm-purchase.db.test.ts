@@ -13,6 +13,7 @@ import { purchases } from "./schema";
 import type { ProviderSubscription } from "./subscription-service";
 
 const DAY = 86_400_000;
+const OWNERS = ["owner@x.com"];
 
 describe("a buyer who comes back from paying", () => {
   let handle: DbHandle;
@@ -106,35 +107,56 @@ describe("a buyer who comes back from paying", () => {
     const account = () => db().insert(user).values({ id: "u1", name: "", email: "carla@x.com", emailVerified: true });
 
     it("lets a new person in directly", async () => {
-      expect(await entryOf(db(), await pay(), now)).toBe("direct");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, await pay())).toBe("direct");
+    });
+
+    it("never opens the account of an owner, whatever was paid", async () => {
+      const purchase = (await findPurchase(db(), await createPurchase(db(), { planId: "training", email: "owner@x.com", payerEmail: "eva@x.com" })))!;
+      paid = [payment(purchase)];
+      await confirmPurchase(deps(), { paymentId: "1", purchase });
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, purchase)).toBe("mail");
+    });
+
+    it("asks for proof when another purchase had paid that access, even if its money went back", async () => {
+      const mine = await buy("session");
+      const theirs = await buy("session");
+      paid = [payment(theirs, { id: "2" })];
+      await confirmPurchase(deps(), { paymentId: "2", purchase: theirs });
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, theirs)).toBe("direct");
+      paid.push(payment(mine, { id: "3" }));
+      await confirmPurchase(deps(), { paymentId: "3", purchase: mine });
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, mine)).toBe("mail");
+      paid[0] = payment(theirs, { id: "2", status: "refunded", updatedAt: new Date(now.getTime() + 1000) });
+      await receivePayment(deps(), "2");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, mine)).toBe("mail");
     });
 
     it("asks for proof of the email when it already has an account", async () => {
       await account();
-      expect(await entryOf(db(), await pay(), now)).toBe("mail");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, await pay())).toBe("mail");
     });
 
     it("asks for proof when someone else had opened that access, even without an account", async () => {
       await addAllowed(db(), "carla@x.com", "fran@x.com");
-      expect(await entryOf(db(), await pay(), now)).toBe("mail");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, await pay())).toBe("mail");
     });
 
     it("asks for proof when the access is older than the purchase", async () => {
       const purchase = await pay();
       await db().update(allowedEmails).set({ createdAt: new Date(purchase.createdAt.getTime() - DAY) });
-      expect(await entryOf(db(), purchase, now)).toBe("mail");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, purchase)).toBe("mail");
     });
 
     it("opens nothing for a purchase that was not paid, even if the email has access", async () => {
       await pay();
-      expect(await entryOf(db(), await buy("session"), now)).toBe("none");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, await buy("session"))).toBe("none");
     });
 
     it("lets a new coach who paid the training in directly", async () => {
       const training = await buy("training");
       paid = [payment(training, { id: "9" })];
       await confirmPurchase(deps(), { paymentId: "9", purchase: training });
-      expect(await entryOf(db(), training, now)).toBe("direct");
+      expect(await entryOf({ db: db(), now, owners: OWNERS }, training)).toBe("direct");
     });
   });
 });

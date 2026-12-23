@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { findActiveRole } from "@/features/access/infrastructure/allowlist-repository";
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import type { Database } from "@/shared/db/client";
@@ -57,13 +57,32 @@ export async function confirmPurchase(deps: ConfirmDeps, back: Return): Promise<
   return isPaid(db, purchaseId);
 }
 
+/** Whether another purchase for the same email was paid, even if its money went back later. */
+async function paidByAnother(db: Database, purchase: Purchase): Promise<boolean> {
+  const others = await db
+    .select({ id: purchases.id })
+    .from(purchases)
+    .leftJoin(payments, eq(payments.purchaseId, purchases.id))
+    .where(
+      and(
+        eq(purchases.email, purchase.email),
+        ne(purchases.id, purchase.id),
+        or(isNotNull(purchases.paidUntil), isNotNull(payments.countedAt), inArray(payments.status, ["refunded", "charged_back"])),
+      ),
+    )
+    .limit(1);
+  return others.length > 0;
+}
+
 /**
  * How the buyer of a paid purchase gets in. `direct`: this payment opened the access and nobody has an
  * account with that email, so there is nothing of anyone to see. `mail`: the email has to be proven first,
- * because anyone can pay writing the email of another person. `none`: the purchase gave no access.
+ * because anyone can pay writing the email of another person. An owner always proves it: their role does
+ * not come from the payment. So does someone whose access another purchase paid. `none`: no access.
  */
-export async function entryOf(db: Database, purchase: Purchase, now: Date): Promise<"direct" | "mail" | "none"> {
+export async function entryOf({ db, now, owners }: { db: Database; now: Date; owners: readonly string[] }, purchase: Purchase): Promise<"direct" | "mail" | "none"> {
   if (!(await isPaid(db, purchase.id)) || !(await findActiveRole(db, purchase.email, now))) return "none";
+  if (owners.includes(purchase.email) || (await paidByAnother(db, purchase))) return "mail";
   const [account] = await db.select({ id: user.id }).from(user).where(eq(user.email, purchase.email)).limit(1);
   const [access] = await db.select().from(allowedEmails).where(eq(allowedEmails.email, purchase.email)).limit(1);
   const openedByPayment = access && access.accessUntil && !access.addedBy && access.createdAt >= purchase.createdAt;

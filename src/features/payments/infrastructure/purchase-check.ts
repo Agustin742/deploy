@@ -16,7 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * What would make the person pay for nothing, or `null` when they can go on. The training is never
  * stopped by the access: it is worth paying whatever the person has, and the founders make a coach of
- * whoever was a client. A session can always be
+ * whoever was a client. Only the owners cannot buy it. A session can always be
  * paid by the founders' own clients: besides the days, it is a session to book.
  */
 export async function findObstacle(
@@ -29,7 +29,7 @@ export async function findObstacle(
     .from(purchases)
     .where(and(eq(purchases.email, email), gte(purchases.createdAt, new Date(now.getTime() - DAY_MS))));
   if (opened >= MAX_PURCHASES_PER_DAY) return "too_many";
-  if (buyer.planId === "training") return null;
+  if (buyer.planId === "training") return owners.includes(email) ? "already_enabled" : null;
 
   const [entry] = await db.select().from(allowedEmails).where(eq(allowedEmails.email, email)).limit(1);
   // No end date of their own and still no access: only a coach whose time ended does that.

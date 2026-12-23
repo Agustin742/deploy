@@ -23,7 +23,7 @@ export async function openCheckout(buyer: Buyer, returnTo: (baseUrl: string) => 
   const baseUrl = process.env.BETTER_AUTH_URL?.trim();
   if (!token || !baseUrl) return { ok: false, error: "unavailable" };
   // Only `pnpm dev:payments` sets it: the app stays on localhost, where Mercado Pago cannot send anyone back.
-  const returnOrigin = process.env.MERCADO_PAGO_RETURN_ORIGIN?.trim() || baseUrl;
+  const returnOrigin = (process.env.NODE_ENV === "development" && process.env.MERCADO_PAGO_RETURN_ORIGIN?.trim()) || baseUrl;
   try {
     const db = getDb();
     const obstacle = await findObstacle({ db, now: new Date(), owners: readOwnerEmails() }, buyer);

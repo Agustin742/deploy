@@ -116,6 +116,18 @@ async function releaseClients(tx: DbTransaction, coachEmail: string, now: Date):
 }
 
 /**
+ * Closes the sessions opened by paying with an email nobody proved yet. Before giving that email something
+ * by hand: whoever paid may not be its owner. The real one comes in with a link.
+ */
+export async function closeUnprovenSessions(db: Database, email: string): Promise<void> {
+  const users = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.email, normalizeEmail(email)), eq(user.emailVerified, false)));
+  if (users.length > 0) await db.delete(session).where(inArray(session.userId, users.map(({ id }) => id)));
+}
+
+/**
  * Removes the email and revokes the matching user's sessions, so a later re-add does not revive them.
  * Members of a removed admin go back to the owner's pool.
  */

@@ -88,10 +88,11 @@ describe("what stops a purchase before the checkout", () => {
     expect(await obstacle("session", "owner@x.com")).toBe("already_enabled");
   });
 
-  it("never stops the training: the founders handle it by hand", async () => {
+  it("never stops the training, except for the owners", async () => {
     await allow("member", null);
     await subscribe("authorized");
     expect(await obstacle("training")).toBeNull();
+    expect(await obstacle("training", " Owner@X.com ")).toBe("already_enabled");
   });
 
   it("stops an email that opens too many checkouts in a day", async () => {

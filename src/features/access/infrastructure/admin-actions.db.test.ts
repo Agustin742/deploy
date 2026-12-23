@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createDb, type DbHandle } from "@/shared/db/client";
+import { session, user } from "@/shared/db/schema";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
 
 type Staff = { session: { user: { email: string } }; role: "owner" | "admin" };
@@ -49,6 +50,25 @@ describe("allowlist admin actions", () => {
     expect(await setEntryRole("ana@example.com", "admin")).toEqual({ ok: false, error: "forbidden" });
     expect(await setEntryMentor("ana@example.com", null)).toEqual({ ok: false, error: "forbidden" });
     expect(await isListed(handle.db, "ana@example.com")).toBe(false);
+  });
+
+  it("closes the sessions of an email nobody proved yet before giving it something by hand", async () => {
+    const enter = async (email: string, emailVerified: boolean) => {
+      await handle.db.insert(user).values({ id: email, name: "", email, emailVerified });
+      await handle.db.insert(session).values({ id: email, userId: email, token: email, expiresAt: new Date(Date.now() + 60_000) });
+      await addAllowed(handle.db, email, null);
+    };
+    const open = async () => (await handle.db.select().from(session)).map(({ userId }) => userId).sort();
+    as("owner@example.com", "owner");
+    await addAllowedEmail("coach@example.com", "admin");
+    for (const email of ["added@x.com", "coached@x.com", "raised@x.com", "other@x.com"]) await enter(email, false);
+    await enter("proven@x.com", true);
+
+    await addAllowedEmail("added@x.com");
+    await setEntryMentor("coached@x.com", "coach@example.com");
+    await setEntryRole("raised@x.com", "admin");
+    await setEntryRole("proven@x.com", "admin");
+    expect(await open()).toEqual(["other@x.com", "proven@x.com"]);
   });
 
   it("lets an owner add (normalized, idempotent), list and remove", async () => {
