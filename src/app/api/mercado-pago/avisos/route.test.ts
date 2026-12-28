@@ -8,6 +8,7 @@ vi.mock("@/shared/db/get-db", () => ({ getDb: () => ({}) }));
 const receiveSubscription = vi.hoisted(() => vi.fn());
 vi.mock("@/features/payments/infrastructure/subscription-service", () => ({ receiveSubscription }));
 
+import { readNotices, resetNotices } from "@/features/payments/infrastructure/notice-status";
 import { POST } from "./route";
 
 const secret = "s".repeat(64);
@@ -18,6 +19,7 @@ const send = (id = "123", type = "payment", key = secret) => {
 
 describe("Mercado Pago notices", () => {
   beforeEach(() => {
+    resetNotices();
     vi.stubEnv("MERCADO_PAGO_ACCESS_TOKEN", "token");
     vi.stubEnv("MERCADO_PAGO_WEBHOOK_SECRET", secret);
     receivePayment.mockReset().mockResolvedValue("approved");
@@ -60,5 +62,20 @@ describe("Mercado Pago notices", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     receivePayment.mockRejectedValue(new Error("down"));
     expect((await send()).status).toBe(500);
+  });
+
+  it("remembers the last notice of each result", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(readNotices()).toEqual({});
+    await send();
+    expect(readNotices()).toEqual({ accepted: { at: expect.any(String) } });
+    await send("123", "payment", "other");
+    receivePayment.mockRejectedValue(new Error("down"));
+    await send();
+    expect(readNotices()).toEqual({
+      accepted: { at: expect.any(String) },
+      refused: { at: expect.any(String) },
+      failed: { at: expect.any(String), error: "down" },
+    });
   });
 });
