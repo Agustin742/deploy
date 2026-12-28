@@ -21,6 +21,10 @@ export default async function setup(project: TestProject) {
     .withCommand([
       "--character-set-server=utf8mb4",
       "--collation-server=utf8mb4_0900_ai_ci",
+      // The container is thrown away, so nothing has to survive a crash: skip the waits for the disk.
+      "--skip-log-bin",
+      "--innodb-flush-log-at-trx-commit=0",
+      "--innodb-doublewrite=0",
     ])
     .start();
 
