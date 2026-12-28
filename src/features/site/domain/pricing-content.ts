@@ -1,4 +1,4 @@
-import { SESSION_PRICES } from "@/features/offer/domain/prices";
+import { HOME_COUNTRY, PLATFORM_MONTH_ABROAD, SESSION_PRICES } from "@/features/offer/domain/prices";
 import { PLANS, SESSION_ACCESS_DAYS, pesos, type PlanId } from "@/features/payments/domain/plans";
 import type { PurchaseError } from "@/features/payments/domain/purchase-result";
 
@@ -26,8 +26,10 @@ export interface PriceTerms {
 export interface PriceOption {
   title: string;
   brief: string;
-  /** Under the price; the sessions show the countries instead. */
+  /** Under the price; the sessions show the price without the discount instead. */
   per: Emphasis | null;
+  /** Price without the discount. */
+  before?: string;
   terms: PriceTerms;
   /** The same plan paid once a year. */
   yearly?: PriceTerms;
@@ -47,9 +49,27 @@ const freeFirst = (firstCharge: string): Emphasis => ({
   after: ` El primer cobro es el ${firstCharge} y después una vez por mes. Cancelás cuando quieras. El tiempo gratis es una sola vez por persona.`,
 });
 
+/** Outside Argentina nothing is charged by itself: it is arranged by chat. */
+const freeFirstAbroad = (free: string) => (): Emphasis => ({ strong: `Por mes, con ${free}.`, after: " Cancelás cuando quieras." });
+
+const withDots = (amount: number): string => {
+  const [whole, decimals] = (Number.isInteger(amount) ? String(amount) : amount.toFixed(2)).split(".");
+  return whole.replace(/\B(?=(\d{3})+$)/g, ".") + (decimals ? `,${decimals}` : "");
+};
+
+/** Writes in the money of a country an amount of the platform given in Argentine pesos: the plans keep their proportions. */
+function moneyOf(country: string): (pesosAmount: number) => string {
+  const month = PLATFORM_MONTH_ABROAD[country];
+  if (!month) return ars;
+  const { amount, before = "", after = "" } = month;
+  return (pesosAmount) => `${before}${withDots((amount * pesosAmount) / PLANS.solo.amount)}${after}`;
+}
+
 const yearSaving = PLANS["coach-month"].amount * 12 - PLANS["coach-year"].amount;
 
-const JOB_SEEKER: PriceGroup = {
+const sessionPriceIn = (country: string) => SESSION_PRICES.find((price) => price.country === country) ?? SESSION_PRICES[0];
+
+const jobSeeker = (country: string, money: (amount: number) => string): PriceGroup => ({
   title: "Busco trabajo",
   tone: "blue",
   options: [
@@ -57,9 +77,10 @@ const JOB_SEEKER: PriceGroup = {
       title: "Con Francisca",
       brief: "Una sesión uno a uno, y la plataforma incluida.",
       per: null,
+      before: sessionPriceIn(country).base,
       terms: {
         planId: "session",
-        price: ars(PLANS.session.amount),
+        price: sessionPriceIn(country).promo,
         when: () => ({ before: "Un solo pago. ", strong: "Cuando se confirma, entrás a la plataforma y elegís el horario." }),
         action: "Pagar la sesión",
       },
@@ -80,7 +101,7 @@ const JOB_SEEKER: PriceGroup = {
       title: "Por mi cuenta",
       brief: "La plataforma completa, sin sesiones.",
       per: { before: "por mes, ", strong: "7 días gratis" },
-      terms: { planId: "solo", price: ars(PLANS.solo.amount), when: freeFirst, action: "Empezar los 7 días gratis" },
+      terms: { planId: "solo", price: money(PLANS.solo.amount), when: paidHere(country) ? freeFirst : freeFirstAbroad("7 días gratis"), action: "Empezar los 7 días gratis" },
       gives: [
         "Tus postulaciones, con estados y respuestas por mes",
         "Cuánto coincide tu CV con cada oferta",
@@ -92,9 +113,9 @@ const JOB_SEEKER: PriceGroup = {
       lacks: ["Sesiones con Francisca: podés sumarlas y se pagan aparte", "Tareas y seguimiento de una persona"],
     },
   ],
-};
+});
 
-const COACH: PriceGroup = {
+const coach = (country: string, money: (amount: number) => string): PriceGroup => ({
   title: "Acompaño a otros",
   tone: "lime",
   options: [
@@ -102,11 +123,11 @@ const COACH: PriceGroup = {
       title: "Ya soy coach",
       brief: "La plataforma para vos y hasta 10 clientes.",
       per: { before: "por mes, ", strong: "el primero gratis" },
-      terms: { planId: "coach-month", price: ars(PLANS["coach-month"].amount), when: freeFirst, action: "Empezar el mes gratis" },
+      terms: { planId: "coach-month", price: money(PLANS["coach-month"].amount), when: paidHere(country) ? freeFirst : freeFirstAbroad("el primero gratis"), action: "Empezar el mes gratis" },
       yearly: {
         planId: "coach-year",
-        price: ars(PLANS["coach-year"].amount),
-        when: () => ({ strong: "Un solo pago por un año", after: `, ${ars(yearSaving)} menos que mes a mes. No se renueva solo.` }),
+        price: money(PLANS["coach-year"].amount),
+        when: () => ({ strong: "Un solo pago por un año", after: `, ${money(yearSaving)} menos que mes a mes. No se renueva solo.` }),
         action: "Pagar el año",
       },
       gives: [
@@ -121,45 +142,36 @@ const COACH: PriceGroup = {
     {
       title: "Quiero aprender",
       brief: "La capacitación de Deploy, con un año de plataforma.",
-      per: { before: "por persona, ", strong: `hasta ${PLANS.training.instalments} cuotas` },
+      per: paidHere(country) ? { before: "por persona, ", strong: `hasta ${PLANS.training.instalments} cuotas` } : { strong: "por persona" },
       terms: {
         planId: "training",
-        price: ars(PLANS.training.amount),
-        when: () => ({ before: `Un solo pago, en hasta ${PLANS.training.instalments} cuotas. `, strong: "Cuando se confirma, entrás como coach." }),
+        price: money(PLANS.training.amount),
+        when: () => ({ before: paidHere(country) ? `Un solo pago, en hasta ${PLANS.training.instalments} cuotas. ` : "Un solo pago. ", strong: "Cuando se confirma, entrás como coach." }),
         action: "Pagar la capacitación",
       },
       gives: ["La capacitación en la forma de trabajar de Deploy", "Un año de la plataforma para coaches, desde que pagás", "Acceso para hasta 10 clientes durante ese año"],
       lacks: [
         "Las fechas de la capacitación: te escribimos para coordinarlas",
         "El paso automático a coach si ya usás la plataforma como cliente: lo hacemos nosotros",
-        `El segundo año de plataforma: sigue a ${ars(PLANS["coach-month"].amount)} por mes`,
+        `El segundo año de plataforma: sigue a ${money(PLANS["coach-month"].amount)} por mes`,
         "Clientes: los traés vos",
       ],
     },
   ],
-};
+});
 
-export const PRICE_GROUPS: readonly PriceGroup[] = [JOB_SEEKER, COACH];
+/** Mercado Pago charges in pesos to accounts of Argentina; elsewhere it is arranged by chat. */
+export const paidHere = (country: string): boolean => country === HOME_COUNTRY;
 
-export interface SessionCountry {
-  country: string;
-  price: string;
-  before: string;
-  /** Mercado Pago charges in pesos to accounts of Argentina; elsewhere it is arranged by chat. */
-  paidHere: boolean;
+/** Every price of the page, in the money of one country. */
+export function priceGroups(country: string): readonly PriceGroup[] {
+  const money = moneyOf(country);
+  return [jobSeeker(country, money), coach(country, money)];
 }
-
-export const SESSION_COUNTRIES: readonly SessionCountry[] = SESSION_PRICES.map(({ country, base, promo }) => ({
-  country,
-  price: promo,
-  before: base,
-  paidHere: country === "Argentina",
-}));
 
 export const PRICING = {
   title: "Precios",
-  perSession: "por sesión, antes",
-  countries: "Elegí tu país",
+  perSession: "por sesión, sin descuento",
   open: "Ver qué incluye",
 };
 

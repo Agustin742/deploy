@@ -2,15 +2,13 @@
 
 import {
   footerView,
+  NO_OPENING,
   rimOutline,
-  skinPanAt,
-  stepsAt,
-  stepTextWidth,
+  spotAt,
   toolScreenAt,
   type Opening,
   type ScreenShape,
-  type StepView,
-  type StepsView,
+  type SpotView,
 } from "../../domain/career-steps";
 import { clamp, mix, progressAlong, smooth } from "../../domain/motion";
 import { CAREER_SKIN } from "../../infrastructure/skin/career-skin";
@@ -26,12 +24,14 @@ import { SkinMotion } from "../motion/skin-motion";
 
 const NOWHERE: Box = { top: 0, height: 1 };
 const SPOT_SIZE = 0.95;
+/** Where the skin is looked at. */
+const SKIN_PAN = [2.1, 7.4];
 /** A pointer that moves less than this did not really move: scrolling makes the browser report it anyway. */
 const REAL_MOVE_PX = 3;
 /** The intro is gone after this many screens. */
 const INTRO_GONE = 0.36;
-/** Between these screens the whole window is blue, so the scrollbar is too. */
-const BLUE_WINDOW = { from: 0.7, to: 1.2 };
+/** From this screen on the whole window is blue, so the menu and the scrollbar are too. */
+const BLUE_WINDOW_FROM = 0.75;
 
 const toUniform = ({ x, y, size, rim }: Opening): number[] => [x, y, size, rim];
 
@@ -41,8 +41,6 @@ function createCareerScene(tools: SceneTools): PageScene {
   const first = part("first");
   const intro = part("intro");
   const behindSpot = part("behind-spot");
-  const steps = parts("step");
-  const stepTexts = parts("step-text");
   const desk = part("desk");
   const toolScreens = parts("tool-screen");
   const sheets = parts("sheet");
@@ -84,24 +82,9 @@ function createCareerScene(tools: SceneTools): PageScene {
   const outlineOf = ({ x, y, size }: Opening, { unit, height, seconds }: Frame) =>
     rimOutline(size * unit, window.innerWidth / 2 + x * unit, height / 2 - y * unit, seconds);
 
-  const showStep = (index: number, { opening, shown, scale, opacity }: StepView, frame: Frame) => {
-    const step = steps[index];
-    step.style.visibility = shown ? "visible" : "hidden";
-    if (!shown) return;
-    const text = stepTexts[index];
-    step.style.clipPath = outlineOf(opening, frame);
-    text.style.setProperty("--w", `${stepTextWidth(frame.unit, frame.narrow)}px`);
-    text.style.left = `${window.innerWidth / 2 + opening.x * frame.unit}px`;
-    text.style.top = `${frame.height / 2 - opening.y * frame.unit}px`;
-    text.style.scale = String(scale);
-    text.style.opacity = String(opacity);
-  };
-
-  const showStory = ({ firstText, steps: views, openings }: StepsView, frame: Frame) => {
-    behindSpot.style.visibility = firstText.shown ? "visible" : "hidden";
-    behindSpot.style.clipPath = firstText.cut ? outlineOf(openings[0], frame) : "";
-    behindSpot.style.opacity = String(firstText.opacity);
-    views.forEach((view, index) => showStep(index, view, frame));
+  const uncoverText = ({ text, opening }: SpotView, frame: Frame) => {
+    behindSpot.style.visibility = text.shown ? "visible" : "hidden";
+    behindSpot.style.clipPath = text.cut ? outlineOf(opening, frame) : "";
   };
 
   const fadeIntro = (screens: number) => {
@@ -135,17 +118,17 @@ function createCareerScene(tools: SceneTools): PageScene {
     });
   };
 
-  const skinUniforms = (frame: Frame, screens: number, view: StepsView, screen: ScreenShape) => {
-    const { body, openings } = frame.onFooter ? footerView(screen) : view;
+  const skinUniforms = (frame: Frame, view: SpotView, screen: ScreenShape) => {
+    const { body, opening } = frame.onFooter ? footerView(screen) : view;
     return {
-      uPan: skinPanAt(frame.onFooter ? 0 : screens),
+      uPan: SKIN_PAN,
       uZoom: frame.narrow ? 1.3 : 1.05,
       uSpotSize: SPOT_SIZE,
       uBody: [...body],
-      uOpeningA: toUniform(openings[0]),
-      uOpeningB: toUniform(openings[1]),
+      uOpeningA: toUniform(opening),
+      uOpeningB: toUniform(NO_OPENING),
       // On the footer the shared engine lights the skin as the closing comes up.
-      ...(frame.onFooter ? {} : { uLight: view.light }),
+      ...(frame.onFooter ? {} : { uLight: 1 }),
     };
   };
 
@@ -161,22 +144,22 @@ function createCareerScene(tools: SceneTools): PageScene {
       const { scroll, trail, height, narrow, onFooter, halfWidth, halfHeight } = frame;
       const screens = still ? 0 : trail / height;
       const screen: ScreenShape = { halfWidth, halfHeight, narrow };
-      const view = stepsAt(screens, screen);
+      const view = spotAt(screens, screen);
 
       fadeIntro(screens);
-      if (!still && !onFooter) showStory(view, frame);
+      if (!still && !onFooter) uncoverText(view, frame);
       growGift(frame);
       lightTool(frame);
       lightExtraInTheMiddle(frame);
 
-      // With reduced motion the steps are plain text below the first screen, and the skin ends with it.
+      // With reduced motion the text behind the spot is plain text on blue below the first screen.
       const openingHeight = still ? firstBox.height : heroBox.height;
       const overSkin = scroll < openingHeight || onFooter;
-      const blueWindow = !still && screens > BLUE_WINDOW.from && screens < BLUE_WINDOW.to;
+      const blueWindow = !still && !onFooter && scroll < heroBox.height && screens > BLUE_WINDOW_FROM;
       return {
-        headerTone: overSkin ? null : toneAt(scroll + 34),
+        headerTone: blueWindow ? "blue" : overSkin ? null : toneAt(scroll + 34),
         trackTone: blueWindow ? "blue" : toneAt(scroll + height / 2),
-        skin: overSkin ? { uniforms: skinUniforms(frame, screens, view, screen) } : null,
+        skin: overSkin ? { uniforms: skinUniforms(frame, view, screen) } : null,
       };
     },
   };

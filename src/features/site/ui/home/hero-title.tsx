@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
-import { HOME_NAME, HOME_WAYS } from "../../domain/home-content";
+import Link from "next/link";
+import { HOME_NAME, HOME_WAYS, HOME_WHAT } from "../../domain/home-content";
 import { isOpening } from "./opening";
 import styles from "./home.module.css";
 
@@ -111,23 +112,26 @@ export function HeroTitle() {
           {phrase.aside}
         </p>
       </div>
+      <p className={styles.what} data-part="what">
+        {HOME_WHAT}
+      </p>
       <nav
         className={styles.needs}
         aria-label="¿Qué necesitás?"
         onPointerLeave={(event) => event.pointerType === "mouse" && write(0)}
         onBlur={backToName}
       >
-        {HOME_WAYS.map(({ id, title: lines }, i) => (
-          <a
+        {HOME_WAYS.map(({ id, service, title: lines }, i) => (
+          <Link
             key={id}
-            href={`#${id}`}
+            href={service.path}
             data-part="need"
             data-on={way === i + 1 || undefined}
             onPointerEnter={(event) => event.pointerType === "mouse" && write(i + 1)}
             onFocus={(event) => event.target.matches(":focus-visible") && write(i + 1)}
           >
             {lines.join(" ")}
-          </a>
+          </Link>
         ))}
       </nav>
     </div>

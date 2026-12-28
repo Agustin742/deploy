@@ -11,6 +11,7 @@ import {
   HOME_WAYS,
   HOME_WORK,
 } from "../../domain/home-content";
+import { PRICES_ID } from "../../domain/services";
 import { PersonFacts } from "../shell/person-facts";
 import personFacts from "../shell/person-facts.module.css";
 import { Cta, Words } from "../shell/sections";
@@ -21,6 +22,7 @@ import { HomeMotion } from "./home-motion";
 import styles from "./home.module.css";
 import { OldAnchors } from "./old-anchors";
 import { OpeningScript } from "./opening-script";
+import { Prices } from "./prices";
 
 const SECTIONS: SectionLink[] = [
   { href: "#nosotros", label: "Nosotros" },
@@ -32,6 +34,7 @@ export function HomePage({ events }: { events?: ReactNode }) {
   return (
     <SitePage
       sections={SECTIONS}
+      pricesHref={`#${PRICES_ID}`}
       motion={<HomeMotion />}
       headerShade="none"
       closing={
@@ -58,6 +61,7 @@ export function HomePage({ events }: { events?: ReactNode }) {
       <Ways />
       <Work />
       <Method />
+      <Prices />
       <Team />
       {events}
     </SitePage>

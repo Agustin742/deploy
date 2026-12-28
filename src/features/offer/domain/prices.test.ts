@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PROMO_DISCOUNT, SESSION_PRICES } from "./prices";
+import { PLANS } from "@/features/payments/domain/plans";
+import { COUNTRIES, HOME_COUNTRY, PLATFORM_MONTH_ABROAD, PROMO_DISCOUNT, SESSION_PRICES } from "./prices";
 
 /** "ARS 60.000" -> 60000, "S/ 110,50" -> 110.5, "US$32,30" -> 32.3 (dot groups thousands, comma marks decimals). */
 const amount = (price: string): number => Number(price.replace(/[^\d,]/g, "").replace(",", "."));
@@ -18,7 +19,19 @@ describe("SESSION_PRICES", () => {
     ]);
   });
 
-  it.each(SESSION_PRICES)("$country: the promo price is the base price minus the discount", ({ base, promo }) => {
-    expect(amount(promo)).toBeCloseTo(amount(base) * (1 - PROMO_DISCOUNT / 100), 2);
+  it.each(SESSION_PRICES)("$country: the promo price takes at least the promised discount from the base price", ({ base, promo }) => {
+    const discount = (1 - amount(promo) / amount(base)) * 100;
+    expect(discount).toBeGreaterThanOrEqual(PROMO_DISCOUNT - 1e-9);
+    expect(discount).toBeLessThan(PROMO_DISCOUNT + 0.1);
+  });
+
+  it("shows in Argentina the same amount Mercado Pago charges", () => {
+    expect(SESSION_PRICES[0].country).toBe(HOME_COUNTRY);
+    expect(amount(SESSION_PRICES[0].promo)).toBe(PLANS.session.amount);
+    expect(PLANS.session.amount).toBe(75_000);
+  });
+
+  it("has a price of the platform for every other country", () => {
+    expect([HOME_COUNTRY, ...Object.keys(PLATFORM_MONTH_ABROAD)]).toEqual(COUNTRIES);
   });
 });

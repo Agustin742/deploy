@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
+import { CountryPicker, useCountry } from "./country";
 import shell from "./site.module.css";
 import styles from "./country-price.module.css";
 
@@ -22,7 +23,8 @@ interface CountryPriceProps {
 
 /** One price at a time, in large: the person chooses the country and reads a single number. */
 export function CountryPrice({ id, title, prices, tone, children }: CountryPriceProps) {
-  const [chosen, setChosen] = useState(prices[0]);
+  const country = useCountry();
+  const chosen = prices.find((price) => price.country === country) ?? prices[0];
   return (
     <section id={id} className={styles.price} data-accent={tone}>
       <h2 className={shell.kicker}>
@@ -42,18 +44,7 @@ export function CountryPrice({ id, title, prices, tone, children }: CountryPrice
         </span>
         {chosen.note}
       </p>
-      <div className={styles.countries} role="group" aria-label="Elegí tu país">
-        {prices.map((price) => (
-          <button
-            key={price.country}
-            type="button"
-            aria-pressed={price.country === chosen.country}
-            onClick={() => setChosen(price)}
-          >
-            {price.country}
-          </button>
-        ))}
-      </div>
+      <CountryPicker className={styles.countries} />
       <div className={styles.terms}>{children}</div>
     </section>
   );

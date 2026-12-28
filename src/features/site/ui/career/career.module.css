@@ -1,11 +1,11 @@
 /*
- * /empleo. Without script, or with reduced motion, the page is plain: a first screen, then the steps on blue.
- * `data-armed` (set by the movement) turns the steps into openings of the skin and hides what is not lit yet.
+ * /empleo. Without script, or with reduced motion, the page is plain: a first screen, then its text on blue.
+ * `data-armed` (set by the movement) puts that text behind a spot of the skin and hides what is not lit yet.
  */
 
-/* ---- Opening: a skin full of closed spots; the scroll opens one, and then each step ---- */
+/* ---- Opening: a skin full of closed spots; the scroll opens one, and the page goes on over its blue ---- */
 .hero[data-armed] {
-  height: 450vh;
+  height: 220vh;
 }
 .hero:not([data-armed]) .stage {
   position: static;
@@ -27,34 +27,21 @@
   text-underline-offset: 6px;
 }
 
-/* The steps, flat on blue */
-.story {
-  padding: 12vh var(--pad);
+.behindSpot {
+  padding: 12vh var(--pad) 0;
   background: var(--blue);
-  color: #fff;
 }
 .behindSpot h2 {
   max-width: 9em;
   font-size: clamp(2.9rem, min(6.6vw, 14vh), 6.8rem);
 }
-.behindSpot p,
-.stepText p {
+.behindSpot p {
   max-width: 27em;
-  margin-top: 18px;
+  margin-top: 28px;
+  color: #eef0ff;
+  font-size: clamp(18px, 1.45vw, 21px);
 }
-.steps li {
-  margin-top: 60px;
-}
-.steps h3 {
-  font-size: 2.6rem;
-  letter-spacing: -0.05em;
-  line-height: 1.6;
-}
-
-/* What is behind the spot is already there: the opening uncovers it. Each step is an opening of its own. */
-.hero[data-armed] .story {
-  display: contents;
-}
+/* What is behind the spot is already there: the opening uncovers it. */
 .hero[data-armed] .behindSpot {
   position: absolute;
   inset: 0;
@@ -62,43 +49,40 @@
   flex-direction: column;
   justify-content: center;
   padding: 60px var(--pad) 40px 51vw;
+  background: none;
   pointer-events: none;
   visibility: hidden;
 }
-.hero[data-armed] .behindSpot p {
-  margin-top: 28px;
-  color: #eef0ff;
-  font-size: clamp(18px, 1.45vw, 21px);
+
+/* The three steps, together and still */
+.steps {
+  margin-top: -1px;
+  padding: clamp(50px, 9vh, 100px) var(--pad) clamp(60px, 10vh, 110px);
+  background: var(--blue);
 }
-.hero[data-armed] .steps li {
-  position: absolute;
-  inset: 0;
-  margin-top: 0;
-  pointer-events: none;
-  visibility: hidden;
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 4vw, 70px);
 }
-.hero[data-armed] .stepText {
-  position: absolute;
-  width: var(--w);
-  translate: -50% -50%;
+.steps h3 {
+  font-size: clamp(2rem, min(3.6vw, 9vh), 3.9rem);
+  line-height: 1;
 }
-.hero[data-armed] .steps h3 {
-  font-size: clamp(2rem, min(5vw, 9.4vh), 5.4rem);
-  line-height: 0.98;
-}
-.hero[data-armed] .stepText p {
+.steps p {
+  max-width: 25em;
   margin-top: 18px;
   color: #eef0ff;
-  font-size: clamp(16px, min(1.4vw, 2.5vh), 21px);
-  line-height: 1.45;
+}
+.melt {
+  height: 46vh;
+  margin-top: -1px;
+  background: linear-gradient(var(--blue), var(--night) 92%);
 }
 
 /* ---- The tool: one screen at a time, like sheets on a table ---- */
 .tool {
-  padding: 14vh var(--pad) 0;
-}
-.hero[data-armed] + .tool {
-  margin-top: -34vh;
+  padding: 6vh var(--pad) 0;
 }
 .tool > h2 {
   max-width: 9em;
@@ -299,6 +283,10 @@
   }
   .hero[data-armed] .behindSpot {
     padding: 34vh var(--pad) 30px;
+  }
+  .steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
   }
   .extras li {
     grid-template-columns: minmax(0, 1fr);

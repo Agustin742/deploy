@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SESSION_PRICES } from "@/features/offer/domain/prices";
+import { BUSINESS_PRICE } from "../../domain/business-content";
+import { HOME_WHAT } from "../../domain/home-content";
 import { SITE_SERVICES } from "../../domain/services";
+import { YOURSELF_PRICE } from "../../domain/yourself-content";
 import { HomePage } from "./home-page";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
@@ -17,7 +21,24 @@ describe("HomePage", () => {
     render(<HomePage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
-    expect(menu.getByRole("link", { name: "Precios" }).getAttribute("href")).toBe("#contacto");
+  });
+
+  it("leads from the menu to a section with the price of every service, or how to ask for it", () => {
+    const { container } = render(<HomePage />);
+    const menu = within(screen.getByRole("navigation", { name: "Principal" }));
+    const href = menu.getByRole("link", { name: "Precios" }).getAttribute("href")!;
+    const prices = within(container.querySelector<HTMLElement>(href)!);
+    const rows = prices.getAllByRole("link").map((link) => [link.getAttribute("href"), link.textContent]);
+    expect(rows.map(([path]) => path)).toEqual(["/empleo#precios", "/negocios#precio", "/equipos-ia", "/personal#precio"]);
+    expect(rows[0][1]).toContain(SESSION_PRICES[0].promo);
+    expect(rows[1][1]).toContain(`USD ${BUSINESS_PRICE.amount}`);
+    expect(rows[2][1]).toContain("A medida");
+    expect(rows[3][1]).toContain(YOURSELF_PRICE.prices[0].amount);
+  });
+
+  it("says what the company does on the first screen", () => {
+    const { container } = render(<HomePage />);
+    expect(container.querySelector('[data-part="hero"]')!.textContent).toContain(HOME_WHAT);
   });
 
   it("leads to each of the four services", () => {
@@ -27,11 +48,11 @@ describe("HomePage", () => {
     }
   });
 
-  it("starts each way from what the person needs, with a link from the first screen to it", () => {
-    const { container } = render(<HomePage />);
+  it("starts each way from what the person needs, with a link from the first screen to the page of the service", () => {
+    render(<HomePage />);
     const needs = within(screen.getByRole("navigation", { name: "¿Qué necesitás?" })).getAllByRole("link");
     expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Mi equipo usa IA", "Busco trabajo", "Quiero cambiar"]);
-    for (const link of needs) expect(container.querySelector(link.getAttribute("href")!)).toBeTruthy();
+    expect(needs.map((link) => link.getAttribute("href"))).toEqual(SITE_SERVICES.map(({ path }) => path));
   });
 
   it("opens a chat for someone who does not know where to start", () => {

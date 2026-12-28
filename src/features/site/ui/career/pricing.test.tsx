@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_PRICES } from "@/features/offer/domain/prices";
+import { Prices } from "../home/prices";
 import { Pricing } from "./pricing";
 
 const buy = vi.fn();
@@ -13,7 +14,31 @@ describe("Pricing", () => {
     buy.mockReset().mockResolvedValue({ ok: false, error: "already_enabled" });
     render(<Pricing buy={buy} />);
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
+
+  it("changes every price with the country, and remembers it in the rest of the site", () => {
+    click("México");
+    expect(screen.getByText("MXN 918")).toBeTruthy();
+    expect(screen.getByText("MXN 305")).toBeTruthy();
+    click("Acompaño a otros");
+    expect(screen.getByText("MXN 610")).toBeTruthy();
+    expect(screen.getByText("MXN 4.270")).toBeTruthy();
+    cleanup();
+    render(<Prices />);
+    expect(screen.getByText("MXN 918")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "México" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("sends to WhatsApp whoever wants the platform alone from another country", () => {
+    click("México");
+    click("Ver qué incluye: Por mi cuenta");
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("MXN 305")).toBeTruthy();
+    expect(dialog.queryByLabelText("Tu email")).toBeNull();
+  });
 
   it("shows the price of a session in each country, with and without the discount", () => {
     for (const { country, base, promo } of SESSION_PRICES) {
@@ -29,7 +54,7 @@ describe("Pricing", () => {
     const dialog = within(screen.getByRole("dialog", { name: "Con Francisca" }));
     expect(dialog.getByText(/30 días de la plataforma completa/)).toBeTruthy();
     expect(dialog.getByText(/Más sesiones: cada una se paga/)).toBeTruthy();
-    expect(dialog.getByText("ARS 51.000")).toBeTruthy();
+    expect(dialog.getByText("ARS 75.000")).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Cerrar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -47,7 +72,7 @@ describe("Pricing", () => {
     click("Chile");
     click("Ver qué incluye: Con Francisca");
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText("CLP 32.300")).toBeTruthy();
+    expect(dialog.getByText("CLP 46.800")).toBeTruthy();
     expect(dialog.getByRole("link", { name: "Escribinos por WhatsApp" }).getAttribute("href")).toContain("wa.me");
     expect(dialog.queryByLabelText("Tu email")).toBeNull();
   });

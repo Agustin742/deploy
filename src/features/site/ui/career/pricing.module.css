@@ -16,7 +16,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 44px;
-  margin-bottom: clamp(26px, 5vh, 54px);
+  margin-bottom: clamp(12px, 2.4vh, 24px);
 }
 .groups button {
   min-height: 44px;
@@ -89,8 +89,8 @@
 .countries {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 18px;
-  margin-top: 14px;
+  gap: 0 22px;
+  margin-bottom: clamp(20px, 4vh, 44px);
 }
 .countries button {
   min-height: 44px;

@@ -82,6 +82,9 @@ export interface PageDefinition {
   createScene(tools: SceneTools): PageScene;
 }
 
+/** Height of the middle of the menu. */
+export const MENU_MIDDLE_PX = 34;
+
 export const setFlag = (element: HTMLElement, name: string, on: boolean): void => {
   if (on !== element.hasAttribute(name)) element.toggleAttribute(name, on);
 };
@@ -169,7 +172,6 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
   const trail = new Spring(window.scrollY, HEAVY);
   const startedAt = performance.now();
   let previousTime = startedAt;
-  let previousScroll = window.scrollY;
 
   const readFrame = (now: number): Frame => {
     const dt = clamp((now - previousTime) / 1000, 0.001, MAX_FRAME_SECONDS);
@@ -198,14 +200,10 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
     };
   };
 
-  const showHeader = (frame: Frame, tone: SectionTone | null) => {
-    if ((header.dataset.tone ?? null) !== tone) {
-      if (tone) header.dataset.tone = tone;
-      else delete header.dataset.tone;
-    }
-    if (Math.abs(frame.scroll - previousScroll) <= 6) return;
-    setFlag(header, "data-away", frame.scroll > previousScroll && frame.scroll > frame.height * 0.3);
-    previousScroll = frame.scroll;
+  const showHeader = (tone: SectionTone | null) => {
+    if ((header.dataset.tone ?? null) === tone) return;
+    if (tone) header.dataset.tone = tone;
+    else delete header.dataset.tone;
   };
 
   const showFooter = ({ footerProgress }: Frame) => {
@@ -217,7 +215,10 @@ export function startPageMotion(root: HTMLElement, definition: PageDefinition): 
   const tick = (now: number) => {
     const frame = readFrame(now);
     const result = scene.frame(frame);
-    showHeader(frame, result.headerTone);
+    // The last section still passes under the menu while the skin of the footer lights up below it.
+    const menuY = frame.scroll + MENU_MIDDLE_PX;
+    const beforeFooter = frame.onFooter && menuY < footerBox.top;
+    showHeader(result.headerTone ?? (beforeFooter ? toneAt(menuY) : null));
     showFooter(frame);
     document.documentElement.dataset.siteTrack = result.trackTone;
 

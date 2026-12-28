@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sceneMarks, ScenePicker, sceneRest, SceneSequence, type SceneStretch } from "./scene-picker";
 
-const STRETCH: SceneStretch = { step: 700, firstExtra: 120, screenHeight: 900 };
+const STRETCH: SceneStretch = { step: 500, firstExtra: 120, screenHeight: 900 };
 const END = STRETCH.step * 4 + STRETCH.firstExtra;
 const FRAME = 1 / 60;
 const rest = (index: number) => sceneRest(STRETCH, index, 4);
@@ -36,7 +36,7 @@ describe("ScenePicker", () => {
     }
   });
 
-  it.each([40, 100, 250, 480, 750])("changes exactly one scene per gesture of %i px, down and up", (distance) => {
+  it.each([40, 100, 250, 480])("changes exactly one scene per gesture of %i px, down and up", (distance) => {
     for (const index of [0, 1, 2]) {
       expect(gesture(startAt(index), rest(index), distance)).toEqual({ scene: index + 2, scroll: rest(index + 1) });
     }

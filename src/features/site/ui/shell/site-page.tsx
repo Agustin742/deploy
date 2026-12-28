@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { PRIVACY_PATH } from "@/features/legal/domain/privacy";
-import { HOME_PATH } from "../../domain/services";
-import { RollLink } from "./roll-link";
+import { ALL_PRICES_HREF, HOME_PATH } from "../../domain/services";
+import { SiteMenu } from "./site-menu";
 import styles from "./site.module.css";
 
 export interface SectionLink {
@@ -13,7 +12,7 @@ export interface SectionLink {
 }
 
 interface SitePageProps {
-  /** Links of the menu before the fixed ones. They leave the menu on phones. */
+  /** Links of the menu before the fixed ones. */
   sections: readonly SectionLink[];
   /** Skin and movement of the page. */
   motion: ReactNode;
@@ -23,7 +22,7 @@ interface SitePageProps {
   legalNote?: ReactNode;
   /** Gradient that keeps the menu readable over the skin. */
   headerShade?: "none" | "soft" | "strong";
-  /** Where "Precios" leads: the prices of the page, or the contact when the page has none. */
+  /** Where "Precios" leads: the prices of the page, or those of every service when the page has none. */
   pricesHref?: string;
   /** The way into the tool. Only Deploy Your Career shows it: the tool is part of that service alone. */
   appLink?: boolean;
@@ -31,7 +30,7 @@ interface SitePageProps {
 }
 
 /** Frame every page of the site shares: menu, live skin behind, content and closing. */
-export function SitePage({ sections, motion, closing, legalNote, headerShade = "soft", pricesHref = "#contacto", appLink = false, children }: SitePageProps) {
+export function SitePage({ sections, motion, closing, legalNote, headerShade = "soft", pricesHref = ALL_PRICES_HREF, appLink = false, children }: SitePageProps) {
   return (
     <div className={styles.site} data-site>
       {motion}
@@ -40,14 +39,7 @@ export function SitePage({ sections, motion, closing, legalNote, headerShade = "
           <Image src="/site/mark.webp" width={34} height={34} alt="" />
           Somos Deploy
         </Link>
-        <nav className={styles.nav} aria-label="Principal">
-          {sections.map(({ href, label }) => (
-            <RollLink key={href} href={href} label={label} section />
-          ))}
-          <RollLink href={pricesHref} label="Precios" />
-          {appLink && <RollLink href={APP_PATH} label="Ingresar" />}
-          <RollLink href="#contacto" label="Contacto" />
-        </nav>
+        <SiteMenu sections={sections} pricesHref={pricesHref} appLink={appLink} />
       </header>
       <main>{children}</main>
       <footer id="contacto" className={styles.footer} data-part="footer">

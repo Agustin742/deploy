@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { PLANS, type PlanId } from "@/features/payments/domain/plans";
 import type { PurchaseError, PurchaseResult } from "@/features/payments/domain/purchase-result";
 import { SITE_CONTACT } from "../../domain/contact";
-import { PAYMENT, PURCHASE_ERRORS, type PriceOption, type SessionCountry } from "../../domain/pricing-content";
+import { PAYMENT, PURCHASE_ERRORS, type PriceOption } from "../../domain/pricing-content";
 import { Emphasized } from "./pricing";
 import styles from "./payment-dialog.module.css";
 
@@ -12,8 +12,8 @@ export type BuyPlan = (buyer: { planId: PlanId; email: string; payerEmail: strin
 
 interface PaymentDialogProps {
   option: PriceOption;
-  /** Country chosen for the sessions, or null for the plans in pesos. */
-  country: SessionCountry | null;
+  /** Outside Argentina the payment is arranged by chat. */
+  abroad: boolean;
   buy: BuyPlan;
   onClose: () => void;
 }
@@ -43,7 +43,7 @@ function Marked({ items, has }: { items: readonly string[]; has: boolean }) {
 }
 
 /** Before any payment: on one side everything the plan gives and does not give, on the other the charge. */
-export function PaymentDialog({ option, country, buy, onClose }: PaymentDialogProps) {
+export function PaymentDialog({ option, abroad, buy, onClose }: PaymentDialogProps) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -90,12 +90,12 @@ export function PaymentDialog({ option, country, buy, onClose }: PaymentDialogPr
               ))}
             </div>
           )}
-          <p className={styles.total}>{country?.price ?? terms.price}</p>
+          <p className={styles.total}>{terms.price}</p>
           <p>
             <Emphasized before={before} strong={strong} after={after} />
           </p>
           <hr />
-          {country && !country.paidHere ? (
+          {abroad ? (
             <>
               <p>{PAYMENT.abroad}</p>
               <a {...SITE_CONTACT.plans} className={styles.submit}>

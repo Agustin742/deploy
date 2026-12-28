@@ -1,5 +1,8 @@
+import { SESSION_PRICES } from "@/features/offer/domain/prices";
+import { BUSINESS_PRICE } from "./business-content";
 import { AGUSTIN, FRANCISCA } from "./people";
-import { SITE_SERVICES } from "./services";
+import { MENU_SERVICES, SITE_SERVICES } from "./services";
+import { YOURSELF_PRICE } from "./yourself-content";
 
 /** Texts of the home. */
 
@@ -44,6 +47,9 @@ export const HOME_WAYS = SITE_SERVICES.map((service) => ({ service, ...NEEDS[ser
 
 export const HOME_NAME = { title: ["Somos", "Deploy"] as const, aside: "Crecer con la tecnología, no contra ella." };
 
+/** The first screen in plain words. */
+export const HOME_WHAT = "Psicología laboral y software para personas, equipos y negocios.";
+
 export const HOME_STATEMENT =
   "Somos Deploy es una consultora de psicología laboral y software. Acompañamos a personas que buscan empleo, a dueños de negocios, a equipos que están cambiando su forma de trabajar y a quien quiere cambiar algo propio.";
 
@@ -74,6 +80,25 @@ export const HOME_METHOD = {
     { name: "Soltar tareas", detail: "Si algo te saca horas todas las semanas, vemos cómo hacer para que deje de depender de vos." },
   ],
 };
+
+const inCountry = <T extends { country: string }>(prices: readonly T[], country: string): T =>
+  prices.find((price) => price.country === country) ?? prices[0];
+
+/** What each service costs in a country, and the page that explains it. */
+export function homePrices(country: string) {
+  const prices: Record<(typeof SITE_SERVICES)[number]["id"], { amount: string; detail: string; section: string }> = {
+    career: { amount: inCountry(SESSION_PRICES, country).promo, detail: "por sesión", section: "#precios" },
+    business: { amount: `${BUSINESS_PRICE.currency} ${BUSINESS_PRICE.amount}`, detail: "el programa de ocho semanas", section: "#precio" },
+    team: { amount: "A medida", detail: "según las personas y los encuentros", section: "" },
+    yourself: { amount: inCountry(YOURSELF_PRICE.prices, country).amount, detail: "las cuatro sesiones", section: "#precio" },
+  };
+  return MENU_SERVICES.map(({ id, name, path }) => {
+    const { section, ...price } = prices[id];
+    return { name, href: path + section, ...price };
+  });
+}
+
+export const HOME_PRICES_TITLE = "Cuánto cuesta";
 
 export const HOME_TEAM = {
   title: "Quiénes somos",

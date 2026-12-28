@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addAllowed, setRole } from "@/features/access/infrastructure/allowlist-repository";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
-import type { PlanId } from "../domain/plans";
+import { PLANS, type PlanId } from "../domain/plans";
 import { readEndedAccess } from "./ended-access";
 import { readMyPlan } from "./my-plan";
 import { readPaymentsReport } from "./payments-report";
@@ -68,7 +68,7 @@ describe("what a person sees in Mi plan", () => {
 
   it("keeps the days of a session paid apart when cancelling", async () => {
     await subscribe();
-    await pay(await buy("session"), 51_000);
+    await pay(await buy("session"), PLANS.session.amount);
     const before = await read();
     expect(before.subscription?.openAfterCancel).toBe(inDays(44).toISOString());
     await cancelSubscription({ db: db(), provider }, "ana@x.com");
@@ -100,11 +100,11 @@ describe("what a person sees in Mi plan", () => {
 
   it("lists what was paid and returned, and nothing of other people nor unfinished", async () => {
     const mine = await buy("session");
-    await pay(mine, 51_000);
-    await pay(mine, 51_000, { id: "2", updatedAt: new Date(now.getTime() - 2 * DAY) });
-    await pay(mine, 51_000, { id: "2", status: "refunded", updatedAt: new Date(now.getTime() - DAY) });
-    await pay(mine, 51_000, { id: "3", status: "rejected" });
-    await pay(await buy("session", "eva@x.com"), 51_000, { id: "4" });
+    await pay(mine, PLANS.session.amount);
+    await pay(mine, PLANS.session.amount, { id: "2", updatedAt: new Date(now.getTime() - 2 * DAY) });
+    await pay(mine, PLANS.session.amount, { id: "2", status: "refunded", updatedAt: new Date(now.getTime() - DAY) });
+    await pay(mine, PLANS.session.amount, { id: "3", status: "rejected" });
+    await pay(await buy("session", "eva@x.com"), PLANS.session.amount, { id: "4" });
     expect((await read()).payments.map(({ id, returned }) => [id, returned])).toEqual([
       ["1", false],
       ["2", true],

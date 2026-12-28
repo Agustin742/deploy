@@ -28,8 +28,6 @@ const NOWHERE: Box = { top: 0, height: 1 };
 
 /** The opening is over after this many screens of scroll: the first roll is already crossing at half a screen. */
 const INTRO_GONE_AT = 0.53;
-/** The menu is bare (no gradient) once the opening has scrolled this far. */
-const MENU_BARE_AT = 0.5;
 const SKIN_PAN = [5.6, 4.2];
 const SKIN_SPOT_SIZE = 0.85;
 /** How wide a roll is, in shader units. */
@@ -59,7 +57,6 @@ function createYourselfScene(tools: SceneTools): PageScene {
   const { part, parts, boxOf, still } = tools;
   const hero = part("hero");
   const intro = part("intro");
-  const header = part("header");
   const sayings = parts("saying");
   const sessions = parts("session");
   const reading = createReading(tools);
@@ -110,7 +107,6 @@ function createYourselfScene(tools: SceneTools): PageScene {
       // Without movement the thoughts sit below the intro as plain text, so the skin only covers the intro.
       const inOpening = scroll < (still ? introBox.height : heroBox.height);
       if (!still && !onFooter && scroll < heroBox.height + height) uncoverSayings(frame, roll, edgeX, rollWidth);
-      setFlag(header, "data-bare", screens > MENU_BARE_AT && inOpening);
 
       const bodyShown = onFooter || roll.index <= 0;
       const skinVisible = inOpening || onFooter;

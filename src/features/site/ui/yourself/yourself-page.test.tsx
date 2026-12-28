@@ -2,11 +2,15 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
-import { YOURSELF_QUESTIONS, YOURSELF_SAYINGS, YOURSELF_SESSIONS } from "../../domain/yourself-content";
+import { SESSION_PRICES } from "@/features/offer/domain/prices";
+import { YOURSELF_PRICE, YOURSELF_QUESTIONS, YOURSELF_SAYINGS, YOURSELF_SESSIONS } from "../../domain/yourself-content";
 import { YourselfPage } from "./yourself-page";
 
 describe("YourselfPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
 
   it("says what it offers and opens a chat about Deploy Yourself", () => {
     render(<YourselfPage />);
@@ -51,11 +55,20 @@ describe("YourselfPage", () => {
     }
   });
 
+  it("charges in every country the four sessions at the price of one, less 10%", () => {
+    const amount = (price: string) => Number(price.replace(/[^\d,]/g, "").replace(",", "."));
+    expect(YOURSELF_PRICE.prices.map(({ country }) => country)).toEqual(SESSION_PRICES.map(({ country }) => country));
+    YOURSELF_PRICE.prices.forEach((price, i) => {
+      const expected = amount(SESSION_PRICES[i].promo) * 4 * 0.9;
+      expect(Math.abs(amount(price.amount) / expected - 1)).toBeLessThan(0.005);
+    });
+  });
+
   it("changes the price with the country", () => {
     render(<YourselfPage />);
-    expect(screen.getByText(/Argentina: ARS 183\.600\./)).toBeTruthy();
+    expect(screen.getByText(/Argentina: ARS 270\.000\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "España" }));
-    expect(screen.getByText(/España: 107 €\./)).toBeTruthy();
+    expect(screen.getByText(/España: 156 €\./)).toBeTruthy();
     expect(screen.getByText("Es el valor de las cuatro juntas.")).toBeTruthy();
   });
 });

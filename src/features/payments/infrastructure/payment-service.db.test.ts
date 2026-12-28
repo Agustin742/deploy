@@ -4,7 +4,7 @@ import { addAllowed } from "@/features/access/infrastructure/allowlist-repositor
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
-import type { PlanId } from "../domain/plans";
+import { PLANS, type PlanId } from "../domain/plans";
 import { createPurchase, type ProviderPayment } from "./payments-repository";
 import { receivePayment } from "./payment-service";
 import { purchases } from "./schema";
@@ -83,7 +83,7 @@ describe("one-time payments and access", () => {
     };
 
     it("gives a new person 30 days and one session to book, once", async () => {
-      expect(await pay("session", 51_000)).toBe("approved");
+      expect(await pay("session", PLANS.session.amount)).toBe("approved");
       await receive();
       expect(await entry()).toMatchObject({ role: "member", mentorEmail: null, accessUntil: inDays(30) });
       expect(await countSessionCredits(db(), " Carla@x.com")).toBe(1);
@@ -91,21 +91,21 @@ describe("one-time payments and access", () => {
 
     it("adds 30 days to the time left, and leaves someone enabled by hand without an end date", async () => {
       await addAllowed(db(), "carla@x.com", null, {});
-      await pay("session", 51_000);
+      await pay("session", PLANS.session.amount);
       expect(await entry()).toMatchObject({ accessUntil: null });
       await until(inDays(10));
-      await pay("session", 51_000, { id: "2" });
+      await pay("session", PLANS.session.amount, { id: "2" });
       expect(await entry()).toMatchObject({ accessUntil: inDays(40) });
       expect(await countSessionCredits(db(), "carla@x.com")).toBe(2);
     });
 
     it("takes the days and the session back when the money is returned, but not the time a subscription paid", async () => {
-      await pay("session", 51_000);
+      await pay("session", PLANS.session.amount);
       await refund();
       expect((await entry())!.accessUntil).toEqual(NOW);
       expect(await countSessionCredits(db(), "carla@x.com")).toBe(0);
 
-      await pay("session", 51_000, { id: "2" });
+      await pay("session", PLANS.session.amount, { id: "2" });
       const subscription = await createPurchase(db(), { planId: "solo", email: "carla@x.com", payerEmail: "carla@x.com" });
       await db().update(purchases).set({ accessEnd: inDays(20) }).where(eq(purchases.id, subscription));
       await refund();

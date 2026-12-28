@@ -103,6 +103,11 @@ html[data-site-opening] canvas:has(~ main .opening) {
   line-height: 1.25;
   text-wrap: balance;
 }
+.what {
+  margin-bottom: clamp(10px, 2vh, 20px);
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.4;
+}
 .needs {
   display: flex;
   gap: clamp(28px, 4.6vw, 76px);
@@ -280,11 +285,11 @@ html[data-site-opening] canvas:has(~ main .opening) {
 
 /*
  * With movement the screen stays and everything on it changes. One gesture changes one scene; --step is longer than
- * a turn of the wheel, so that a strong one does not skip any (see `scene-picker.ts`). `ways-scenes.ts` reads these lengths from the layout.
+ * a usual turn of the wheel; a very strong one goes through two (see `scene-picker.ts`). `ways-scenes.ts` reads these lengths from the layout.
  */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .ways {
-    --step: 700px;
+    --step: 500px;
     --first: 120px;
     height: calc(100vh + 4 * var(--step) + var(--first));
     background: none;
@@ -367,7 +372,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (hover: none) {
   .ways {
-    --step: 110vh;
+    --step: 75vh;
     --first: 15vh;
   }
 }
@@ -525,6 +530,67 @@ html[data-site-opening] canvas:has(~ main .opening) {
   color: var(--ink);
 }
 
+/* ---- What it costs ---- */
+.prices {
+  padding: clamp(90px, 17vh, 180px) 0 0;
+  background: var(--night);
+}
+.prices > h2 {
+  margin-bottom: 20px;
+  padding: 0 var(--pad);
+}
+.countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  margin-bottom: clamp(14px, 3vh, 32px);
+  padding: 0 var(--pad);
+}
+.countries button {
+  min-height: 44px;
+  color: #a9aec6;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.countries button:hover,
+.countries button[aria-pressed="true"] {
+  color: #fff;
+}
+.countries button[aria-pressed="true"] {
+  text-decoration: underline 2px var(--lime);
+  text-underline-offset: 7px;
+}
+.prices li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: baseline;
+  gap: 8px 40px;
+  padding: clamp(16px, 2.6vh, 26px) var(--pad);
+  transition: color 0.3s;
+}
+.prices li a:hover {
+  color: var(--lime);
+}
+.prices h3 {
+  font-size: clamp(1.9rem, 3.8vw, 3.8rem);
+}
+.prices li p {
+  color: var(--muted);
+}
+.prices b {
+  display: block;
+  color: #fff;
+  font-size: clamp(1.4rem, 2.1vw, 2.1rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.prices li a:hover b {
+  color: inherit;
+}
+
 /* ---- Who we are: two doors that come out of the night ---- */
 .team {
   padding-top: clamp(90px, 17vh, 180px);
@@ -655,6 +721,9 @@ div:has(> .closingTitle) {
   }
   .work h3 {
     font-size: clamp(1.8rem, 8.4vw, 3.4rem);
+  }
+  .prices li a {
+    grid-template-columns: minmax(0, 1fr);
   }
   .method {
     height: auto;

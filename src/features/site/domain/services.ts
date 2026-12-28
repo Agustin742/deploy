@@ -17,7 +17,16 @@ export const SITE_SERVICES: readonly SiteService[] = [
   { id: "yourself", name: "Deploy Yourself", path: "/personal", tone: "coral" },
 ];
 
+/** The order of the menu, where the name goes without "Deploy". */
+export const MENU_SERVICES = (["career", "business", "team", "yourself"] as const).map((id) => {
+  const service = SITE_SERVICES.find((one) => one.id === id)!;
+  return { ...service, shortName: service.name.replace("Deploy ", "") };
+});
+
 export const HOME_PATH = "/";
+/** Section of the home with the price of every service. Its old "#precios" already leads to /empleo. */
+export const PRICES_ID = "cuanto-cuesta";
+export const ALL_PRICES_HREF = `${HOME_PATH}#${PRICES_ID}`;
 
 /** Skin of the page a path leads to, or `null` when the path is not part of the site. */
 export function toneOfPath(path: string): SkinTone | null {

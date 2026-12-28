@@ -4,7 +4,7 @@ import { addAllowed } from "@/features/access/infrastructure/allowlist-repositor
 import { allowedEmails } from "@/features/access/infrastructure/schema";
 import { createDb, type DbHandle } from "@/shared/db/client";
 import { testDatabaseUrl, truncateAllTables } from "@/shared/db/testing/test-db";
-import type { PlanId } from "../domain/plans";
+import { PLANS, type PlanId } from "../domain/plans";
 import { receivePayment } from "./payment-service";
 import { createPurchase, type ProviderPayment } from "./payments-repository";
 import { purchases } from "./schema";
@@ -135,7 +135,7 @@ describe("monthly subscriptions and access", () => {
     expect(await ends()).toEqual(day("2027-02-08"));
     purchaseId = await createPurchase(db(), { planId: "session", email: "ana@x.com", payerEmail: "ana@x.com" });
     const session = purchaseId;
-    await charge("s1", "approved", 51_000);
+    await charge("s1", "approved", PLANS.session.amount);
     expect(await ends()).toEqual(day("2027-03-10"));
     purchaseId = solo;
     now = day("2027-02-01");
@@ -145,7 +145,7 @@ describe("monthly subscriptions and access", () => {
     await charge("a2", "refunded");
     expect(await ends()).toEqual(day("2027-03-10"));
     purchaseId = session;
-    await charge("s1", "refunded", 51_000);
+    await charge("s1", "refunded", PLANS.session.amount);
     expect(await ends()).toEqual(day("2027-02-08"));
   });
 

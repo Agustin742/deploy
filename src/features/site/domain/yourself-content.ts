@@ -63,15 +63,16 @@ export const YOURSELF_SESSIONS: { title: string; sessions: YourselfSession[] } =
 export const YOURSELF_PRICE = {
   title: "Las cuatro sesiones en",
   note: "Es el valor de las cuatro juntas.",
+  /** Four sessions at the price of one in offer/domain/prices.ts, less 10%, rounded. */
   prices: [
-    { country: "Argentina", amount: "ARS 183.600" },
-    { country: "Chile", amount: "CLP 116.300" },
-    { country: "Perú", amount: "S/ 398" },
-    { country: "Uruguay", amount: "UYU 4.590" },
-    { country: "Colombia", amount: "COP 397.800" },
-    { country: "México", amount: "MXN 2.264" },
-    { country: "España", amount: "107 €" },
-    { country: "Resto de LATAM", amount: "US$116" },
+    { country: "Argentina", amount: "ARS 270.000" },
+    { country: "Chile", amount: "CLP 168.500" },
+    { country: "Perú", amount: "S/ 583" },
+    { country: "Uruguay", amount: "UYU 6.800" },
+    { country: "Colombia", amount: "COP 567.000" },
+    { country: "México", amount: "MXN 3.305" },
+    { country: "España", amount: "156 €" },
+    { country: "Resto de LATAM", amount: "US$162" },
   ],
   terms: "Cuatro sesiones de 50 minutos, en cuatro o cinco semanas, y una tarea corta entre una y otra.",
   nextStep:

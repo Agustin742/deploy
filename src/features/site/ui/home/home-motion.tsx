@@ -4,6 +4,7 @@ import { fullPose, footerPose, heroPose, scenePose } from "../../domain/home-pos
 import { clamp, progressAlong, smooth } from "../../domain/motion";
 import { HOME_SKIN } from "../../infrastructure/skin/home-skin";
 import {
+  MENU_MIDDLE_PX,
   setFlag,
   type Box,
   type Frame,
@@ -22,6 +23,12 @@ import { trackPointer } from "./pointer";
 import { createTitleLetters } from "./title-letters";
 import { createWaysScenes, type WaysState } from "./ways-scenes";
 
+/** How far the white has closed, and the picture opened, when they reach the menu. */
+const PAPER_UNDER_MENU_AT = 0.4;
+const SKIN_UNDER_MENU_AT = 0.93;
+/** How far the last scene has left, in screens, when its text reaches the menu. */
+const TEXT_UNDER_MENU_AT = 0.08;
+
 const NOWHERE: Box = { top: 0, height: 1 };
 
 function createHomeScene(tools: SceneTools): PageScene {
@@ -34,6 +41,7 @@ function createHomeScene(tools: SceneTools): PageScene {
   const statementText = part("reading");
   const work = part("work");
   const team = part("team");
+  const footer = part("footer");
   const doors = parts("door");
 
   const pointer = trackPointer(signal);
@@ -51,6 +59,7 @@ function createHomeScene(tools: SceneTools): PageScene {
   let statementBox = NOWHERE;
   let workBox = NOWHERE;
   let teamBox = NOWHERE;
+  let footerTop = Infinity;
   let doorBoxes: Box[] = [];
   let writtenWay = stage.dataset.way;
   let wasInWays = false;
@@ -68,6 +77,7 @@ function createHomeScene(tools: SceneTools): PageScene {
     statementBox = boxOf(statement);
     workBox = boxOf(work);
     teamBox = boxOf(team);
+    footerTop = boxOf(footer).top;
     doorBoxes = doors.map(boxOf);
     letters.measure();
     stairs.measure();
@@ -80,7 +90,7 @@ function createHomeScene(tools: SceneTools): PageScene {
       words: parts("opening-word"),
       titleLines: [...title.children] as HTMLElement[],
       aside: part("aside"),
-      links: parts("need"),
+      links: [part("what"), ...parts("need")],
       spring: getComputedStyle(root).getPropertyValue("--spring"),
       signal,
       onTravel: () => {
@@ -120,16 +130,15 @@ function createHomeScene(tools: SceneTools): PageScene {
     if (!touch && !still && onFooter && footerProgress > 0.5) attractLink(frame);
   };
 
-  const headerHidden = ({ scroll, height, onFooter, footerProgress }: Frame, progress: number) => {
-    if (!ready) return true;
-    if (still) return false;
-    if (ways.pinned && scroll > ways.box.top - height * 0.25 && scroll < workBox.top - 40) return true;
-    return onFooter ? footerProgress > 0.05 && footerProgress < 0.5 : progress > 0.05 && progress < 0.95;
-  };
-
-  const headerTone = ({ scroll, onFooter }: Frame): FrameResult["headerTone"] => {
-    if (onFooter || scroll < heroBox.height * 0.5) return null;
-    return scroll + 34 > workBox.top ? toneAt(scroll + 34) : "paper";
+  /** The menu takes the colour of what passes under it, and none over the skin. */
+  const headerTone = ({ scroll }: Frame, progress: number, state: WaysState): FrameResult["headerTone"] => {
+    const under = scroll + MENU_MIDDLE_PX;
+    if (under > footerTop) return null;
+    if (under > workBox.top) return toneAt(under);
+    if (!ways.pinned) return under > ways.box.top ? "night" : under > statementBox.top ? "paper" : null;
+    if (state.leaving > TEXT_UNDER_MENU_AT) return "night";
+    if (state.inside && state.opened > SKIN_UNDER_MENU_AT) return null;
+    return progress > PAPER_UNDER_MENU_AT ? "paper" : null;
   };
 
   const trackTone = ({ scroll, height, onFooter }: Frame, progress: number, state: WaysState): FrameResult["trackTone"] => {
@@ -158,12 +167,14 @@ function createHomeScene(tools: SceneTools): PageScene {
       const progress = still ? 0 : progressAlong(trail, 0, heroBox.height - height);
       const state = ways.update(frame);
       moveContent(frame, progress);
-      setFlag(header, "data-gone", headerHidden(frame, progress));
+      setFlag(header, "data-gone", !ready);
+      // The scenes fill the screen with lit skin: there the menu needs its shade.
+      setFlag(header, "data-bare", !state.inside && progress < 0.02);
       aimSkin(frame, state);
 
       const skinVisible = state.inside ? state.area !== null && state.light > 0 : scroll < heroBox.height - height * 0.4 || onFooter;
       return {
-        headerTone: headerTone(frame),
+        headerTone: headerTone(frame, progress, state),
         trackTone: trackTone(frame, progress, state),
         skin: skinVisible
           ? {

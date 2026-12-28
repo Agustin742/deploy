@@ -54,6 +54,7 @@ export function CareerPage({ buy }: { buy: BuyPlan }) {
       }
     >
       <Hero />
+      <Steps />
       <Tool />
       <section className={styles.also}>
         <p>{CAREER_TOOL.also}</p>
@@ -86,24 +87,31 @@ function Hero() {
             }
           />
         </div>
-        <div className={styles.story} data-tone="blue">
-          <div className={styles.behindSpot} data-part="behind-spot">
-            <h2>{CAREER_COMPANION.title}</h2>
-            <p>{CAREER_COMPANION.lead}</p>
-          </div>
-          <ol className={styles.steps}>
-            {CAREER_STEPS.map(({ title, detail }) => (
-              <li key={title} data-part="step">
-                <div className={styles.stepText} data-part="step-text">
-                  <h3>{title}</h3>
-                  <p>{detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+        <div className={styles.behindSpot} data-part="behind-spot">
+          <h2>{CAREER_COMPANION.title}</h2>
+          <p>{CAREER_COMPANION.lead}</p>
         </div>
       </div>
     </section>
+  );
+}
+
+/** The blue the spot opened goes on here, with the three steps at once. */
+function Steps() {
+  return (
+    <>
+      <section className={styles.steps} data-tone="blue">
+        <ol>
+          {CAREER_STEPS.map(({ title, detail }) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className={styles.melt} data-tone="blue" aria-hidden="true" />
+    </>
   );
 }
 

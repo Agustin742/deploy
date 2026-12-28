@@ -22,7 +22,7 @@ export const SESSION_ACCESS_DAYS = 30;
 
 export const PLANS: Record<PlanId, Plan> = {
   /** One session with the founders, at the Argentine price of today's promotion (see offer/domain/prices.ts). */
-  session: { name: "Sesión de Deploy Your Career", amount: 51_000, charge: "once" },
+  session: { name: "Sesión de Deploy Your Career", amount: 75_000, charge: "once" },
   solo: { name: "Plataforma sin coach", amount: 25_000, charge: "monthly", trial: { frequency: 7, unit: "days" } },
   "coach-month": { name: "Plataforma para coaches", amount: 50_000, charge: "monthly", trial: { frequency: 1, unit: "months" } },
   "coach-year": { name: "Plataforma para coaches, un año", amount: 500_000, charge: "once" },
