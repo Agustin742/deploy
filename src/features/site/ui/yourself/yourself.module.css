@@ -1,6 +1,6 @@
 /*
  * Opening: a frog changes its skin. Before the movement starts, and without script, the four thoughts are a plain
- * coral block below the intro. Once the scene sets `data-armed`, they pile up behind the intro and each one is
+ * paper block below the intro. Once the scene sets `data-armed`, they pile up behind the intro and each one is
  * uncovered by a roll of skin that crosses the screen.
  */
 .hero[data-armed] {
@@ -23,7 +23,7 @@
 
 .says {
   padding: 10vh var(--pad);
-  background: var(--coral);
+  background: var(--paper);
 }
 .says li {
   display: flex;
@@ -97,7 +97,7 @@ section.method p {
   position: absolute;
   inset: 0;
   padding: inherit;
-  background: url(/site/skin-coral-letters.webp) var(--shift, 20%) 50% / 150% auto;
+  background: url(/site/skin-pale-letters.webp) var(--shift, 20%) 50% / 150% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

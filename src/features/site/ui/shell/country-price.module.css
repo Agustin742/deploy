@@ -2,8 +2,8 @@
   --accent: var(--lime);
   padding: clamp(130px, 26vh, 270px) var(--pad) clamp(100px, 20vh, 200px);
 }
-.price[data-accent="coral"] {
-  --accent: var(--coral);
+.price[data-accent="pale"] {
+  --accent: #fff;
 }
 .price > h2 {
   margin-bottom: 20px;

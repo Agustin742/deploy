@@ -12,6 +12,7 @@ import {
 } from "../motion/page-motion";
 import { createReading } from "../motion/reading";
 import { SkinMotion } from "../motion/skin-motion";
+import { createTopicLetters } from "./topic-letters";
 
 const NOWHERE: Box = { top: 0, height: 1 };
 
@@ -39,7 +40,8 @@ function createBusinessScene(tools: SceneTools): PageScene {
   const change = part("change");
   const handOver = part("hand-over");
   const tasks = parts("task");
-  const reading = createReading(tools);
+  const readings = parts("reading").map((section) => createReading(tools, undefined, section));
+  const topicLetters = createTopicLetters(tools);
 
   let heroBox = NOWHERE;
   let thoughtsBox = NOWHERE;
@@ -57,7 +59,8 @@ function createBusinessScene(tools: SceneTools): PageScene {
       const middle = thoughtBoxes[i].top + thoughtBoxes[i].height / 2 - trail;
       setFlag(thought, "data-lit", still || (middle < height * 0.72 && middle > height * 0.12));
     });
-    reading.update(frame);
+    readings.forEach((reading) => reading.update(frame));
+    topicLetters.update(frame);
     const opened = still ? 1 : smooth(progressAlong(trail, changeBox.top - height * 0.95, height * 0.6));
     change.style.setProperty("--opened", String(opened));
     tasks.forEach((task, i) => {
@@ -72,7 +75,8 @@ function createBusinessScene(tools: SceneTools): PageScene {
       changeBox = boxOf(change);
       thoughtBoxes = thoughts.map(boxOf);
       taskBoxes = tasks.map(boxOf);
-      reading.measure();
+      readings.forEach((reading) => reading.measure());
+      topicLetters.measure();
     },
     frame(frame) {
       const { scroll, trail, height, narrow, onFooter } = frame;

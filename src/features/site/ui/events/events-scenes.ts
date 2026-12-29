@@ -5,7 +5,7 @@ import { setFlag, type Box, type Frame, type SceneTools } from "../motion/page-m
 import { createAlmanac, type Almanac } from "./almanac";
 
 /** Colour of the wall behind each kind of leaf. */
-const WALLS: Record<LeafKind, SectionTone> = { classic: "blue", airmail: "coral", squared: "lime", frog: "paper" };
+const WALLS: Record<LeafKind, SectionTone> = { classic: "blue", airmail: "night", squared: "lime", frog: "paper" };
 const EMPTY_WALL: SectionTone = "paper";
 
 /** The pinned wall with the calendar: each gesture takes one leaf off. The list arrives later than the page, so it is looked up when measuring. */

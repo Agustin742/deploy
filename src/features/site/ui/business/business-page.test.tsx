@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import { WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
 import { BUSINESS_AUDIENCE, BUSINESS_HAND_OVER, BUSINESS_PROGRAM, BUSINESS_QUESTIONS } from "../../domain/business-content";
+import { TEAM_OFFER, TEAM_QUESTIONS, TEAM_TOPICS } from "../../domain/team-content";
 import { BusinessPage } from "./business-page";
 
 describe("BusinessPage", () => {
@@ -29,7 +30,7 @@ describe("BusinessPage", () => {
     const { container } = render(<BusinessPage />);
     expect(container.querySelector("[data-armed]")).toBeNull();
     expect(container.textContent).toContain(BUSINESS_AUDIENCE.paragraphs[0]);
-    expect(container.querySelectorAll("details")).toHaveLength(BUSINESS_QUESTIONS.length);
+    expect(container.querySelectorAll("details")).toHaveLength(BUSINESS_QUESTIONS.length + TEAM_QUESTIONS.length);
   });
 
   it("opens one session at a time", () => {
@@ -39,6 +40,26 @@ describe("BusinessPage", () => {
     expect(opened()).toEqual(["true", "false", "false", "false", "false", "false"]);
     fireEvent.click(sessionButtons[3]);
     expect(opened()).toEqual(["false", "false", "false", "true", "false", "false"]);
+  });
+
+  it("leads from the first screen to the training for teams, which has its own chat", () => {
+    const { container } = render(<BusinessPage />);
+    const intro = within(container.querySelector<HTMLElement>('[data-part="intro"]')!);
+    expect(intro.getByRole("link", { name: "Ver la formación para equipos" }).getAttribute("href")).toBe("#equipo");
+    const team = within(container.querySelector<HTMLElement>("#equipo")!);
+    expect(team.getByRole("heading", { level: 2, name: TEAM_OFFER.title })).toBeTruthy();
+    const ask = screen.getByRole("link", { name: TEAM_OFFER.action });
+    expect(decodeURIComponent(ask.getAttribute("href") ?? "")).toContain("formación para mi equipo");
+  });
+
+  it("names each topic of the training as a whole, with its letters hidden from screen readers", () => {
+    render(<BusinessPage />);
+    for (const { title, description } of TEAM_TOPICS.topics) {
+      const letters = screen.getByRole("heading", { level: 3, name: title }).querySelectorAll("span");
+      expect(letters).toHaveLength(title.length);
+      letters.forEach((letter) => expect(letter.getAttribute("aria-hidden")).toBe("true"));
+      expect(screen.getByText(description)).toBeTruthy();
+    }
   });
 
   it("says who does each task the owner hands over, and lets them ask without the program", () => {

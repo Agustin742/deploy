@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   edgeLine,
   edgeWave,
-  isCoralAtCentre,
+  isPaperAtCentre,
   rollAt,
   rollEdgeX,
   ROLL_WINDOWS,
@@ -29,16 +29,16 @@ describe("rolls of skin", () => {
     expect(rollAt(50)).toEqual({ index: ROLL_WINDOWS.length - 1, progress: 1 });
   });
 
-  it("uncovers coral on even rolls and night on odd ones", () => {
+  it("uncovers paper on even rolls and night on odd ones", () => {
     expect([0, 1, 2, 3].map(uncoversNight)).toEqual([false, true, false, true]);
   });
 
   it("tells the colour in the middle of the screen once the edge has passed it", () => {
-    expect(isCoralAtCentre({ index: -1, progress: 0 })).toBe(false);
-    expect(isCoralAtCentre({ index: 0, progress: 0.2 })).toBe(false);
-    expect(isCoralAtCentre({ index: 0, progress: 0.8 })).toBe(true);
-    expect(isCoralAtCentre({ index: 1, progress: 0.2 })).toBe(true);
-    expect(isCoralAtCentre({ index: 1, progress: 0.8 })).toBe(false);
+    expect(isPaperAtCentre({ index: -1, progress: 0 })).toBe(false);
+    expect(isPaperAtCentre({ index: 0, progress: 0.2 })).toBe(false);
+    expect(isPaperAtCentre({ index: 0, progress: 0.8 })).toBe(true);
+    expect(isPaperAtCentre({ index: 1, progress: 0.2 })).toBe(true);
+    expect(isPaperAtCentre({ index: 1, progress: 0.8 })).toBe(false);
   });
 });
 

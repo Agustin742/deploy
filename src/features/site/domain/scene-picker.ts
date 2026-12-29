@@ -119,7 +119,7 @@ export class ScenePicker {
 }
 
 /** Seconds each scene stays at least, from the small picture on. */
-const MINIMUM_STAY = [0, 1.1, 0.8, 0.8, 0.8];
+const MINIMUM_STAY = [0, 1.1, 0.8, 0.8];
 
 /** Follows the picked scene one at a time, and keeps each one long enough to be seen. */
 export class SceneSequence {

@@ -2,24 +2,23 @@ import type { SkinTone } from "../../domain/tones";
 import { glslPalette, SKIN_GLSL } from "./skin-glsl";
 
 /** Order of the colours inside `uToneMix`. */
-export const HOME_TONES: readonly SkinTone[] = ["blue", "lime", "pale", "coral"];
+export const HOME_TONES: readonly SkinTone[] = ["blue", "lime", "pale"];
 
 /** A round body that changes colour, place and size, and whose spots can turn into the white page. */
 export const HOME_SKIN = /* glsl */ `${SKIN_GLSL}
 uniform vec3 uBody;        // centre and radius
 uniform vec2 uLightSource; // direction the light comes from
-uniform vec4 uToneMix;     // how much of each colour: ${HOME_TONES.join(", ")}
+uniform vec3 uToneMix;     // how much of each colour: ${HOME_TONES.join(", ")}
 uniform float uPaper;      // 0 skin, 1 white page
 
 Palette mixedPalette() {
   Palette a = ${glslPalette(HOME_TONES[0])};
   Palette b = ${glslPalette(HOME_TONES[1])};
   Palette c = ${glslPalette(HOME_TONES[2])};
-  Palette d = ${glslPalette(HOME_TONES[3])};
   return Palette(
-    uToneMix.x * a.dark + uToneMix.y * b.dark + uToneMix.z * c.dark + uToneMix.w * d.dark,
-    uToneMix.x * a.base + uToneMix.y * b.base + uToneMix.z * c.base + uToneMix.w * d.base,
-    uToneMix.x * a.light + uToneMix.y * b.light + uToneMix.z * c.light + uToneMix.w * d.light
+    uToneMix.x * a.dark + uToneMix.y * b.dark + uToneMix.z * c.dark,
+    uToneMix.x * a.base + uToneMix.y * b.base + uToneMix.z * c.base,
+    uToneMix.x * a.light + uToneMix.y * b.light + uToneMix.z * c.light
   );
 }
 

@@ -18,7 +18,7 @@ interface SiteMenuProps {
 
 const needOf = (id: string) => HOME_WAYS.find(({ service }) => service.id === id)!.title.join(" ");
 
-/** The four services in the middle and the page's own links at the side. Without room for both, one button opens them all. */
+/** The three services in the middle and the page's own links at the side. Without room for both, one button opens them all. */
 export function SiteMenu({ sections, pricesHref, appLink }: SiteMenuProps) {
   const path = usePathname();
   const panel = useRef<HTMLDialogElement>(null);

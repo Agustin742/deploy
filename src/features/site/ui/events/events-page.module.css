@@ -18,9 +18,9 @@
   --wall: var(--blue);
   --on-wall: #fff;
 }
-.events[data-wall="coral"] {
-  --wall: var(--coral);
-  --on-wall: var(--ink);
+.events[data-wall="night"] {
+  --wall: var(--night);
+  --on-wall: #fff;
 }
 .events[data-wall="lime"] {
   --wall: var(--lime);

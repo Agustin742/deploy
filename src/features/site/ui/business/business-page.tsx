@@ -11,6 +11,7 @@ import {
   BUSINESS_THOUGHTS,
 } from "../../domain/business-content";
 import { SITE_CONTACT } from "../../domain/contact";
+import { TEAM_ID, TEAM_OFFER, TEAM_QUESTIONS } from "../../domain/team-content";
 import { Cta, Intro, Questions, Reading } from "../shell/sections";
 import { People } from "../shell/people";
 import { SitePage, type SectionLink } from "../shell/site-page";
@@ -18,15 +19,17 @@ import shell from "../shell/site.module.css";
 import { BusinessMotion } from "./business-motion";
 import styles from "./business.module.css";
 import { ProgramSessions } from "./program-sessions";
+import { TeamOffer } from "./team-offer";
 
 const SECTIONS: SectionLink[] = [
   { href: "#programa", label: "El programa" },
+  { href: `#${TEAM_ID}`, label: "Para equipos" },
   { href: "#soltar", label: "Soltar tareas" },
 ];
 
 const bookCall = <Cta link={SITE_CONTACT.business}>{BUSINESS_HERO.action}</Cta>;
 
-/** /negocios: the program for business owners, and the tasks an owner can hand over. */
+/** /negocios: the program for business owners, the training for their teams, and the tasks an owner can hand over. */
 export function BusinessPage() {
   return (
     <SitePage
@@ -43,7 +46,18 @@ export function BusinessPage() {
     >
       <section className={styles.hero} data-part="hero">
         <div className={shell.stage}>
-          <Intro serviceName="Deploy Your Business" {...BUSINESS_HERO} action={bookCall} />
+          <Intro
+            serviceName="Deploy Your Business"
+            {...BUSINESS_HERO}
+            action={
+              <>
+                {bookCall}
+                <a href={`#${TEAM_ID}`} className={styles.toTeam}>
+                  {TEAM_OFFER.shortcut}
+                </a>
+              </>
+            }
+          />
         </div>
       </section>
       <Thoughts />
@@ -55,9 +69,10 @@ export function BusinessPage() {
         <ProgramSessions sessions={BUSINESS_PROGRAM.sessions} />
       </section>
       <Price />
+      <TeamOffer />
       <HandOver />
       <People {...BUSINESS_PEOPLE} />
-      <Questions questions={BUSINESS_QUESTIONS} />
+      <Questions questions={[...BUSINESS_QUESTIONS, ...TEAM_QUESTIONS]} />
     </SitePage>
   );
 }

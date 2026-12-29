@@ -15,8 +15,7 @@ const untilAllSeen = (text: Box, screen: number): Stretch => ({
 const WORDS_PER_SECOND = 34;
 
 /** Lights the words of a `Reading` section one by one as it goes up the screen, never all at once. */
-export function createReading({ part, boxOf, still }: SceneTools, stretchOf = untilAllSeen) {
-  const section = part("reading");
+export function createReading({ part, boxOf, still }: SceneTools, stretchOf = untilAllSeen, section = part("reading")) {
   const words = [...section.querySelectorAll<HTMLElement>("p > span")];
   let text: Box = { top: 0, height: 1 };
   let reached = 0;

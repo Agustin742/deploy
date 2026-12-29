@@ -9,17 +9,16 @@ afterEach(cleanup);
 const SERVICES = [
   ["Your Career", "/empleo"],
   ["Your Business", "/negocios"],
-  ["Your Team", "/equipos-ia"],
   ["Yourself", "/personal"],
 ];
 const renderMenu = () => render(<SiteMenu sections={[{ href: "#programa", label: "El programa" }]} pricesHref="#precio" appLink />);
 
 describe("SiteMenu", () => {
-  it("has the four services in the middle, and marks the one on screen", () => {
+  it("has the three services in the middle, and marks the one on screen", () => {
     renderMenu();
     const links = within(screen.getByRole("navigation", { name: "Servicios" })).getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(SERVICES);
-    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null]);
   });
 
   it("opens on phones with every link, and says who each service is for", () => {

@@ -74,7 +74,7 @@
   color: var(--muted);
 }
 .info ul[data-has="false"] svg {
-  stroke: var(--coral);
+  stroke: var(--muted);
 }
 
 .pay,

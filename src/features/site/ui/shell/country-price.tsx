@@ -17,7 +17,7 @@ interface CountryPriceProps {
   /** What the price pays for; the country completes the sentence. */
   title: string;
   prices: readonly CountryPriceOption[];
-  tone: "lime" | "coral";
+  tone: "lime" | "pale";
   children: ReactNode;
 }
 

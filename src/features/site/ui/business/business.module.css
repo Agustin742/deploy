@@ -1,6 +1,17 @@
 .hero {
   height: 210vh;
 }
+/* The second offer, one step below the button of the first */
+.toTeam {
+  display: inline-block;
+  padding: 18px 0;
+  margin-left: 28px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.toTeam:hover {
+  color: var(--lime);
+}
 
 /* What they think: flat lime, melted out of the skin */
 .thoughts {
@@ -317,6 +328,11 @@
 }
 
 @media (max-width: 820px) {
+  .toTeam {
+    display: block;
+    margin: 0;
+    padding: 12px 0 0;
+  }
   .thoughts li:nth-child(even) {
     width: auto;
     margin-left: 12vw;

@@ -29,7 +29,7 @@ const SECTIONS: SectionLink[] = [
   { href: "/eventos", label: "Eventos" },
 ];
 
-/** Home of Somos Deploy: who we are, and the way to each of the four services. */
+/** Home of Somos Deploy: who we are, and the way to each of the three services. */
 export function HomePage({ events }: { events?: ReactNode }) {
   return (
     <SitePage

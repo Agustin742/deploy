@@ -2,23 +2,22 @@ import { EVENTS_PATH } from "@/features/events/domain/paths";
 import type { SkinTone } from "./tones";
 
 export interface SiteService {
-  id: "business" | "team" | "career" | "yourself";
+  id: "business" | "career" | "yourself";
   name: string;
   path: string;
   /** Colour of the skin that opens the page. */
   tone: SkinTone;
 }
 
-/** The four services, in the order the home shows them. */
+/** The three services, in the order the home shows them. */
 export const SITE_SERVICES: readonly SiteService[] = [
   { id: "business", name: "Deploy Your Business", path: "/negocios", tone: "lime" },
-  { id: "team", name: "Deploy Your Team", path: "/equipos-ia", tone: "pale" },
   { id: "career", name: "Deploy Your Career", path: "/empleo", tone: "blue" },
-  { id: "yourself", name: "Deploy Yourself", path: "/personal", tone: "coral" },
+  { id: "yourself", name: "Deploy Yourself", path: "/personal", tone: "pale" },
 ];
 
 /** The order of the menu, where the name goes without "Deploy". */
-export const MENU_SERVICES = (["career", "business", "team", "yourself"] as const).map((id) => {
+export const MENU_SERVICES = (["career", "business", "yourself"] as const).map((id) => {
   const service = SITE_SERVICES.find((one) => one.id === id)!;
   return { ...service, shortName: service.name.replace("Deploy ", "") };
 });

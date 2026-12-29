@@ -9,7 +9,7 @@ import styles from "./home.module.css";
 const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
 const ROTATION_MS = 4200;
 
-/** 0 is the name of the company; 1 to 4 are the needs, in the order of the links. */
+/** 0 is the name of the company; 1 to 3 are the needs, in the order of the links. */
 const PHRASES: { title: readonly string[]; aside: string }[] = [
   HOME_NAME,
   ...HOME_WAYS.map(({ thought, service }) => ({ title: serviceTitle(service.name), aside: thought })),

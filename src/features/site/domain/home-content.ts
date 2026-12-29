@@ -20,13 +20,7 @@ const NEEDS: Record<(typeof SITE_SERVICES)[number]["id"], Need> = {
     id: "tengo-un-negocio",
     title: ["Tengo un", "negocio"],
     thought: "Delego, y después reviso todo yo.",
-    offer: "Ocho semanas uno a uno para soltar lo que hoy depende solo de vos.",
-  },
-  team: {
-    id: "mi-equipo-usa-ia",
-    title: ["Mi equipo", "usa IA"],
-    thought: "Tienen miedo de que la IA los reemplace.",
-    offer: "Formación en comunicación, criterio y trabajo en equipo.",
+    offer: "Ocho semanas uno a uno para soltar lo que hoy depende solo de vos. Y formación para tu equipo, si empezó a usar IA.",
   },
   career: {
     id: "busco-trabajo",
@@ -88,8 +82,7 @@ const inCountry = <T extends { country: string }>(prices: readonly T[], country:
 export function homePrices(country: string) {
   const prices: Record<(typeof SITE_SERVICES)[number]["id"], { amount: string; detail: string; section: string }> = {
     career: { amount: inCountry(SESSION_PRICES, country).promo, detail: "por sesión", section: "#precios" },
-    business: { amount: `${BUSINESS_PRICE.currency} ${BUSINESS_PRICE.amount}`, detail: "el programa de ocho semanas", section: "#precio" },
-    team: { amount: "A medida", detail: "según las personas y los encuentros", section: "" },
+    business: { amount: `${BUSINESS_PRICE.currency} ${BUSINESS_PRICE.amount}`, detail: "el programa de ocho semanas; la formación para equipos, a medida", section: "#precio" },
     yourself: { amount: inCountry(YOURSELF_PRICE.prices, country).amount, detail: "las cuatro sesiones", section: "#precio" },
   };
   return MENU_SERVICES.map(({ id, name, path }) => {
@@ -114,6 +107,6 @@ export const HOME_TEAM = {
 
 export const HOME_CLOSING = {
   title: "¿No sabés por dónde empezar?",
-  lead: "Contanos tu caso y te decimos cuál de los cuatro caminos te sirve. O si no te sirve ninguno.",
+  lead: "Contanos tu caso y te decimos cuál de los tres caminos te sirve. O si no te sirve ninguno.",
   action: "Escribinos por WhatsApp",
 };

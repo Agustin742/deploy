@@ -7,7 +7,8 @@ import { canonicalHostRedirects } from "./src/shared/config/canonical-host.mjs";
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   async redirects() {
-    return canonicalHostRedirects();
+    // The training for teams had its own page before it became part of Deploy Your Business.
+    return [...canonicalHostRedirects(), { source: "/equipos-ia", destination: "/negocios#equipo", permanent: true }];
   },
   cacheComponents: true,
   partialPrefetching: true,

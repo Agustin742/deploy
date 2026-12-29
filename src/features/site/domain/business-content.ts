@@ -133,12 +133,12 @@ export const BUSINESS_PEOPLE = {
     {
       ...FRANCISCA,
       description:
-        "Psicóloga, recruiter IT y coach laboral. Da las seis sesiones. También emprende, y sabe lo que pesa cargar con todo.",
+        "Psicóloga, recruiter IT y coach laboral. Da las seis sesiones y trabaja con los equipos cómo se hablan y cómo deciden. También emprende, y sabe lo que pesa cargar con todo.",
     },
     {
       ...AGUSTIN,
       description:
-        "AI engineer. Hace el software de Deploy. Mira qué tareas te sacan tiempo y arma lo que las resuelve: un lugar propio para vender, respuestas que salen solas o una automatización.",
+        "AI engineer. Hace el software de Deploy. Mira qué tareas te sacan tiempo y arma lo que las resuelve: un lugar propio para vender, respuestas que salen solas o una automatización. En la formación, muestra qué hace bien la IA y cómo revisar lo que devuelve.",
     },
   ],
 };
@@ -169,5 +169,5 @@ export const BUSINESS_QUESTIONS = [
 
 export const BUSINESS_CLOSING = {
   title: "Charlemos 15 minutos",
-  lead: "Nos contás cómo está tu negocio hoy y te decimos con sinceridad si el programa es para vos. Sin compromiso.",
+  lead: "Nos contás cómo está tu negocio o tu equipo hoy y te decimos con sinceridad si podemos ayudarte. Sin compromiso.",
 };

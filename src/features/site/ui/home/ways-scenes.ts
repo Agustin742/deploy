@@ -26,7 +26,7 @@ export interface WaysState {
 
 const OUTSIDE: WaysState = { inside: false, opened: 0, scene: -1, atLast: false, leaving: 0, light: 1, area: null };
 
-/** The four needs: the screen stays, and everything on it changes with the scroll. */
+/** The needs: the screen stays, and everything on it changes with the scroll. */
 export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: SceneTools) {
   const section = part("ways");
   const picture = part("ways-picture");

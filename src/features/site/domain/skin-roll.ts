@@ -32,11 +32,11 @@ export function rollAt(screens: number): Roll {
   return { index, progress: smooth(clamp((screens - start) / (end - start))) };
 }
 
-/** Which skin each roll uncovers: coral on the even ones, night on the odd ones. */
+/** Which skin each roll uncovers: paper on the even ones, night on the odd ones. */
 export const uncoversNight = (rollIndex: number): boolean => rollIndex % 2 === 1;
 
-/** True when the middle of the screen is coral: the scrollbar takes the same colour. */
-export function isCoralAtCentre({ index, progress }: Roll): boolean {
+/** True when the middle of the screen is paper: the scrollbar takes the same colour. */
+export function isPaperAtCentre({ index, progress }: Roll): boolean {
   if (index < 0) return false;
   return progress > 0.5 ? !uncoversNight(index) : uncoversNight(index);
 }

@@ -26,7 +26,6 @@ export function heroPose(way: number, aspect: number): SkinPose {
     { zoom: 1.25, spotSize: 0.85, pan: [3.4, 5.2] },
     { zoom: 0.85, spotSize: 1.1, pan: [2.6, 5.3] },
     { zoom: 1.08, spotSize: 0.6, pan: [3.5, 4.7] },
-    { zoom: 0.95, spotSize: 0.9, pan: [2.9, 4.6] },
   ] as const;
   return { ...skins[way], body, light: FROM_ABOVE, tone: "blue" };
 }
@@ -35,19 +34,17 @@ export function heroPose(way: number, aspect: number): SkinPose {
 export function fullPose(aspect: number, last: boolean): SkinPose {
   const body = aspect > 1 ? ([0, -0.2, 1.7] as const) : ([0.1, -0.1, 1.7] as const);
   return last
-    ? { zoom: 1, spotSize: 0.85, pan: [5.6, 5.1], body, light: FROM_ABOVE, tone: "coral" }
+    ? { zoom: 1, spotSize: 0.85, pan: [5.6, 5.1], body, light: FROM_ABOVE, tone: "pale" }
     : { zoom: 1, spotSize: 1, pan: [3, 5], body, light: FROM_ABOVE, tone: "blue" };
 }
 
 export function scenePose(index: number, aspect: number): SkinPose {
   const wide = aspect > 1;
   const light = wide ? FROM_ABOVE : FROM_BELOW;
-  const aside = narrowing(aspect) * 0.6;
   const poses: SkinPose[] = [
     { zoom: 1.1, spotSize: 0.85, pan: [3.9, 5.3], body: wide ? [aspect * 0.52, 0.12, 0.74] : [0.22, 0.62, 0.6], light, tone: "lime" },
-    { zoom: 0.88, spotSize: 1.05, pan: [4.3, 5.5], body: wide ? [-aspect * 0.5 - aside, -0.12, 0.8] : [-0.25, 0.66, 0.66], light, tone: "pale" },
     { zoom: 1.05, spotSize: 0.7, pan: [4.7, 5.3], body: wide ? [0.12 * aspect, -1.42, 1.42] : [0.1, 1, 0.92], light, tone: "blue" },
-    { zoom: 0.95, spotSize: 0.9, pan: [5.1, 5.1], body: wide ? [-aspect * 0.56, 0.16, 0.78] : [-0.2, 0.64, 0.62], light, tone: "coral" },
+    { zoom: 0.95, spotSize: 0.9, pan: [5.1, 5.1], body: wide ? [-aspect * 0.56, 0.16, 0.78] : [-0.2, 0.64, 0.62], light, tone: "pale" },
   ];
   return poses[index];
 }

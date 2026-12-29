@@ -3,7 +3,7 @@
 import { clamp, mix, progressAlong, smooth } from "../../domain/motion";
 import {
   edgeLine,
-  isCoralAtCentre,
+  isPaperAtCentre,
   PARKED_EDGE,
   rollAt,
   rollEdgeX,
@@ -42,7 +42,7 @@ function bodyShape({ narrow, onFooter, halfWidth, halfHeight }: Frame): number[]
 /** How far the old skin has come off: it goes as the opening scrolls, and is gone on the footer. */
 function shedAmount({ narrow, onFooter, halfWidth }: Frame, screens: number): number {
   if (onFooter) return -9;
-  const atRest = narrow ? 0 : halfWidth * 0.86;
+  const atRest = narrow ? -0.25 : halfWidth * 0.58;
   return mix(atRest, narrow ? -0.9 : -0.05, smooth(clamp(screens / 0.6)));
 }
 
@@ -110,10 +110,12 @@ function createYourselfScene(tools: SceneTools): PageScene {
 
       const bodyShown = onFooter || roll.index <= 0;
       const skinVisible = inOpening || onFooter;
-      const overCoral = !still && !onFooter && inOpening && isCoralAtCentre(roll);
+      const overPaper = !still && !onFooter && inOpening && isPaperAtCentre(roll);
+      // The shade of the menu is for the skin: once a roll has left only paper, the menu is paper too.
+      const rollUnderMenu = roll.progress > 0.1 && roll.progress < 0.9;
       return {
-        headerTone: skinVisible ? null : "night",
-        trackTone: overCoral ? "coral" : "night",
+        headerTone: !skinVisible ? "night" : overPaper && !rollUnderMenu ? "paper" : null,
+        trackTone: overPaper ? "paper" : "night",
         skin: skinVisible
           ? {
               uniforms: {

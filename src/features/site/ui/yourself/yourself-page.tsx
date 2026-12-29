@@ -54,7 +54,7 @@ export function YourselfPage() {
         id="precio"
         title={YOURSELF_PRICE.title}
         prices={PRICES}
-        tone="coral"
+        tone="pale"
       >
         <div>
           <p>{YOURSELF_PRICE.terms}</p>
@@ -64,7 +64,7 @@ export function YourselfPage() {
           {askOnWhatsapp}
         </div>
       </CountryPrice>
-      <FranciscaSection image="/site/skin-coral.webp" paragraphs={YOURSELF_PERSON} />
+      <FranciscaSection image="/site/skin-pale.webp" paragraphs={YOURSELF_PERSON} />
       <Questions questions={YOURSELF_QUESTIONS} />
     </SitePage>
   );

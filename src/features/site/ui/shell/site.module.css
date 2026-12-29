@@ -6,7 +6,6 @@
   --night: #03040c;
   --blue: #253ff6;
   --lime: #dcf166;
-  --coral: #ff7448;
   --paper: #f4f5f7;
   --ink: #10121f;
   --soft: #565b70;
@@ -82,9 +81,6 @@ html:has(.site)[data-site-track="lime"] {
 html:has(.site)[data-site-track="blue"] {
   --track: #253ff6;
 }
-html:has(.site)[data-site-track="coral"] {
-  --track: #ff7448;
-}
 html:has(.site)[data-site-track]::-webkit-scrollbar {
   width: 12px;
 }
@@ -150,10 +146,6 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
 }
 .header[data-tone="blue"] {
   background: var(--blue);
-}
-.header[data-tone="coral"] {
-  background: var(--coral);
-  color: var(--ink);
 }
 .header[data-tone="paper"] {
   background: var(--paper);

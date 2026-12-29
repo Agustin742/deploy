@@ -10,6 +10,8 @@ const SECTIONS = new Map([
   ["#servicios", "/empleo#servicios"],
   ["#preguntas", "/empleo#preguntas"],
   ["#acompanamiento", "/empleo"],
+  // The need the home had before the training for teams became part of Deploy Your Business.
+  ["#mi-equipo-usa-ia", "/negocios#equipo"],
 ]);
 
 export const newHomeOf = (hash: string): string | null => SECTIONS.get(hash) ?? null;

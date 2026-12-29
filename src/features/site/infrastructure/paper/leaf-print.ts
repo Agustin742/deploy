@@ -16,7 +16,6 @@ const HEIGHT = Math.round(WIDTH * SHEET_HEIGHT);
 const INK = "#10121f";
 const BLUE = "#253ff6";
 const LIME = "#dcf166";
-const CORAL = "#ff7448";
 
 /** Back of the paper of each kind, in 0..1 RGB. */
 export const PAPER_BACKS: Record<LeafKind, readonly [number, number, number]> = {
@@ -80,7 +79,7 @@ function classic(pen: Pen, { day, month, weekday, image }: LeafContent): void {
   g.fillStyle = "#f7f2e6";
   g.fillRect(0, 0, WIDTH, HEIGHT);
   speckle(g, 0.022);
-  g.fillStyle = CORAL;
+  g.fillStyle = LIME;
   g.fillRect(0, 0, WIDTH, 220);
   write(pen, month, WIDTH / 2, 178, { size: 118, color: INK, align: "center" });
   const size = image ? 560 : 760;
@@ -100,7 +99,7 @@ function airmail(pen: Pen, { day, month, weekday, image }: LeafContent): void {
   g.rect(46, 46, WIDTH - 92, HEIGHT - 92);
   g.clip("evenodd");
   for (let i = -20; i < 40; i++) {
-    g.fillStyle = i % 2 ? CORAL : BLUE;
+    g.fillStyle = i % 2 ? LIME : BLUE;
     g.beginPath();
     g.moveTo(i * 116, HEIGHT);
     g.lineTo(i * 116 + 58, HEIGHT);

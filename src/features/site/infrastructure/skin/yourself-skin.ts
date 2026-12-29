@@ -17,11 +17,9 @@ const EDGE_WAVE_GLSL = `float edgeWave(float y) {
  */
 export const YOURSELF_SKIN = /* glsl */ `${SKIN_GLSL}
 uniform vec4 uBody;       // centre and half size of the body
-uniform vec3 uRoll;       // edge of the roll that crosses, its width, 1 when it uncovers night instead of coral
+uniform vec3 uRoll;       // edge of the roll that crosses, its width, 1 when it uncovers night instead of paper
 uniform float uShed;      // how far the old skin has come off
 uniform float uBodyOn;    // 1 while the body is on screen, so the hand follows the pointer
-
-const vec3 CORAL = vec3(1., .455, .282);
 
 ${EDGE_WAVE_GLSL}
 
@@ -44,8 +42,8 @@ void main() {
   float rollWidth = uRoll.y;
   float edgeDistance = point.x - uRoll.x - edgeWave(point.y);
   bool nightAhead = uRoll.z > .5;
-  vec3 ahead = nightAhead ? NIGHT : CORAL;
-  vec3 behind = nightAhead ? CORAL : NIGHT;
+  vec3 ahead = nightAhead ? NIGHT : PAPER;
+  vec3 behind = nightAhead ? PAPER : NIGHT;
 
   if (edgeDistance > 0.) {
     gl_FragColor = vec4(shaded(ahead, edgeDistance) + dither(), 1.);
@@ -94,7 +92,7 @@ void main() {
     presence = 1.;
   }
 
-  Palette palette = ${glslPalette("coral")};
+  Palette palette = ${glslPalette("pale")};
   float rim = 0.;
   if (!inRoll) {
     /* the old skin is still on to the left of a torn edge */
