@@ -6,16 +6,18 @@ import { SESSION_ACCESS_DAYS } from "@/features/payments/domain/plans";
 export const CAREER_SERVICE_NAME = "Deploy Your Career";
 
 export const CAREER_HERO = {
-  title: "Te acompañamos a buscar trabajo.",
-  lead: "Sesiones uno a uno con una persona que conoce el mercado y una herramienta para seguir tus postulaciones, tu plan y tus tareas. Para cualquier rubro, en toda Latinoamérica.",
+  title: "Tu carrera merece una estrategia.",
+  lead: "Un especialista te acompaña a encontrar trabajo o a crecer en el tuyo, con psicología aplicada y tecnología propia.",
   action: "Escribinos por WhatsApp",
   signIn: "Ya tengo cuenta",
-  note: "La primera revisión de tu CV y tu LinkedIn es gratis.",
 };
 
 export const CAREER_COMPANION = {
-  title: "Una persona te acompaña en cada paso",
-  lead: "Tu mentor/a conoce el mercado laboral y sigue tu búsqueda con vos. La herramienta ordena los datos; las decisiones las charlan entre personas.",
+  title: "Tecnología para avanzar. Criterio humano para decidir.",
+  paragraphs: [
+    "Combinamos el acompañamiento de un especialista en desarrollo profesional con nuestro propio software de gestión de carrera.",
+    "Analizamos tu contexto, identificamos oportunidades y diseñamos una estrategia personalizada para que cada decisión profesional tenga un propósito.",
+  ],
 };
 
 export interface CareerStep {
@@ -23,23 +25,53 @@ export interface CareerStep {
   detail: string;
 }
 
-export const CAREER_STEPS: readonly CareerStep[] = [
-  {
-    title: "Agendás una sesión",
-    detail:
-      "Elegís un horario libre en la agenda de tu mentor/a y lo confirma. Hablan de dónde estás y qué sigue.",
-  },
-  {
-    title: "Te deja tareas concretas",
-    detail:
-      "Después de la sesión te carga tareas con pasos. Vas tildando cada paso y le mandás lo que te pide.",
-  },
-  {
-    title: "Te sigue de cerca",
-    detail:
-      "Ve cómo avanzan tus postulaciones y tus tareas. Si pedís ayuda o te quedás sin movimiento, te escribe.",
-  },
-];
+/** How the accompaniment works. */
+export const CAREER_STEPS = {
+  title: "De la incertidumbre a una estrategia profesional",
+  steps: [
+    {
+      title: "Comprendemos tu punto de partida",
+      detail:
+        "Analizamos tu trayectoria, tus competencias, tus objetivos, valores, motivaciones y las barreras que pueden estar condicionando tu crecimiento profesional.",
+    },
+    {
+      title: "Diseñamos tu estrategia",
+      detail:
+        "Analizamos cómo tus decisiones, comportamientos y contexto influyen en tu desarrollo profesional. A partir de la psicología conductual, diseñamos intervenciones estratégicas que favorezcan la adquisición de habilidades y el avance hacia tus objetivos.",
+    },
+    {
+      title: "Acompañamos tu evolución",
+      detail:
+        "A través de nuestra plataforma, hacemos seguimiento de tu progreso, identificamos dificultades y ajustamos la estrategia cuando es necesario.",
+    },
+  ] satisfies CareerStep[],
+};
+
+/** What is worked on, stage by stage, and what each one leaves. */
+export const CAREER_PATH = {
+  title: "Tu próximo movimiento profesional empieza por conocerte",
+  lead: "Un proceso de autoconocimiento y desarrollo profesional que integra psicología conductual, empleabilidad y tecnología.",
+  resultLabel: "Resultado:",
+  stages: [
+    {
+      title: "Diagnóstico profesional",
+      detail:
+        "Comprendemos tu trayectoria, tus objetivos, tu contexto y los patrones de comportamiento que pueden estar facilitando o dificultando tu crecimiento.",
+      result: "mapa de situación y prioridades profesionales.",
+    },
+    {
+      title: "Propuesta de valor",
+      detail:
+        "Identificamos tus competencias, fortalezas, logros y diferenciales para construir una propuesta de valor respaldada por tu experiencia.",
+      result: "claridad sobre tu identidad y diferencial profesional.",
+    },
+    {
+      title: "Estrategia de carrera",
+      detail:
+        "Integramos lo trabajado en un plan de acción con objetivos, prioridades, indicadores de progreso y próximos movimientos profesionales.",
+    },
+  ] satisfies (CareerStep & { result?: string })[],
+};
 
 export interface ToolScreen {
   title: string;
@@ -47,87 +79,96 @@ export interface ToolScreen {
   image: string;
   width: number;
   height: number;
+  /** Degrees the sheet lies turned on the pile. */
+  tilt: number;
 }
 
 export const CAREER_TOOL = {
-  title: "Toda tu búsqueda en un solo lugar",
-  lead: "La herramienta viene incluida con cada sesión. También podés usarla por tu cuenta.",
+  title: "Tu centro de operaciones profesionales",
+  paragraphs: [
+    "Dejá de gestionar tu carrera entre planillas, notas, correos y conversaciones dispersas.",
+    "Centralizá tu búsqueda laboral, analizá oportunidades y tomá decisiones con información organizada desde una única plataforma.",
+  ],
   screens: [
     {
-      title: "Tareas",
-      detail: "Lo que te dejó tu mentor/a, dividido en pasos.",
-      image: "/site/tool-tasks.webp",
-      width: 938,
-      height: 632,
-    },
-    {
-      title: "Cargar",
-      detail: "Pegás el link y el texto de la oferta. La coincidencia con tu CV se calcula mientras pegás.",
+      title: "Inteligencia de oportunidades",
+      detail: "Estimá la coincidencia entre tu perfil y las ofertas laborales.",
       image: "/site/tool-add.webp",
       width: 966,
       height: 504,
+      tilt: -2,
     },
     {
-      title: "Resumen",
-      detail: "Cuántas postulaciones enviaste este mes, cuántas siguen en curso y cuántas te respondieron.",
-      image: "/site/tool-summary.webp",
-      width: 966,
-      height: 618,
-    },
-    {
-      title: "Pendientes",
-      detail:
-        "La app te pregunta si te respondieron o cómo te fue en la entrevista. Contestás con un toque y queda al día.",
+      title: "Gestión de postulaciones",
+      detail: "Visualizá tus procesos de selección y su evolución.",
       image: "/site/tool-pending.webp",
       width: 966,
       height: 620,
+      tilt: 1.6,
+    },
+    {
+      title: "Planificación estratégica",
+      detail: "Organizá tus objetivos semanales y mensuales.",
+      image: "/site/tool-tasks.webp",
+      width: 938,
+      height: 632,
+      tilt: -1,
+    },
+    {
+      title: "Indicadores de progreso",
+      detail: "Comprendé qué está funcionando y qué necesitás ajustar.",
+      image: "/site/tool-summary.webp",
+      width: 966,
+      height: 618,
+      tilt: 2,
     },
   ] satisfies ToolScreen[],
-  also: "También arma tu CV en un PDF que los filtros de selección leen bien, lleva tu plan de la semana y del mes, y guarda tus contactos, tu actividad en LinkedIn y lo que preparás para cada entrevista.",
+  /** What it also does, without a picture. */
+  more: [
+    { title: "CV profesional", detail: "Generá un documento diseñado para facilitar su lectura por sistemas ATS." },
+    { title: "Networking", detail: "Registrá contactos y relaciones profesionales." },
+    { title: "Preparación de entrevistas", detail: "Centralizá la información relevante de cada proceso." },
+  ] satisfies CareerStep[],
+  close: "Usala de manera independiente o potenciá tu experiencia con el acompañamiento de un especialista.",
+  action: "Probá la plataforma gratis durante 7 días",
 };
 
 export interface ExtraService {
-  /** Name in the catalogue of the offer, the one the chat asks about. */
-  productName: string;
-  /** The word that is painted with the skin. */
+  /** The name that is painted with the skin. */
   word: string;
   detail: string;
 }
 
 export const CAREER_EXTRAS = {
-  title: "Si necesitás algo puntual",
-  lead: "Estos servicios se consultan aparte.",
-  action: "Consultar",
+  title: "Servicios especializados de empleabilidad",
+  lead: "Para quienes ya tienen claridad sobre sus objetivos y necesitan resolver un aspecto específico de su carrera.",
+  action: "Consultar por un servicio",
+  asksFor: "los servicios de empleabilidad",
   services: [
     {
-      productName: "Optimización de CV",
-      word: "CV",
-      detail:
-        "Tu CV redactado para el puesto que buscás, con las palabras clave que buscan los filtros de selección.",
+      word: "CV estratégico",
+      detail: "Redacción y optimización de tu currículum, alineado a tu propuesta de valor y mercado objetivo.",
     },
     {
-      productName: "Optimización de LinkedIn",
-      word: "LinkedIn",
-      detail:
-        "Un perfil que te encuentren los reclutadores: titular, extracto, experiencia y una estrategia de visibilidad.",
+      word: "LinkedIn Positioning",
+      detail: "Optimización de tu perfil y diseño de una estrategia de posicionamiento profesional.",
     },
     {
-      productName: "Preparación para entrevistas",
-      word: "Entrevistas",
-      detail: "Practicás con las preguntas frecuentes de tu rubro y te decimos qué mejorar de tus respuestas.",
+      word: "Strategic Networking",
+      detail: "Construcción de relaciones profesionales y estrategias de acercamiento a empresas y oportunidades.",
     },
     {
-      productName: "Estrategia de networking",
-      word: "Networking",
-      detail: "Un plan de contactos, con los mensajes y el seguimiento, para llegar a más oportunidades.",
+      word: "Interview Training",
+      detail: "Simulación de entrevistas, entrenamiento comunicacional y devolución personalizada.",
     },
   ] satisfies ExtraService[],
 };
 
-export const CAREER_GIFT = {
-  title: "Revisamos gratis tu CV y tu LinkedIn",
-  lead: "Una primera mirada para ver qué mejorar, con recomendaciones para empezar.",
-  action: "Pedir la revisión",
+export const CAREER_CALL = {
+  title: "Agendá tu llamada gratis",
+  lead: "Nos contás en qué momento de tu carrera estás y vemos cómo podemos acompañarte.",
+  action: "Agendar la llamada",
+  message: "Hola, quiero agendar mi llamada gratis de Deploy Your Career",
 };
 
 export const CAREER_QUESTIONS = [
@@ -183,7 +224,7 @@ export const CAREER_QUESTIONS = [
   {
     question: "¿Los servicios adicionales están incluidos?",
     answer:
-      "No, se consultan aparte. Escribinos por WhatsApp desde el botón Consultar del servicio que te interese y lo coordinamos.",
+      "No, se consultan aparte. Escribinos por WhatsApp y contanos cuál te interesa.",
   },
   {
     question: "¿Para quién es?",

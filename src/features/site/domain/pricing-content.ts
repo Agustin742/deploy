@@ -69,13 +69,13 @@ const yearSaving = PLANS["coach-month"].amount * 12 - PLANS["coach-year"].amount
 
 const sessionPriceIn = (country: string) => SESSION_PRICES.find((price) => price.country === country) ?? SESSION_PRICES[0];
 
-const jobSeeker = (country: string, money: (amount: number) => string): PriceGroup => ({
-  title: "Busco trabajo",
+const ownCareer = (country: string, money: (amount: number) => string): PriceGroup => ({
+  title: "Quiero potenciar mi carrera",
   tone: "blue",
   options: [
     {
-      title: "Con Francisca",
-      brief: "Una sesión uno a uno, y la plataforma incluida.",
+      title: "Acompañamiento estratégico 1:1",
+      brief: `Para quienes buscan avanzar con el acompañamiento de una especialista. Incluye ${SESSION_ACCESS_DAYS} días de plataforma.`,
       per: null,
       before: sessionPriceIn(country).base,
       terms: {
@@ -85,11 +85,16 @@ const jobSeeker = (country: string, money: (amount: number) => string): PriceGro
         action: "Pagar la sesión",
       },
       gives: [
-        "Una sesión uno a uno con Francisca, por videollamada",
-        "Elegís el día y la hora en su agenda",
-        "Tareas concretas para después de la sesión",
-        "Francisca sigue tus postulaciones y te escribe si te trabás",
-        `${SESSION_ACCESS_DAYS} días de la plataforma completa; cada sesión nueva suma otros ${SESSION_ACCESS_DAYS}`,
+        "Sesión individual por videollamada con Francisca",
+        "Metodología fundamentada en psicología conductual",
+        "Análisis personalizado de tu situación profesional",
+        "Identificación de barreras y oportunidades de desarrollo",
+        "Plan de acción adaptado a tus objetivos",
+        "Ejercicios de autoconocimiento y actividades entre sesiones",
+        "Devolución sobre las actividades acordadas",
+        "Seguimiento de tus tareas y postulaciones",
+        `Acceso completo a Deploy Your Career durante ${SESSION_ACCESS_DAYS} días`,
+        "Acceso a la comunidad y eventos",
       ],
       lacks: [
         "Más sesiones: cada una se paga cuando la pedís",
@@ -98,19 +103,23 @@ const jobSeeker = (country: string, money: (amount: number) => string): PriceGro
       ],
     },
     {
-      title: "Por mi cuenta",
-      brief: "La plataforma completa, sin sesiones.",
+      title: "Gestión autónoma",
+      brief: "Para quienes prefieren gestionar su desarrollo profesional de manera independiente.",
       per: { before: "por mes, ", strong: "7 días gratis" },
       terms: { planId: "solo", price: money(PLANS.solo.amount), when: paidHere(country) ? freeFirst : freeFirstAbroad("7 días gratis"), action: "Empezar los 7 días gratis" },
       gives: [
-        "Tus postulaciones, con estados y respuestas por mes",
-        "Cuánto coincide tu CV con cada oferta",
-        "Tu CV en un PDF que los filtros leen bien",
-        "Tu plan de la semana y del mes",
-        "Tus contactos y tu actividad en LinkedIn",
-        "La comunidad y los eventos",
+        "Acceso completo a la plataforma",
+        "Panel de gestión de postulaciones",
+        "Análisis de coincidencia entre tu CV y las ofertas laborales",
+        "Generador de CV diseñado para facilitar la lectura por sistemas ATS",
+        "Indicadores de progreso y respuestas",
+        "Planificación semanal y mensual",
+        "Registro de contactos profesionales",
+        "Seguimiento de tu actividad en LinkedIn",
+        "Organización y preparación de entrevistas",
+        "Acceso a la comunidad y eventos",
       ],
-      lacks: ["Sesiones con Francisca: podés sumarlas y se pagan aparte", "Tareas y seguimiento de una persona"],
+      lacks: ["Sesiones con Francisca: sumalas cuando necesites orientación especializada, se pagan aparte", "Tareas y seguimiento de una persona"],
     },
   ],
 });
@@ -166,7 +175,7 @@ export const paidHere = (country: string): boolean => country === HOME_COUNTRY;
 /** Every price of the page, in the money of one country. */
 export function priceGroups(country: string): readonly PriceGroup[] {
   const money = moneyOf(country);
-  return [jobSeeker(country, money), coach(country, money)];
+  return [ownCareer(country, money), coach(country, money)];
 }
 
 export const PRICING = {

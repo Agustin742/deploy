@@ -32,9 +32,14 @@ describe("Pricing", () => {
     expect(screen.getByRole("button", { name: "México" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("speaks to whoever wants to grow, not only to people without a job", () => {
+    expect(screen.getByRole("button", { name: "Quiero potenciar mi carrera" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Busco trabajo" })).toBeNull();
+  });
+
   it("sends to WhatsApp whoever wants the platform alone from another country", () => {
     click("México");
-    click("Ver qué incluye: Por mi cuenta");
+    click("Ver qué incluye: Gestión autónoma");
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("MXN 305")).toBeTruthy();
     expect(dialog.queryByLabelText("Tu email")).toBeNull();
@@ -50,9 +55,9 @@ describe("Pricing", () => {
 
   it("says what the option gives and does not give before asking for anything", () => {
     expect(screen.queryByLabelText("Tu email")).toBeNull();
-    click("Ver qué incluye: Con Francisca");
-    const dialog = within(screen.getByRole("dialog", { name: "Con Francisca" }));
-    expect(dialog.getByText(/30 días de la plataforma completa/)).toBeTruthy();
+    click("Ver qué incluye: Acompañamiento estratégico 1:1");
+    const dialog = within(screen.getByRole("dialog", { name: "Acompañamiento estratégico 1:1" }));
+    expect(dialog.getByText("Acceso completo a Deploy Your Career durante 30 días")).toBeTruthy();
     expect(dialog.getByText(/Más sesiones: cada una se paga/)).toBeTruthy();
     expect(dialog.getByText("ARS 75.000")).toBeTruthy();
     fireEvent.click(dialog.getByRole("button", { name: "Cerrar" }));
@@ -60,7 +65,7 @@ describe("Pricing", () => {
   });
 
   it("pays a session with one email, and explains why it could not", async () => {
-    click("Ver qué incluye: Con Francisca");
+    click("Ver qué incluye: Acompañamiento estratégico 1:1");
     expect(screen.queryByLabelText("El email de tu cuenta de Mercado Pago")).toBeNull();
     type("Tu email", "ana@x.com");
     click("Pagar la sesión");
@@ -70,7 +75,7 @@ describe("Pricing", () => {
 
   it("sends to WhatsApp whoever pays a session from another country", () => {
     click("Chile");
-    click("Ver qué incluye: Con Francisca");
+    click("Ver qué incluye: Acompañamiento estratégico 1:1");
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("CLP 46.800")).toBeTruthy();
     expect(dialog.getByRole("link", { name: "Escribinos por WhatsApp" }).getAttribute("href")).toContain("wa.me");

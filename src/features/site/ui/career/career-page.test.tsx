@@ -2,8 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WHATSAPP_NUMBER } from "@/features/offer/domain/contact";
-import { OFERTA } from "@/features/offer/domain/offer";
-import { CAREER_EXTRAS, CAREER_QUESTIONS, CAREER_STEPS } from "../../domain/career-content";
+import { CAREER_EXTRAS, CAREER_PATH, CAREER_QUESTIONS, CAREER_STEPS, CAREER_TOOL } from "../../domain/career-content";
 import { CareerPage } from "./career-page";
 
 const buy = async () => ({ ok: false, error: "failed" }) as const;
@@ -18,7 +17,7 @@ describe("CareerPage", () => {
 
   it("says what it offers and opens a chat", () => {
     render(<CareerPage buy={buy} />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Te acompañamos a buscar trabajo.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tu carrera merece una estrategia.");
     for (const link of screen.getAllByRole("link", { name: "Escribinos por WhatsApp" })) {
       expect(link.getAttribute("href")).toContain(`https://wa.me/${WHATSAPP_NUMBER}?text=`);
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -62,26 +61,32 @@ describe("CareerPage", () => {
     const { container } = render(<CareerPage buy={buy} />);
     expect(container.querySelector("[data-armed]")).toBeNull();
     expect(container.querySelector("[style*='visibility']")).toBeNull();
-    for (const { title, detail } of CAREER_STEPS) {
+    for (const { title, detail } of [...CAREER_STEPS.steps, ...CAREER_PATH.stages]) {
       expect(screen.getByRole("heading", { name: title })).toBeTruthy();
       expect(screen.getByText(detail)).toBeTruthy();
     }
   });
 
-  it("reads each service word once, and asks about the service of the catalogue", () => {
+  it("reads each service word once, and asks about them from a single button", () => {
     render(<CareerPage buy={buy} />);
-    const catalogue = OFERTA.productos.map((product) => product.n);
-    for (const { productName, word } of CAREER_EXTRAS.services) {
-      expect(catalogue).toContain(productName);
-      expect(screen.getAllByRole("heading", { name: word })).toHaveLength(1);
-      const link = screen.getByRole("link", { name: `Consultar: ${productName}` });
-      expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain(`quiero consultar por ${productName}`);
-    }
+    for (const { word } of CAREER_EXTRAS.services) expect(screen.getAllByRole("heading", { name: word })).toHaveLength(1);
+    const links = screen.getAllByRole("link", { name: /Consultar/ });
+    expect(links).toHaveLength(1);
+    expect(decodeURIComponent(links[0].getAttribute("href") ?? "")).toContain("quiero consultar por los servicios de empleabilidad");
   });
 
-  it("asks about the free review from its own button", () => {
+  it("offers a free call from its own button", () => {
     render(<CareerPage buy={buy} />);
-    const link = screen.getByRole("link", { name: "Pedir la revisión" });
-    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("Diagnóstico inicial de CV y LinkedIn");
+    expect(screen.getByRole("heading", { name: "Agendá tu llamada gratis" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Agendar la llamada" });
+    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("quiero agendar mi llamada gratis");
+  });
+
+  it("names the seven things the platform does, and leads to its free week", () => {
+    render(<CareerPage buy={buy} />);
+    const does = [...CAREER_TOOL.screens, ...CAREER_TOOL.more];
+    expect(does).toHaveLength(7);
+    for (const { title } of does) expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Probá la plataforma gratis durante 7 días" }).getAttribute("href")).toBe("#precios");
   });
 });

@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
-import { consultLink, contactLink } from "@/features/offer/domain/contact";
-import { OFERTA } from "@/features/offer/domain/offer";
+import { consultLink, contactLink, whatsappUrl } from "@/features/offer/domain/contact";
 import {
+  CAREER_CALL,
   CAREER_CLOSING,
   CAREER_COMPANION,
   CAREER_EXTRAS,
-  CAREER_GIFT,
   CAREER_HERO,
+  CAREER_PATH,
   CAREER_QUESTIONS,
   CAREER_SERVICE_NAME,
   CAREER_STEPS,
@@ -25,13 +26,6 @@ import { Pricing } from "./pricing";
 const SECTIONS: SectionLink[] = [
   { href: "#herramienta", label: "La herramienta" },
 ];
-
-/** The offer has one product that is free: the first look at the CV and the LinkedIn profile. */
-function freeReviewName(): string {
-  const free = OFERTA.productos.find(({ gratis }) => gratis);
-  if (!free) throw new Error("The offer has no free product");
-  return free.n;
-}
 
 const writeUs = <Cta link={contactLink()}>{CAREER_HERO.action}</Cta>;
 
@@ -55,12 +49,11 @@ export function CareerPage({ buy }: { buy: BuyPlan }) {
       <Hero />
       <Steps />
       <Tool />
-      <section className={styles.also}>
-        <p>{CAREER_TOOL.also}</p>
-      </section>
+      <More />
+      <Path />
       <Pricing buy={buy} />
       <Extras />
-      <Gift />
+      <Call />
       <Questions id="preguntas" questions={CAREER_QUESTIONS} />
     </SitePage>
   );
@@ -75,7 +68,6 @@ function Hero() {
             serviceName={CAREER_SERVICE_NAME}
             title={CAREER_HERO.title}
             lead={CAREER_HERO.lead}
-            note={CAREER_HERO.note}
             action={
               <>
                 {writeUs}
@@ -88,7 +80,9 @@ function Hero() {
         </div>
         <div className={styles.behindSpot} data-part="behind-spot">
           <h2>{CAREER_COMPANION.title}</h2>
-          <p>{CAREER_COMPANION.lead}</p>
+          {CAREER_COMPANION.paragraphs.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
         </div>
       </div>
     </section>
@@ -97,14 +91,16 @@ function Hero() {
 
 /** The blue the spot opened goes on here, with the three steps at once. */
 function Steps() {
+  const { title, steps } = CAREER_STEPS;
   return (
     <>
       <section className={styles.steps} data-tone="blue">
+        <h2>{title}</h2>
         <ol>
-          {CAREER_STEPS.map(({ title, detail }) => (
-            <li key={title}>
-              <h3>{title}</h3>
-              <p>{detail}</p>
+          {steps.map((step) => (
+            <li key={step.title}>
+              <h3>{step.title}</h3>
+              <p>{step.detail}</p>
             </li>
           ))}
         </ol>
@@ -115,19 +111,84 @@ function Steps() {
 }
 
 function Tool() {
-  const { title, lead, screens } = CAREER_TOOL;
+  const { title, paragraphs, screens } = CAREER_TOOL;
   return (
     <section id="herramienta" className={styles.tool}>
       <h2>{title}</h2>
-      <p>{lead}</p>
-      <ol>
-        {screens.map(({ title: name, detail, image, width, height }) => (
-          <li key={name} className={styles.screen}>
-            <div>
+      {paragraphs.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <div className={styles.desk} data-part="desk">
+        <ol>
+          {screens.map(({ title: name, detail, image, width, height }) => (
+            <li key={name} className={styles.screen} data-part="tool-screen">
               <h3>{name}</h3>
               <p>{detail}</p>
-            </div>
-            <Image src={image} width={width} height={height} alt={`Pantalla de ejemplo: ${name}`} sizes="(max-width: 820px) 100vw, 55vw" />
+              <Image src={image} width={width} height={height} alt={`Pantalla de ejemplo: ${name}`} sizes="(max-width: 820px) 100vw, 50vw" />
+            </li>
+          ))}
+        </ol>
+        {/* The same screens, piled up beside the text as it goes by. */}
+        <div className={styles.pile} aria-hidden="true">
+          {screens.map(({ image, width, height, tilt }) => (
+            <Image
+              key={image}
+              src={image}
+              width={width}
+              height={height}
+              alt=""
+              sizes="55vw"
+              data-part="sheet"
+              style={{ "--tilt": `${tilt}deg` } as CSSProperties}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What the platform does besides its screens, and the way to try it. */
+function More() {
+  const { more, close, action } = CAREER_TOOL;
+  return (
+    <section className={styles.more}>
+      <ul>
+        {more.map(({ title, detail }) => (
+          <li key={title}>
+            <h3>{title}</h3>
+            <p>{detail}</p>
+          </li>
+        ))}
+      </ul>
+      <div>
+        <p>{close}</p>
+        <a href="#precios" className={shell.cta}>
+          {action}
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function Path() {
+  const { title, lead, resultLabel, stages } = CAREER_PATH;
+  return (
+    <section id="proceso" className={styles.path} data-tone="paper">
+      <h2>{title}</h2>
+      <p>{lead}</p>
+      <ol>
+        {stages.map(({ title: name, detail, result }) => (
+          <li key={name}>
+            {/* A strip of skin that grows with each stage */}
+            <i aria-hidden="true" />
+            <h3>{name}</h3>
+            <p>{detail}</p>
+            {result && (
+              <p className={styles.result}>
+                <b>{resultLabel}</b> {result}
+              </p>
+            )}
           </li>
         ))}
       </ol>
@@ -136,39 +197,35 @@ function Tool() {
 }
 
 function Extras() {
-  const { title, lead, action, services } = CAREER_EXTRAS;
+  const { title, lead, action, asksFor, services } = CAREER_EXTRAS;
   return (
     <section id="servicios" className={styles.extras}>
       <h2 className={shell.kicker}>{title}</h2>
       <p>{lead}</p>
       <ul>
-        {services.map(({ productName, word, detail }) => (
-          <li key={productName} data-part="extra">
+        {services.map(({ word, detail }) => (
+          <li key={word} data-part="extra">
             <h3>
               {word}
               {/* Painted copy of the word: screen readers read it once. */}
               <span aria-hidden="true">{word}</span>
             </h3>
-            <div>
-              <p>{detail}</p>
-              <a {...consultLink(productName)} aria-label={`${action}: ${productName}`}>
-                {action}
-              </a>
-            </div>
+            <p>{detail}</p>
           </li>
         ))}
       </ul>
+      <Cta link={consultLink(asksFor)}>{action}</Cta>
     </section>
   );
 }
 
-function Gift() {
+function Call() {
   return (
     <section className={styles.gift}>
       <div>
-        <h2>{CAREER_GIFT.title}</h2>
-        <p>{CAREER_GIFT.lead}</p>
-        <Cta link={consultLink(freeReviewName())}>{CAREER_GIFT.action}</Cta>
+        <h2>{CAREER_CALL.title}</h2>
+        <p>{CAREER_CALL.lead}</p>
+        <Cta link={contactLink(whatsappUrl(CAREER_CALL.message))}>{CAREER_CALL.action}</Cta>
       </div>
     </section>
   );

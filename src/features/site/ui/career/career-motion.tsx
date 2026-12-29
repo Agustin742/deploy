@@ -1,6 +1,6 @@
 "use client";
 
-import { footerView, NO_OPENING, rimOutline, spotAt, type Opening, type ScreenShape, type SkinView, type SpotView } from "../../domain/career-steps";
+import { footerView, NO_OPENING, rimOutline, spotAt, toolScreenAt, type Opening, type ScreenShape, type SkinView, type SpotView } from "../../domain/career-steps";
 import { clamp } from "../../domain/motion";
 import { CAREER_SKIN } from "../../infrastructure/skin/career-skin";
 import {
@@ -39,11 +39,16 @@ function createCareerScene({ part, parts, boxOf, still, touch, signal }: SceneTo
   const first = part("first");
   const intro = part("intro");
   const behindSpot = part("behind-spot");
+  const desk = part("desk");
+  const toolScreens = parts("tool-screen");
+  const sheets = parts("sheet");
   const extras = parts("extra");
+  let toolTops: number[] = [];
   let heroBox = NOWHERE;
   let firstBox = NOWHERE;
   // Nothing is hidden until here: without script the page is complete.
   setFlag(hero, "data-armed", !still);
+  setFlag(desk, "data-armed", true);
 
   /** The word of the service under the mouse is painted with the skin. Where there is no mouse, all of them are. */
   const pointsWithMouse = () => !touch && window.innerWidth > NARROW_WIDTH;
@@ -68,14 +73,24 @@ function createCareerScene({ part, parts, boxOf, still, touch, signal }: SceneTo
   /** The text is cut with the outline the shader draws, exactly where the opening ends. */
   const uncoverText = ({ text, opening }: SpotView, { unit, height, seconds }: Frame) => {
     const { x, y, size } = opening;
+    // Once it is all blue the page paints it too: in a fast scroll the canvas arrives late and would leave a dark line.
+    setFlag(behindSpot, "data-filled", text.shown && !text.cut);
     behindSpot.style.visibility = text.shown ? "visible" : "hidden";
     behindSpot.style.clipPath = text.cut
       ? rimOutline(size * unit, window.innerWidth / 2 + x * unit, height / 2 - y * unit, seconds)
       : "";
   };
 
+  /** The text of the screen being read is lit, and the sheets up to it are on the pile. */
+  const pileSheets = ({ scroll, height }: Frame) => {
+    const lit = toolScreenAt(scroll, toolTops, height);
+    toolScreens.forEach((screen, i) => setFlag(screen, "data-lit", i === (lit ?? 0)));
+    sheets.forEach((sheet, i) => setFlag(sheet, "data-on", lit !== null && i <= lit));
+  };
+
   return {
     measure() {
+      toolTops = toolScreens.map((screen) => boxOf(screen).top);
       heroBox = boxOf(hero);
       firstBox = boxOf(first);
       paintWord(extras.find((extra) => extra.hasAttribute("data-on")) ?? extras[0]);
@@ -88,6 +103,7 @@ function createCareerScene({ part, parts, boxOf, still, touch, signal }: SceneTo
       intro.style.opacity = String(1 - clamp(screens * 3.4 - 0.15));
       intro.style.visibility = screens > INTRO_GONE ? "hidden" : "";
       if (!still && scroll < heroBox.height) uncoverText(view, frame);
+      pileSheets(frame);
 
       const blueWindow = !still && scroll < heroBox.height && screens > BLUE_WINDOW_FROM;
       return {

@@ -18,7 +18,7 @@ interface IntroProps {
   serviceName: string;
   title: string;
   lead: string;
-  note: string;
+  note?: string;
   action: ReactNode;
 }
 
@@ -31,7 +31,7 @@ export function Intro({ serviceName, title, lead, note, action }: IntroProps) {
       <p className={styles.lead}>{lead}</p>
       <div>
         {action}
-        <small>{note}</small>
+        {note && <small>{note}</small>}
       </div>
     </div>
   );
