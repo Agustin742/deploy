@@ -95,7 +95,6 @@ function Sessions() {
           <li
             key={word}
             className={styles.session}
-            data-part="session"
             style={{ "--shift": `${skinShift}%` } as CSSProperties}
           >
             {/* The word is written twice: the plain one reads, the painted one on top only decorates. */}

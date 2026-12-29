@@ -7,8 +7,10 @@
 const ATTRIBUTE = "data-site-opening";
 const EASE = "cubic-bezier(.76, 0, .24, 1)";
 const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
-/** If the scripts of the page never arrive, the page shows itself anyway. */
-const GIVE_UP_MS = 6000;
+/** With a slow connection the title does not wait for the scripts: the page shows itself without the opening. */
+const GIVE_UP_MS = 2500;
+/** The opening is played with the font of the system rather than late. */
+const FONTS_LIMIT_MS = 600;
 
 export const OPENING_SCRIPT = `(function(){
   var root = document.documentElement;
@@ -53,7 +55,7 @@ function travelTo(word: HTMLElement, line: HTMLElement): Promise<Animation> {
         transform: `translate(${shift + to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`,
       },
     ],
-    { duration: 1250, easing: EASE, fill: "forwards" },
+    { duration: 950, easing: EASE, fill: "forwards" },
   ).finished;
 }
 
@@ -64,7 +66,7 @@ const part = (word: HTMLElement, distance: number, easing: string) =>
       { opacity: 1, offset: 0.25 },
       { opacity: 1, transform: `translateX(${distance}px)` },
     ],
-    { duration: 1300, easing, fill: "forwards" },
+    { duration: 850, easing, fill: "forwards" },
   );
 
 /** Resolves when the first screen is in place. Leaving the page in the middle also finishes it. */
@@ -97,18 +99,18 @@ export async function playOpening(parts: OpeningParts): Promise<void> {
 
   try {
     canvas.style.clipPath = cut(50, 1);
-    await Promise.race([document.fonts.ready, wait(1500)]);
+    await Promise.race([document.fonts.ready, wait(FONTS_LIMIT_MS)]);
     if (signal.aborted) return;
-    await clip(cut(50, 1), cut(halfOpen, 1), 600);
+    await clip(cut(50, 1), cut(halfOpen, 1), 350);
     if (signal.aborted) return;
     words.forEach((word, i) => part(word, (i ? 1 : -1) * (halfWidth + gap), spring));
-    await clip(cut(halfOpen, 1), cut(halfOpen, halfWidth), 1300, spring);
+    await clip(cut(halfOpen, 1), cut(halfOpen, halfWidth), 850, spring);
     if (signal.aborted) return;
-    await wait(350);
+    await wait(150);
     if (signal.aborted) return;
     onTravel();
     await Promise.all([
-      clip(cut(halfOpen, halfWidth), "inset(0% 0px 0% 0px)", 1100),
+      clip(cut(halfOpen, halfWidth), "inset(0% 0px 0% 0px)", 850),
       ...words.map((word, i) => travelTo(word, titleLines[i])),
     ]);
   } catch {
@@ -120,13 +122,13 @@ export async function playOpening(parts: OpeningParts): Promise<void> {
 
   aside.animate(
     { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
-    { duration: 850, delay: 100, easing: SETTLE, fill: "backwards" },
+    { duration: 600, easing: SETTLE, fill: "backwards" },
   );
   links.forEach((link, i) =>
     link.animate(
       { opacity: [0, 0.75], transform: ["translateY(26px)", "none"] },
-      { duration: 1300, delay: 400 + i * 120, easing: spring, fill: "backwards" },
+      { duration: 800, delay: 100 + i * 80, easing: spring, fill: "backwards" },
     ),
   );
-  await wait(800);
+  await wait(400);
 }

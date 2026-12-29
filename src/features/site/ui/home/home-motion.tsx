@@ -1,7 +1,6 @@
 "use client";
 
-import { fullPose, footerPose, heroPose, scenePose } from "../../domain/home-poses";
-import { clamp, progressAlong, smooth } from "../../domain/motion";
+import { footerPose, fullPose, heroPose, scenePose } from "../../domain/home-poses";
 import { HOME_SKIN } from "../../infrastructure/skin/home-skin";
 import {
   MENU_MIDDLE_PX,
@@ -13,18 +12,16 @@ import {
   type PageScene,
   type SceneTools,
 } from "../motion/page-motion";
-import { createPoseFollower } from "../motion/pose-follower";
-import { createReading } from "../motion/reading";
+import { createPoseFollower, poseUniforms } from "../motion/pose-follower";
 import { SkinMotion } from "../motion/skin-motion";
 import { createMagneticLink } from "./magnetic-link";
-import { createMethodStairs } from "./method-stairs";
+import { followMethodSteps } from "./method-steps";
 import { isOpening, playOpening } from "./opening";
 import { trackPointer } from "./pointer";
 import { createTitleLetters } from "./title-letters";
 import { createWaysScenes, type WaysState } from "./ways-scenes";
 
-/** How far the white has closed, and the picture opened, when they reach the menu. */
-const PAPER_UNDER_MENU_AT = 0.4;
+/** How far the picture has opened when it reaches the menu. */
 const SKIN_UNDER_MENU_AT = 0.93;
 /** How far the last scene has left, in screens, when its text reaches the menu. */
 const TEXT_UNDER_MENU_AT = 0.08;
@@ -32,56 +29,41 @@ const TEXT_UNDER_MENU_AT = 0.08;
 const NOWHERE: Box = { top: 0, height: 1 };
 
 function createHomeScene(tools: SceneTools): PageScene {
-  const { root, part, parts, boxOf, toneAt, still, touch, signal } = tools;
+  const { root, part, parts, boxOf, still, touch, signal } = tools;
   const header = part("header");
   const hero = part("hero");
   const stage = part("stage");
   const title = part("title");
-  const statement = part("statement");
-  const statementText = part("reading");
-  const work = part("work");
-  const team = part("team");
-  const footer = part("footer");
-  const doors = parts("door");
+  const ways = createWaysScenes(tools);
 
   const pointer = trackPointer(signal);
-  const ways = createWaysScenes(tools);
   const letters = createTitleLetters(title, pointer, !still && !touch);
-  const stairs = createMethodStairs(tools);
-  const reading = createReading(tools, (_, height) => ({
-    // The text is already in the middle: once the white closes it is lit to the end, wherever the scroll stops.
-    start: statementBox.top + height * 0.05,
-    length: height * 0.1,
-  }));
   const attractLink = createMagneticLink(part("footer-content").querySelector("a")!, pointer);
-
-  let heroBox = NOWHERE;
-  let statementBox = NOWHERE;
-  let workBox = NOWHERE;
-  let teamBox = NOWHERE;
-  let footerTop = Infinity;
-  let doorBoxes: Box[] = [];
-  let writtenWay = stage.dataset.way;
-  let wasInWays = false;
-
   const aspect = () => window.innerWidth / window.innerHeight;
   const opening = isOpening();
   /** The skin takes its place in the first screen, and the page answers to the person. */
   let placed = !opening;
   let ready = !opening;
-  const follower = createPoseFollower(opening ? fullPose(aspect(), false) : heroPose(0, aspect()));
+  const heroSkin = createPoseFollower(opening ? fullPose(aspect(), false) : heroPose(0, aspect()));
+  const waysSkin = createPoseFollower(fullPose(aspect(), false));
+  let wasInWays = false;
+
+  let heroBox = NOWHERE;
+  let writtenWay = stage.dataset.way;
+
+  if (!touch) followMethodSteps(parts("method-step"), signal);
+
+  // Hover on the doors answers to a real move of the mouse, never to the page passing under it.
+  setFlag(root, "data-hand", !touch);
+  if (!touch) {
+    window.addEventListener("pointermove", () => setFlag(root, "data-hand", true), { passive: true, signal });
+    window.addEventListener("scroll", () => setFlag(root, "data-hand", false), { passive: true, signal });
+  }
 
   const measure = () => {
-    ways.measure(window.innerHeight, work);
+    ways.measure(window.innerHeight);
     heroBox = boxOf(hero);
-    statementBox = boxOf(statement);
-    workBox = boxOf(work);
-    teamBox = boxOf(team);
-    footerTop = boxOf(footer).top;
-    doorBoxes = doors.map(boxOf);
     letters.measure();
-    stairs.measure();
-    reading.measure();
   };
 
   if (opening) {
@@ -102,60 +84,20 @@ function createHomeScene(tools: SceneTools): PageScene {
     });
   }
 
-  // Hover on the doors answers to a real move of the mouse, never to the page passing under it.
-  setFlag(root, "data-hand", !touch);
-  if (!touch) {
-    window.addEventListener("pointermove", () => setFlag(root, "data-hand", true), { passive: true, signal });
-    window.addEventListener("scroll", () => setFlag(root, "data-hand", false), { passive: true, signal });
-  }
-
-  const moveContent = (frame: Frame, progress: number) => {
-    const { trail, height, narrow, onFooter, footerProgress } = frame;
-    stage.style.opacity = String(1 - clamp(progress * 6));
-    stage.style.visibility = progress > 0.2 ? "hidden" : "";
-    setFlag(statement, "data-solid", progress >= 0.999);
-    statementText.style.opacity = String(still ? 1 : clamp((progress - 0.8) * 6));
-    reading.update(frame);
-    stairs.update(frame);
-    doors.forEach((door, i) => {
-      const start = doorBoxes[i].top - height * (0.92 - (narrow ? 0 : i * 0.12));
-      const opened = still ? 1 : smooth(progressAlong(trail, start, height * 0.55)) * 0.65 + 0.35;
-      door.style.setProperty("--opened", String(opened));
-    });
-    if (stage.dataset.way !== writtenWay) {
-      writtenWay = stage.dataset.way;
-      letters.measure();
-    }
-    if (progress < 0.2 && ready) letters.update(frame);
-    if (!touch && !still && onFooter && footerProgress > 0.5) attractLink(frame);
+  /** While the picture is still small, what surrounds it is the white page. */
+  const waysTones = ({ scroll, height }: Frame, state: WaysState): Pick<FrameResult, "header" | "track"> => {
+    const inside = (y: number) => y >= ways.box.top && y < ways.box.top + ways.box.height;
+    const overMenu = state.leaving > TEXT_UNDER_MENU_AT ? "night" : state.opened > SKIN_UNDER_MENU_AT ? null : "paper";
+    return {
+      ...(inside(scroll + MENU_MIDDLE_PX) && { header: overMenu }),
+      ...(inside(scroll + height / 2) && { track: state.opened > 0.9 ? "night" : "paper" }),
+    };
   };
 
-  /** The menu takes the colour of what passes under it, and none over the skin. */
-  const headerTone = ({ scroll }: Frame, progress: number, state: WaysState): FrameResult["headerTone"] => {
-    const under = scroll + MENU_MIDDLE_PX;
-    if (under > footerTop) return null;
-    if (under > workBox.top) return toneAt(under);
-    if (!ways.pinned) return under > ways.box.top ? "night" : under > statementBox.top ? "paper" : null;
-    if (state.leaving > TEXT_UNDER_MENU_AT) return "night";
-    if (state.inside && state.opened > SKIN_UNDER_MENU_AT) return null;
-    return progress > PAPER_UNDER_MENU_AT ? "paper" : null;
-  };
-
-  const trackTone = ({ scroll, height, onFooter }: Frame, progress: number, state: WaysState): FrameResult["trackTone"] => {
-    const middle = scroll + height / 2;
-    const inside = (box: Box) => middle > box.top && middle < box.top + box.height;
-    if (onFooter || middle > teamBox.top) return toneAt(middle);
-    if (!ways.pinned) return inside(statementBox) ? "paper" : "night";
-    const overPaper = middle < ways.box.top + ways.box.height && progress >= 0.6 && !(state.inside && state.opened > 0.9);
-    return overPaper ? "paper" : "night";
-  };
-
-  const aimSkin = ({ onFooter }: Frame, state: WaysState) => {
+  const aimWays = (state: WaysState) => {
     if (state.inside) {
-      const pose = state.scene < 0 ? fullPose(aspect(), state.atLast) : scenePose(state.scene, aspect());
-      follower.aim(pose, !wasInWays);
-    } else if (onFooter) follower.aim(footerPose(aspect()), true);
-    else follower.aim(placed ? heroPose(Number(stage.dataset.way), aspect()) : fullPose(aspect(), false), wasInWays || still);
+      waysSkin.aim(state.scene < 0 ? fullPose(aspect(), state.atLast) : scenePose(state.scene, aspect()), !wasInWays);
+    }
     wasInWays = state.inside;
   };
 
@@ -163,29 +105,27 @@ function createHomeScene(tools: SceneTools): PageScene {
     measure,
     anchorTop: ways.anchorTop,
     frame(frame) {
-      const { scroll, trail, height, dt, onFooter } = frame;
-      const progress = still ? 0 : progressAlong(trail, 0, heroBox.height - height);
+      const { scroll, height, dt, footer } = frame;
       const state = ways.update(frame);
-      moveContent(frame, progress);
+      if (stage.dataset.way !== writtenWay) {
+        writtenWay = stage.dataset.way;
+        letters.measure();
+      }
+      if (ready && scroll < heroBox.height) letters.update(frame);
+      if (!touch && !still && scroll > footer.top - height / 2) attractLink(frame);
       setFlag(header, "data-gone", !ready);
-      // The scenes fill the screen with lit skin: there the menu needs its shade.
-      setFlag(header, "data-bare", !state.inside && progress < 0.02);
-      aimSkin(frame, state);
+      // At the top the menu needs no shade: the title is far below it.
+      setFlag(header, "data-bare", scroll < height * 0.02);
 
-      const skinVisible = state.inside ? state.area !== null && state.light > 0 : scroll < heroBox.height - height * 0.4 || onFooter;
+      heroSkin.aim(placed ? heroPose(Number(stage.dataset.way), aspect()) : fullPose(aspect(), false), still);
+      aimWays(state);
       return {
-        headerTone: headerTone(frame, progress, state),
-        trackTone: trackTone(frame, progress, state),
-        skin: skinVisible
-          ? {
-              uniforms: {
-                ...follower.uniforms(dt, state.leaving * 1.1),
-                ...(state.inside && { uLight: state.light }),
-                uPaper: (state.inside && progress > 0.999) || onFooter ? 0 : progress,
-              },
-              area: state.area ?? undefined,
-            }
-          : null,
+        ...(state.inside && waysTones(frame, state)),
+        skin: [
+          { box: heroBox, uniforms: heroSkin.uniforms(dt) },
+          ...(state.inside ? [{ box: ways.box, pinned: true, uniforms: { ...waysSkin.uniforms(dt), uLight: state.light } }] : []),
+          { box: footer, uniforms: poseUniforms(footerPose(aspect())) },
+        ],
       };
     },
   };

@@ -21,7 +21,7 @@
 }
 /* The flat lime becomes skin and goes into the night */
 .melt {
-  height: 60vh;
+  height: 36vh;
   margin-top: -1px;
   background:
     linear-gradient(transparent 35%, var(--night) 96%),

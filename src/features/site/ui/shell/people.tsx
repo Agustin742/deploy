@@ -1,7 +1,6 @@
 import Image from "next/image";
 import type { Person } from "../../domain/people";
 import { PersonFacts } from "./person-facts";
-import factStyles from "./person-facts.module.css";
 import styles from "./people.module.css";
 import shell from "./site.module.css";
 
@@ -22,7 +21,7 @@ export function People({ title, people }: PeopleProps) {
             alt=""
             fill
             sizes="(max-width: 820px) 100vw, 50vw"
-            className={`${styles.texture} ${factStyles.drifting}`}
+            className={styles.texture}
           />
           <PersonFacts facts={facts} />
           <div className={styles.about}>

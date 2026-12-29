@@ -13,6 +13,7 @@ uniform float uZoom;
 uniform float uSpotSize;
 uniform float uSeconds;
 uniform float uLight;       // 0 dark, 1 fully lit
+uniform float uLift;        // how far the section went up with the page
 uniform vec2 uHand;         // pointer position
 uniform float uHandStrength;
 
@@ -54,13 +55,12 @@ vec3 noiseWithSlope(vec2 p) {
 
 /* ---- Spots ---- */
 
-/* Distance to the irregular spots of one layer. Near spots join like drops; "merge" makes them join sooner. */
-float spotLayer(vec2 p, float size, float merge) {
+/* Distance to the irregular spots of one layer. Near spots join like drops. */
+float spotLayer(vec2 p, float size) {
   vec2 cell = floor(p), f = fract(p);
-  float sum = 0., softness = .012 + .04 * merge;
-  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+  float sum = 0., softness = .012;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 g = vec2(x, y);
-    if (merge < .5 && max(abs(g.x), abs(g.y)) > 1.5) continue;
     vec2 r = random2(cell + g);
     vec2 q = g + .5 + (r - .5) * .62 - f;
     q.x *= .82 + r.x * .4;
@@ -76,7 +76,7 @@ vec2 bend(vec2 p) {
 /* Big spots and small ones between them. Negative inside a spot. */
 float spotDistance(vec2 p, float size) {
   vec2 bent = bend(p);
-  return min(spotLayer(bent * 2.7, .8 * size, 0.), spotLayer(bent * 6.5 + 4., .62 * size, 0.) / 2.4 + .02);
+  return min(spotLayer(bent * 2.7, .8 * size), spotLayer(bent * 6.5 + 4., .62 * size) / 2.4 + .02);
 }
 
 /* ---- Relief ---- */
@@ -135,8 +135,8 @@ vec3 spottedSkin(Palette palette, float light, float shine, float spot) {
 
 float screenUnit() { return min(uResolution.y, uResolution.x * 1.15); }
 
-/* Centred coordinates: the short side of the screen goes from -.5 to .5. */
-vec2 screenPoint() { return (gl_FragCoord.xy - .5 * uResolution) / screenUnit(); }
+/* Centred coordinates of the section: the short side of the screen goes from -.5 to .5. */
+vec2 screenPoint() { return (gl_FragCoord.xy - .5 * uResolution) / screenUnit() - vec2(0., uLift); }
 
 Hand handAt(vec2 point) {
   vec2 offset = point - uHand;

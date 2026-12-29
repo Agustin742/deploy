@@ -18,7 +18,7 @@ const FROM_BELOW = [0.3, -0.85] as const;
 /** On screens that are not very wide the body moves further away from the text. */
 const narrowing = (aspect: number) => Math.max(0, 1.6 - aspect);
 
-/** Opening: the same body, with another piece of skin for each need under the pointer. */
+/** First screen: the same body, with another piece of skin for each need under the pointer. */
 export function heroPose(way: number, aspect: number): SkinPose {
   const body = aspect > 1 ? ([aspect * 0.7 + narrowing(aspect) * 0.75, -0.34, 0.92] as const) : ([0.6, -0.62, 0.62] as const);
   const skins = [

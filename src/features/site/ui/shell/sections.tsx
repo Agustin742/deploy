@@ -3,7 +3,6 @@ import Image from "next/image";
 import type { ContactLink } from "@/features/offer/domain/contact";
 import { FRANCISCA } from "../../domain/people";
 import { PersonFacts } from "./person-facts";
-import facts from "./person-facts.module.css";
 import styles from "./site.module.css";
 
 /** The one action of a section: it always opens a WhatsApp chat. */
@@ -46,20 +45,13 @@ interface ReadingProps {
   children?: ReactNode;
 }
 
-/** Text split in words, so the movement can light them one by one. */
-export function Words({ text }: { text: string }) {
-  return text.split(" ").flatMap((word, i) => [i > 0 && " ", <span key={i}>{word}</span>]);
-}
-
-/** Paragraphs that light up word by word with the scroll. See `createReading`. */
+/** A few big paragraphs under a small title. */
 export function Reading({ id, title, paragraphs, className = "", children }: ReadingProps) {
   return (
-    <section id={id} className={`${styles.reading} ${className}`} data-part="reading">
+    <section id={id} className={`${styles.reading} ${className}`}>
       <h2 className={styles.kicker}>{title}</h2>
       {paragraphs.map((text) => (
-        <p key={text}>
-          <Words text={text} />
-        </p>
+        <p key={text}>{text}</p>
       ))}
       {children}
     </section>
@@ -75,7 +67,7 @@ interface PersonProps {
 export function FranciscaSection({ image, paragraphs }: PersonProps) {
   return (
     <section className={styles.person}>
-      <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 58vw" className={facts.drifting} />
+      <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 58vw" />
       <div className={styles.personFacts}>
         <PersonFacts facts={FRANCISCA.facts} />
       </div>

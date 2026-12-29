@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_PRICES } from "@/features/offer/domain/prices";
 import { BUSINESS_PRICE } from "../../domain/business-content";
@@ -42,6 +43,17 @@ describe("HomePage", () => {
     expect(container.querySelector('[data-part="hero"]')!.textContent).toContain(HOME_WHAT);
   });
 
+  it("starts with the opening, decided before the first paint", () => {
+    expect(renderToString(<HomePage />)).toContain("data-site-opening");
+  });
+
+  it("says what each way is about: a psychologist for whoever wants to work on something personal", () => {
+    const { container } = render(<HomePage />);
+    expect(container.querySelector("#quiero-cambiar")!.textContent).toContain("Cuatro sesiones uno a uno con una psicóloga, por videollamada.");
+    expect(container.querySelector("#tengo-un-negocio")!.textContent).toContain("depende solo de vos, y formación en IA para tu equipo.");
+    expect(container.textContent).not.toContain("cambiar algo propio");
+  });
+
   it("leads to each of the three services", () => {
     render(<HomePage />);
     for (const { name, path } of SITE_SERVICES) {
@@ -52,7 +64,7 @@ describe("HomePage", () => {
   it("starts each way from what the person needs, with a link from the first screen to the page of the service", () => {
     render(<HomePage />);
     const needs = within(screen.getByRole("navigation", { name: "¿Qué necesitás?" })).getAllByRole("link");
-    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Busco trabajo", "Quiero cambiar"]);
+    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Busco trabajo", "Quiero conocerme mejor"]);
     expect(needs.map((link) => link.getAttribute("href"))).toEqual(SITE_SERVICES.map(({ path }) => path));
   });
 

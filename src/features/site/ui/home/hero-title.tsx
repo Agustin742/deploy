@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import Link from "next/link";
 import { HOME_NAME, HOME_WAYS, HOME_WHAT } from "../../domain/home-content";
-import { isOpening } from "./opening";
 import styles from "./home.module.css";
 
 const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
-const ROTATION_MS = 4200;
 
 /** 0 is the name of the company; 1 to 3 are the needs, in the order of the links. */
 const PHRASES: { title: readonly string[]; aside: string }[] = [
@@ -25,7 +23,7 @@ const movesAllowed = () => !matchMedia("(prefers-reduced-motion: reduce)").match
 
 /**
  * Big title of the home. Under the pointer, each link writes its own need in the title; `data-way` tells the skin
- * which one is on. On touch screens the needs take turns until the first touch.
+ * which one is on.
  */
 export function HeroTitle() {
   const [way, setWay] = useState(0);
@@ -66,24 +64,6 @@ export function HeroTitle() {
       ),
     );
   }, [way]);
-
-  const writeLatest = useRef(write);
-  useEffect(() => {
-    writeLatest.current = write;
-  });
-
-  useEffect(() => {
-    if (typeof matchMedia === "undefined" || !matchMedia("(hover: none)").matches || !movesAllowed()) return;
-    const timer = setInterval(() => {
-      if (window.scrollY < 80 && !isOpening()) writeLatest.current((wanted.current + 1) % PHRASES.length);
-    }, ROTATION_MS);
-    const stop = () => clearInterval(timer);
-    window.addEventListener("touchstart", stop, { passive: true, once: true });
-    return () => {
-      stop();
-      window.removeEventListener("touchstart", stop);
-    };
-  }, []);
 
   const backToName = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) write(0);

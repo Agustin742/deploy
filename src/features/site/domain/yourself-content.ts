@@ -9,7 +9,7 @@ export const YOURSELF_HERO = {
   note: "Nos contás qué te pasa y te decimos si podemos ayudarte.",
 };
 
-/** The four thoughts that open the page. Each one is uncovered by a roll of skin that crosses the screen. */
+/** The four thoughts below the first screen. */
 export const YOURSELF_SAYINGS = [
   "Sé lo que tengo que hacer y no lo hago.",
   "Digo que sí y después me arrepiento.",

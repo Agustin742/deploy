@@ -37,13 +37,3 @@ export const AGUSTIN: Person = {
   ],
   profile: null,
 };
-
-const FINAL_FIGURE = /\d[\d.]*$/;
-
-export const isFigure = (value: string): boolean => FINAL_FIGURE.test(value);
-
-/** The value part of the way through its count. Only what ends in a figure counts: words stay as they are. */
-export const countedValue = (value: string, progress: number): string =>
-  value.replace(FINAL_FIGURE, (figure) =>
-    String(Math.round(Number(figure.replaceAll(".", "")) * progress)).replace(/\B(?=(\d{3})+$)/g, "."),
-  );

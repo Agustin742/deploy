@@ -1,6 +1,5 @@
 import { clamp, mix, progressAlong, smooth } from "../../domain/motion";
 import { openingStart, PICTURE_GROWTH_PX, ScenePicker, sceneRest, SceneSequence, type SceneStretch } from "../../domain/scene-picker";
-import type { PaintArea } from "../../infrastructure/skin/skin-canvas";
 import { setFlag, type Box, type Frame, type SceneTools } from "../motion/page-motion";
 
 /** Extra scroll of the first scene on mouse screens; it has to match `--first` in the style sheet. */
@@ -20,11 +19,9 @@ export interface WaysState {
   leaving: number;
   /** Light of the skin: it dims while one scene gives way to another, and as the last one leaves. */
   light: number;
-  /** Part of the screen where the skin can be seen. */
-  area: PaintArea | null;
 }
 
-const OUTSIDE: WaysState = { inside: false, opened: 0, scene: -1, atLast: false, leaving: 0, light: 1, area: null };
+const OUTSIDE: WaysState = { inside: false, opened: 0, scene: -1, atLast: false, leaving: 0, light: 1 };
 
 /** The needs: the screen stays, and everything on it changes with the scroll. */
 export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: SceneTools) {
@@ -36,7 +33,6 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
   const picker = new ScenePicker(scenes.length);
   const sequence = new SceneSequence();
   let box: Box = { top: 0, height: 1 };
-  let nextTop = 0;
   let stretch: SceneStretch = { step: 1, firstExtra: 0, screenHeight: 1 };
   let immediateUntil = 0;
   let fingerDown = false;
@@ -82,26 +78,10 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
     y: (1 - opened) * height * 0.24,
   });
 
-  const visibleArea = (frame: Frame, inset: { x: number; y: number }, leaving: number): PaintArea | null => {
-    const { scroll, width, height } = frame;
-    const bottomGap = box.top + box.height - height - scroll;
-    const stageTop = box.top > scroll ? box.top - scroll : Math.min(0, bottomGap);
-    const pictureBottom = Math.min(stageTop + height - inset.y, nextTop - scroll);
-    const margin = height * 0.15;
-    const area = {
-      left: Math.max(0, inset.x - 4),
-      top: Math.max(0, stageTop + inset.y - margin),
-      right: Math.min(window.innerWidth, width - inset.x + 4),
-      bottom: leaving ? height : Math.min(height, pictureBottom + margin),
-    };
-    return area.right - area.left > 12 && area.bottom > area.top ? area : null;
-  };
-
   return {
     pinned,
-    measure(screenHeight: number, next: HTMLElement) {
+    measure(screenHeight: number) {
       box = boxOf(section);
-      nextTop = boxOf(next).top;
       const firstExtra = touch ? screenHeight * FIRST_EXTRA_TOUCH : FIRST_EXTRA_PX;
       stretch = { step: (box.height - screenHeight - firstExtra) / scenes.length, firstExtra, screenHeight };
     },
@@ -145,7 +125,6 @@ export function createWaysScenes({ part, parts, boxOf, still, touch, signal }: S
         atLast: shown >= scenes.length,
         leaving,
         light: mix(1, 0, clamp(leaving / 0.42)) * dim,
-        area: visibleArea(frame, inset, leaving),
       };
     },
   };

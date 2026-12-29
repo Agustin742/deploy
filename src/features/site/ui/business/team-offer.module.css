@@ -14,7 +14,7 @@
   font-size: clamp(18px, 1.5vw, 22px);
 }
 
-/* Topics: the letters arrive apart and join */
+/* Topics */
 .team li {
   padding: clamp(24px, 6vh, 70px) 0;
 }
@@ -24,10 +24,6 @@
   letter-spacing: -0.065em;
   line-height: 1;
   white-space: nowrap;
-}
-.team li h3 span {
-  display: inline-block;
-  will-change: transform;
 }
 .team li p {
   width: min(100%, 46vw);
@@ -39,7 +35,7 @@
   line-height: 1.35;
 }
 .melt {
-  height: 78vh;
+  height: 40vh;
   margin-top: -1px;
   background:
     linear-gradient(var(--paper), #f4f5f700 34%),
@@ -63,7 +59,7 @@ section.how p {
 
 @media (max-width: 820px) {
   .team li h3 {
-    font-size: min(15.6vw, 5rem);
+    font-size: min(14.6vw, 5rem);
   }
   .team li p {
     width: auto;

@@ -15,14 +15,7 @@ export function TeamOffer() {
         <ul>
           {TEAM_TOPICS.topics.map(({ title, description }) => (
             <li key={title}>
-              {/* The letters move on their own, so the heading is named as a whole. */}
-              <h3 aria-label={title} data-part="topic-title">
-                {[...title].map((letter, i) => (
-                  <span key={i} aria-hidden="true">
-                    {letter}
-                  </span>
-                ))}
-              </h3>
+              <h3>{title}</h3>
               <p>{description}</p>
             </li>
           ))}

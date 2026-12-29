@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { PageTransition } from "@/features/site/ui/motion/page-transition";
 import { Instrument_Sans, Newsreader } from "next/font/google";
 
 // Fonts of the public site only: the tool keeps its own and never asks for these.
@@ -8,9 +7,6 @@ const serif = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--font
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
-    <div className={`${sans.variable} ${serif.variable}`}>
-      {children}
-      <PageTransition />
-    </div>
+    <div className={`${sans.variable} ${serif.variable}`}>{children}</div>
   );
 }

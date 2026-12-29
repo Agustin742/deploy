@@ -80,13 +80,11 @@ export function BusinessPage() {
 function Thoughts() {
   return (
     <>
-      <section className={styles.thoughts} data-tone="lime" data-part="thoughts">
+      <section className={styles.thoughts} data-tone="lime">
         <h2>{BUSINESS_THOUGHTS.title}</h2>
         <ul>
           {BUSINESS_THOUGHTS.thoughts.map((thought) => (
-            <li key={thought} data-part="thought">
-              {thought}
-            </li>
+            <li key={thought}>{thought}</li>
           ))}
         </ul>
         <p>{BUSINESS_THOUGHTS.closing}</p>
@@ -100,7 +98,7 @@ function Change() {
   const { nowTitle, afterTitle, pairs, horizon } = BUSINESS_CHANGE;
   return (
     <>
-      <section className={styles.change} data-part="change">
+      <section className={styles.change}>
         <div>
           <h2>{nowTitle}</h2>
           {pairs.map(({ now }) => (
@@ -144,7 +142,7 @@ function Price() {
   );
 }
 
-/** Each task is crossed out as it goes up the screen, and who does it now appears beside it. */
+/** Each task is crossed out as it comes up, with who does it now beside it. */
 function HandOver() {
   const { title, tasks, terms, action } = BUSINESS_HAND_OVER;
   return (

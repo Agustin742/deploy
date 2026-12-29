@@ -1,4 +1,3 @@
-import { EVENTS_PATH } from "@/features/events/domain/paths";
 import type { SkinTone } from "./tones";
 
 export interface SiteService {
@@ -26,9 +25,3 @@ export const HOME_PATH = "/";
 /** Section of the home with the price of every service. Its old "#precios" already leads to /empleo. */
 export const PRICES_ID = "cuanto-cuesta";
 export const ALL_PRICES_HREF = `${HOME_PATH}#${PRICES_ID}`;
-
-/** Skin of the page a path leads to, or `null` when the path is not part of the site. */
-export function toneOfPath(path: string): SkinTone | null {
-  if (path === HOME_PATH || path === EVENTS_PATH) return "blue";
-  return SITE_SERVICES.find((service) => service.path === path)?.tone ?? null;
-}

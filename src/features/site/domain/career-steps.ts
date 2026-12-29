@@ -112,16 +112,3 @@ export function spotAt(screens: number, screen: ScreenShape): SpotView {
     text: { shown: screens > TEXT_APPEARS, cut: growth < 1 },
   };
 }
-
-/* ---- The tool: one screen at a time, like sheets on a table ---- */
-
-/** Screens of the tool lit while the page goes up: the last one whose top is close enough, or `null` before the first. */
-export function toolScreenAt(scroll: number, tops: readonly number[], height: number): number | null {
-  let lit: number | null = null;
-  for (let index = 0; index < tops.length; index++) {
-    // The first screen shows up a little earlier, so the sheets are there when the section arrives.
-    const reach = index === 0 ? 0.75 : 0.5;
-    if (scroll > tops[index] - height * reach) lit = index;
-  }
-  return lit;
-}

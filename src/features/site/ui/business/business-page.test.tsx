@@ -52,12 +52,10 @@ describe("BusinessPage", () => {
     expect(decodeURIComponent(ask.getAttribute("href") ?? "")).toContain("formación para mi equipo");
   });
 
-  it("names each topic of the training as a whole, with its letters hidden from screen readers", () => {
+  it("writes each topic of the training in one piece", () => {
     render(<BusinessPage />);
     for (const { title, description } of TEAM_TOPICS.topics) {
-      const letters = screen.getByRole("heading", { level: 3, name: title }).querySelectorAll("span");
-      expect(letters).toHaveLength(title.length);
-      letters.forEach((letter) => expect(letter.getAttribute("aria-hidden")).toBe("true"));
+      expect(screen.getByRole("heading", { level: 3, name: title }).children).toHaveLength(0);
       expect(screen.getByText(description)).toBeTruthy();
     }
   });

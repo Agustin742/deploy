@@ -31,7 +31,7 @@
 }
 .thoughts h2 {
   max-width: 9em;
-  margin-bottom: 12vh;
+  margin-bottom: 7vh;
 }
 .thoughts li {
   max-width: 15em;
@@ -41,10 +41,6 @@
   line-height: 1.08;
   letter-spacing: -0.025em;
   text-wrap: balance;
-  transition: color 0.5s;
-}
-.thoughts[data-armed] li:not([data-lit]) {
-  color: #10121f57;
 }
 .thoughts li:nth-child(even) {
   width: min(100%, 56vw);
@@ -52,7 +48,7 @@
 }
 .thoughts > p {
   max-width: 24em;
-  margin-top: 13vh;
+  margin-top: 8vh;
   font-size: clamp(1.3rem, 2vw, 1.9rem);
   font-weight: 500;
   line-height: 1.35;
@@ -60,14 +56,14 @@
   text-wrap: pretty;
 }
 .melt {
-  height: 70vh;
+  height: 36vh;
   margin-top: -1px;
   background:
     linear-gradient(transparent 35%, var(--night) 96%),
     url(/site/skin-lime-edge.webp) 50% 0 / cover var(--lime);
 }
 
-/* Today and after: the blue opens over the night. Each column keeps its reading order; subgrid lines up the rows. */
+/* Today and after, on blue. Each column keeps its reading order; subgrid lines up the rows. */
 .change {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -81,7 +77,6 @@
   z-index: -1;
   inset: 0 0 0 50%;
   background: var(--blue);
-  clip-path: inset(0 0 0 calc((1 - var(--opened, 1)) * 100%));
 }
 .change > div {
   display: grid;
@@ -269,7 +264,7 @@
   letter-spacing: -0.04em;
 }
 
-/* What they can hand over: each task is crossed out, and who does it now appears beside it */
+/* What they can hand over: each task is crossed out, with who does it now beside it */
 .handOver {
   padding: clamp(90px, 17vh, 180px) var(--pad);
   background: var(--paper);
@@ -302,19 +297,12 @@
   line-height: 1.35;
   letter-spacing: -0.015em;
   text-wrap: pretty;
-  transition:
-    opacity 0.6s 0.35s,
-    translate 0.9s 0.35s var(--heavy);
 }
 .handOver[data-armed] li:not([data-lit]) h3 {
   color: var(--ink);
 }
 .handOver[data-armed] li:not([data-lit]) h3 span {
   background-size: 0 var(--stroke);
-}
-.handOver[data-armed] li:not([data-lit]) p {
-  opacity: 0;
-  translate: -28px 0;
 }
 .handOver > p {
   max-width: 34em;

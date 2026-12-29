@@ -13,8 +13,7 @@ import {
 } from "../../domain/home-content";
 import { PRICES_ID } from "../../domain/services";
 import { PersonFacts } from "../shell/person-facts";
-import personFacts from "../shell/person-facts.module.css";
-import { Cta, Words } from "../shell/sections";
+import { Cta } from "../shell/sections";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
 import { HeroTitle } from "./hero-title";
@@ -51,12 +50,8 @@ export function HomePage({ events }: { events?: ReactNode }) {
       <section className={styles.hero} data-part="hero">
         <HeroTitle />
       </section>
-      <section className={styles.statement} data-part="statement">
-        <div data-part="reading">
-          <p>
-            <Words text={HOME_STATEMENT} />
-          </p>
-        </div>
+      <section className={styles.statement} data-tone="paper" data-part="statement">
+        <p>{HOME_STATEMENT}</p>
       </section>
       <Ways />
       <Work />
@@ -93,7 +88,12 @@ function Ways() {
           <article key={id} id={id} className={styles.way} data-part="way">
             <p className={styles.wayName}>{service.name}</p>
             <h2 data-opens-page>
-              <span>{title[0]}</span> <span>{title[1]}</span>
+              {title.map((line, i) => (
+                <span key={line}>
+                  {i > 0 && " "}
+                  {line}
+                </span>
+              ))}
             </h2>
             <p className={styles.thought} data-opens-page>
               {thought}
@@ -112,7 +112,7 @@ function Ways() {
 
 function Work() {
   return (
-    <section className={styles.work} data-part="work">
+    <section className={styles.work}>
       <h2 className={shell.kicker}>{HOME_WORK.title}</h2>
       <ul>
         {HOME_WORK.items.map(({ name, detail }) => (
@@ -128,7 +128,7 @@ function Work() {
 
 function Method() {
   return (
-    <section className={styles.method} data-part="method">
+    <section className={styles.method}>
       <h2>
         {HOME_METHOD.title.map((line, i) => (
           <span key={line}>
@@ -154,12 +154,12 @@ function Method() {
 
 function Team() {
   return (
-    <section id="nosotros" className={styles.team} data-part="team">
+    <section id="nosotros" className={styles.team}>
       <h2 className={shell.kicker}>{HOME_TEAM.title}</h2>
       <div className={styles.doors}>
         {HOME_TEAM.people.map(({ name, about, image, facts, profile }) => (
-          <div key={name[0]} className={styles.door} data-part="door">
-            <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 62vw" className={personFacts.drifting} />
+          <div key={name[0]} className={styles.door}>
+            <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 62vw" />
             <PersonFacts facts={facts} />
             <div className={styles.person}>
               <h3>

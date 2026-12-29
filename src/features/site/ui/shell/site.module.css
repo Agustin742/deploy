@@ -97,6 +97,11 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   border-width: 3px;
 }
 
+/* The tool scrolls smoothly; here a link lands at once, and a new page starts at its top. */
+html:has(.site) {
+  scroll-behavior: auto;
+}
+
 .skin {
   position: fixed;
   inset: 0;
@@ -136,6 +141,10 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
 .header[data-shade="strong"]::before {
   inset: 0 0 -90px;
   background: linear-gradient(#03040cf5 30%, #03040c00);
+}
+/* Once the page moves, its texts pass below the menu */
+.header[data-scrolled]::before {
+  background: linear-gradient(#03040c 45%, #03040c00);
 }
 .header[data-tone]::before,
 .header[data-bare]::before {
@@ -273,9 +282,8 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   letter-spacing: -0.015em;
 }
 
-/* Text that lights up word by word with the scroll. Without script it is fully lit. */
 .reading {
-  padding: 8vh var(--pad) clamp(110px, 22vh, 220px);
+  padding: 8vh var(--pad) clamp(80px, 15vh, 160px);
 }
 .reading p {
   max-width: 19em;
@@ -287,12 +295,6 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
 }
 .reading p + p {
   margin-top: 0.7em;
-}
-.reading span {
-  transition: color 0.35s;
-}
-.reading[data-armed] span:not([data-lit]) {
-  color: #4a5172;
 }
 
 .person {
@@ -391,14 +393,20 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   color: var(--muted);
 }
 
-/* ---- Footer: the skin lights up again behind the last question ---- */
+/* ---- Footer: the skin is back behind the last question ---- */
 .footer {
   position: relative;
-  height: 130vh;
+}
+/* The skin of the close comes out of the night, it is not cut */
+.footer::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 30vh;
+  background: linear-gradient(var(--night), transparent);
 }
 .closing {
-  position: sticky;
-  top: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100svh;
@@ -443,6 +451,9 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
   }
 }
 @media (max-width: 820px) {
+  .header::before {
+    inset: 0 0 -14px;
+  }
   :where(.site) h1 {
     font-size: clamp(2.5rem, min(11.6vw, 6.6vh), 4rem);
   }
@@ -492,8 +503,5 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     animation: none !important;
-  }
-  .footer {
-    height: 100svh;
   }
 }

@@ -64,7 +64,7 @@ section.method p {
   max-width: 22em;
 }
 
-/* The four sessions: each word is painted with the new skin as it arrives */
+/* The four sessions: each word is painted with the new skin */
 .sessions {
   padding: 0 var(--pad) clamp(40px, 8vh, 90px);
 }
@@ -92,7 +92,6 @@ section.method p {
   line-height: 1.02;
   letter-spacing: -0.065em;
 }
-/* --painted goes from 0 to 1 and uncovers the word from the left. Without script it is fully painted. */
 .painted {
   position: absolute;
   inset: 0;
@@ -101,7 +100,6 @@ section.method p {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  clip-path: inset(-10% calc((1 - var(--painted, 1)) * 100%) -10% -2%);
 }
 .session p {
   max-width: 24em;

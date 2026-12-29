@@ -55,12 +55,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
 }
 
 /* ---- First screen ---- */
-.hero {
-  height: 180vh;
-}
 .stage {
-  position: sticky;
-  top: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -140,17 +135,13 @@ html[data-site-opening] canvas:has(~ main .opening) {
   scale: 1 1;
 }
 
-/* ---- Statement: the spots of the skin become this white page ---- */
+/* ---- Statement ---- */
 .statement {
-  margin-top: -40vh;
-  padding: clamp(90px, 17vh, 190px) var(--pad) clamp(110px, 22vh, 240px);
-}
-.statement[data-solid] {
+  padding: clamp(80px, 15vh, 160px) var(--pad);
   background: var(--paper);
-  box-shadow: 0 -45vh 0 var(--paper);
 }
 .statement p {
-  max-width: 17.5em;
+  max-width: 19em;
   color: var(--ink);
   font-size: clamp(1.75rem, 3.5vw, 3.3rem);
   font-weight: 500;
@@ -158,37 +149,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
   letter-spacing: -0.03em;
   text-wrap: pretty;
 }
-.statement span {
-  transition: color 0.35s;
-}
-.statement [data-armed] span:not([data-lit]) {
-  color: #b4b9c9;
-}
-
-/*
- * With movement the text waits in the middle of the screen: it appears as the white closes, is lit there, and stays a
- * while. `home-motion.tsx` lights it along the first part of the stretch.
- */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .statement {
-    height: 168vh;
-    margin-top: -116vh;
-    padding-block: 0;
-    pointer-events: none;
-  }
-  .statement[data-solid] {
-    pointer-events: auto;
-  }
-  .statement > div {
-    position: sticky;
-    top: 0;
-    display: flex;
-    align-items: center;
-    min-height: 100svh;
-  }
-}
-
-/* ---- The four ways. As plain text first: one under the other ---- */
+/* ---- The three ways. As plain text first: one under the other ---- */
 .ways {
   margin-top: -1px;
   background: var(--night);
@@ -348,7 +309,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
   .wayName {
     --delay: 0.05s;
   }
-  .way h2 span:nth-child(2) {
+  .way h2 span:nth-child(n + 2) {
     --delay: 0.17s;
   }
   .thought {
@@ -371,7 +332,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
   }
 }
 
-/* ---- What we do: a window opens onto the skin, which stays still behind it ---- */
+/* ---- What we do ---- */
 .work {
   padding: clamp(50px, 9vh, 100px) 0;
 }
@@ -443,7 +404,6 @@ html[data-site-opening] canvas:has(~ main .opening) {
   flex: 1;
   height: var(--height);
   margin-right: -1px;
-  transform: translateY(calc((1 - var(--risen, 1)) * 101%));
 }
 .method li:first-child {
   --height: 46%;
@@ -585,7 +545,7 @@ html[data-site-opening] canvas:has(~ main .opening) {
   color: inherit;
 }
 
-/* ---- Who we are: two doors that come out of the night ---- */
+/* ---- Who we are: two doors ---- */
 .team {
   padding-top: clamp(90px, 17vh, 180px);
   background: var(--night);
@@ -605,7 +565,6 @@ html[data-site-opening] canvas:has(~ main .opening) {
   flex: 1;
   overflow: hidden;
   background: var(--night);
-  clip-path: inset(0 calc((1 - var(--opened, 1)) * 50%));
   transition: flex-grow 1.2s var(--heavy);
 }
 .door img {
@@ -736,7 +695,6 @@ div:has(> .closingTitle) {
   .method li {
     height: auto;
     margin: -1px 0 0 var(--start);
-    transform: translateX(calc((1 - var(--risen, 1)) * 101%));
   }
   .method li:first-child {
     --start: 33%;
@@ -795,15 +753,5 @@ div:has(> .closingTitle) {
     inset: auto var(--pad) 7vh;
     width: auto;
     transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero {
-    height: 100svh;
-  }
-  .statement {
-    margin-top: 0;
-    background: var(--paper);
   }
 }

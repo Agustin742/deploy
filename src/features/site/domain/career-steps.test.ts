@@ -4,7 +4,6 @@ import {
   rimOutline,
   rimStretch,
   spotAt,
-  toolScreenAt,
   type ScreenShape,
 } from "./career-steps";
 
@@ -51,16 +50,5 @@ describe("foot of the page", () => {
     const { opening, body } = footerView(WIDE);
     expect(opening.size).toBe(0);
     expect(body[2]).toBeCloseTo(WIDE.halfWidth * 0.62, 5);
-  });
-});
-
-describe("sheets of the tool", () => {
-  const tops = [1000, 1700, 2400, 3100];
-
-  it("lights none before the section and then each sheet as it comes up", () => {
-    expect(toolScreenAt(0, tops, 900)).toBeNull();
-    expect(toolScreenAt(400, tops, 900)).toBe(0);
-    expect(toolScreenAt(1500, tops, 900)).toBe(1);
-    expect(toolScreenAt(9000, tops, 900)).toBe(3);
   });
 });

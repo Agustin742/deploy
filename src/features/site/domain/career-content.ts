@@ -47,8 +47,6 @@ export interface ToolScreen {
   image: string;
   width: number;
   height: number;
-  /** Tilt in degrees of the sheet when it lands on the pile. */
-  tilt: number;
 }
 
 export const CAREER_TOOL = {
@@ -61,7 +59,6 @@ export const CAREER_TOOL = {
       image: "/site/tool-tasks.webp",
       width: 938,
       height: 632,
-      tilt: -2,
     },
     {
       title: "Cargar",
@@ -69,7 +66,6 @@ export const CAREER_TOOL = {
       image: "/site/tool-add.webp",
       width: 966,
       height: 504,
-      tilt: 1.6,
     },
     {
       title: "Resumen",
@@ -77,7 +73,6 @@ export const CAREER_TOOL = {
       image: "/site/tool-summary.webp",
       width: 966,
       height: 618,
-      tilt: -1,
     },
     {
       title: "Pendientes",
@@ -86,7 +81,6 @@ export const CAREER_TOOL = {
       image: "/site/tool-pending.webp",
       width: 966,
       height: 620,
-      tilt: 2,
     },
   ] satisfies ToolScreen[],
   also: "También arma tu CV en un PDF que los filtros de selección leen bien, lleva tu plan de la semana y del mes, y guarda tus contactos, tu actividad en LinkedIn y lo que preparás para cada entrevista.",

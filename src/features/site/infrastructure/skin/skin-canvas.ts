@@ -11,11 +11,15 @@ export interface PaintArea {
   bottom: number;
 }
 
+export interface PaintedLayer {
+  area: PaintArea;
+  uniforms: Uniforms;
+}
+
 export interface SkinCanvas {
   fitToWindow(): void;
-  /** `frameMs` is how long the last frame took: a slow device gets fewer pixels. */
-  paint(uniforms: Uniforms, frameMs: number, area?: PaintArea): void;
-  clear(): void;
+  /** Paints each layer in its part of the screen, and nothing elsewhere. `frameMs` is how long the last frame took: a slow device gets fewer pixels. */
+  paint(layers: readonly PaintedLayer[], frameMs: number): void;
   dispose(): void;
 }
 
@@ -38,8 +42,13 @@ export function createSkinCanvas(canvas: HTMLCanvasElement, fragment: string): S
     gl.viewport(0, 0, width, height);
   };
 
-  const limitTo = (area: PaintArea | undefined) => {
-    if (!area) return gl.disable(gl.SCISSOR_TEST);
+  const clear = () => {
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  };
+
+  const limitTo = (area: PaintArea) => {
     const scaleX = canvas.width / window.innerWidth;
     const scaleY = canvas.height / window.innerHeight;
     gl.enable(gl.SCISSOR_TEST);
@@ -53,19 +62,16 @@ export function createSkinCanvas(canvas: HTMLCanvasElement, fragment: string): S
 
   return {
     fitToWindow,
-    paint(uniforms, frameMs, area) {
+    paint(layers, frameMs) {
+      if (!painted && !layers.length) return;
       // The first frame after a pause is always late, so it says nothing about the device.
-      if (painted && quality.report(frameMs)) fitToWindow();
-      limitTo(area);
-      program.draw({ ...uniforms, uResolution: [canvas.width, canvas.height] });
-      painted = true;
-    },
-    clear() {
-      if (!painted) return;
-      gl.disable(gl.SCISSOR_TEST);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      painted = false;
+      if (painted && layers.length && quality.report(frameMs)) fitToWindow();
+      clear();
+      for (const { area, uniforms } of layers) {
+        limitTo(area);
+        program.draw({ ...uniforms, uResolution: [canvas.width, canvas.height] });
+      }
+      painted = layers.length > 0;
     },
     dispose: () => program.dispose(),
   };

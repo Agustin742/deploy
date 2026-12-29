@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { APP_PATH } from "@/features/auth/domain/route-guard";
@@ -121,32 +120,17 @@ function Tool() {
     <section id="herramienta" className={styles.tool}>
       <h2>{title}</h2>
       <p>{lead}</p>
-      <div className={styles.desk} data-part="desk">
-        <ol>
-          {screens.map(({ title: name, detail, image, width, height }) => (
-            <li key={name} className={styles.screen} data-part="tool-screen">
+      <ol>
+        {screens.map(({ title: name, detail, image, width, height }) => (
+          <li key={name} className={styles.screen}>
+            <div>
               <h3>{name}</h3>
               <p>{detail}</p>
-              <Image src={image} width={width} height={height} alt={`Pantalla de ejemplo: ${name}`} sizes="(max-width: 820px) 100vw, 50vw" />
-            </li>
-          ))}
-        </ol>
-        {/* The same screens, piled up beside the text as it goes by. */}
-        <div className={styles.pile} aria-hidden="true">
-          {screens.map(({ image, width, height, tilt }) => (
-            <Image
-              key={image}
-              src={image}
-              width={width}
-              height={height}
-              alt=""
-              sizes="55vw"
-              data-part="sheet"
-              style={{ "--tilt": `${tilt}deg` } as CSSProperties}
-            />
-          ))}
-        </div>
-      </div>
+            </div>
+            <Image src={image} width={width} height={height} alt={`Pantalla de ejemplo: ${name}`} sizes="(max-width: 820px) 100vw, 55vw" />
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -154,7 +138,7 @@ function Tool() {
 function Extras() {
   const { title, lead, action, services } = CAREER_EXTRAS;
   return (
-    <section id="servicios" className={styles.extras} data-part="extras">
+    <section id="servicios" className={styles.extras}>
       <h2 className={shell.kicker}>{title}</h2>
       <p>{lead}</p>
       <ul>
@@ -181,7 +165,7 @@ function Extras() {
 function Gift() {
   return (
     <section className={styles.gift}>
-      <div data-part="gift">
+      <div>
         <h2>{CAREER_GIFT.title}</h2>
         <p>{CAREER_GIFT.lead}</p>
         <Cta link={consultLink(freeReviewName())}>{CAREER_GIFT.action}</Cta>
