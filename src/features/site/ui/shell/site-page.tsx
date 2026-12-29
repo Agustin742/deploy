@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { APP_PATH } from "@/features/auth/domain/route-guard";
 import { PRIVACY_PATH } from "@/features/legal/domain/privacy";
 import { ALL_PRICES_HREF, HOME_PATH } from "../../domain/services";
 import { SiteMenu } from "./site-menu";
@@ -24,7 +25,7 @@ interface SitePageProps {
   headerShade?: "none" | "soft" | "strong";
   /** Where "Precios" leads: the prices of the page, or those of every service when the page has none. */
   pricesHref?: string;
-  /** The way into the tool. Only Deploy Your Career shows it: the tool is part of that service alone. */
+  /** The way into the tool, in the menu and floating over the page. Only Deploy Your Career shows it: the tool is part of that service alone. */
   appLink?: boolean;
   children: ReactNode;
 }
@@ -53,6 +54,11 @@ export function SitePage({ sections, motion, closing, legalNote, headerShade = "
           </div>
         </div>
       </footer>
+      {appLink ? (
+        <Link href={APP_PATH} className={styles.enter}>
+          Ingresar a la plataforma
+        </Link>
+      ) : null}
     </div>
   );
 }

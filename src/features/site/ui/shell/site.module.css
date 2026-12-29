@@ -214,6 +214,34 @@ html:has(.site)[data-site-track]::-webkit-scrollbar-thumb:hover {
 .cta:hover {
   background: #fff;
 }
+/* Always on screen: people who already have an account did not find the way in. */
+.enter {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 10;
+  padding: 14px 24px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 6px 24px #03040c59;
+  transition: background 0.3s;
+}
+.enter:hover {
+  background: var(--lime);
+}
+.site .enter:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+/* The last line of the page stays clear of the floating button. */
+.site:has(.enter) .closing {
+  padding-bottom: 88px;
+}
 .stage {
   position: sticky;
   top: 0;

@@ -32,6 +32,11 @@ describe("CareerPage", () => {
     expect(screen.getByRole("link", { name: "Ya tengo cuenta" }).getAttribute("href")).toBe("/app");
   });
 
+  it("floats a way into the tool that is always on screen", () => {
+    render(<CareerPage buy={buy} />);
+    expect(screen.getByRole("link", { name: "Ingresar a la plataforma" }).getAttribute("href")).toBe("/app");
+  });
+
   it("leads from the menu straight to its prices", () => {
     const { container } = render(<CareerPage buy={buy} />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));

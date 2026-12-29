@@ -21,6 +21,7 @@ describe("HomePage", () => {
     render(<HomePage />);
     const menu = within(screen.getByRole("navigation", { name: "Principal" }));
     expect(menu.queryByRole("link", { name: "Ingresar" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ingresar a la plataforma" })).toBeNull();
   });
 
   it("leads from the menu to a section with the price of every service, or how to ask for it", () => {
