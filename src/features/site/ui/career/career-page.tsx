@@ -10,11 +10,13 @@ import {
   CAREER_EXTRAS,
   CAREER_HERO,
   CAREER_PATH,
+  CAREER_PRICES,
   CAREER_QUESTIONS,
   CAREER_SERVICE_NAME,
   CAREER_STEPS,
   CAREER_TOOL,
 } from "../../domain/career-content";
+import { ACADEMY } from "../../domain/services";
 import { Cta, Intro, Questions } from "../shell/sections";
 import { SitePage, type SectionLink } from "../shell/site-page";
 import shell from "../shell/site.module.css";
@@ -55,7 +57,11 @@ export function CareerPage({ buy }: { buy: BuyPlan }) {
       <Tool />
       <More />
       <Path />
-      <Pricing buy={buy} />
+      <Pricing id="precios" title={CAREER_PRICES.title} sells="career" buy={buy}>
+        <p className={styles.toAcademy}>
+          {CAREER_PRICES.others} <Link href={ACADEMY.path}>{CAREER_PRICES.academy}</Link>
+        </p>
+      </Pricing>
       <Extras />
       <Call />
       <Questions id="preguntas" questions={CAREER_QUESTIONS} />
@@ -176,7 +182,7 @@ function More() {
 }
 
 function Path() {
-  const { title, lead, resultLabel, stages } = CAREER_PATH;
+  const { title, lead, resultLabel, stages, note } = CAREER_PATH;
   return (
     <section id="proceso" className={styles.path} data-tone="paper">
       <h2>{title}</h2>
@@ -188,14 +194,13 @@ function Path() {
             <i aria-hidden="true" />
             <h3>{name}</h3>
             <p>{detail}</p>
-            {result && (
-              <p className={styles.result}>
-                <b>{resultLabel}</b> {result}
-              </p>
-            )}
+            <p className={styles.result}>
+              <b>{resultLabel}</b> {result}
+            </p>
           </li>
         ))}
       </ol>
+      <p className={styles.pathNote}>{note}</p>
     </section>
   );
 }

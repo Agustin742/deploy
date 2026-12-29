@@ -19,13 +19,15 @@ const CHECKS = 5;
 
 export interface ReturnPageProps {
   kind: ReturnKind;
+  /** The prices where the plan is sold, to try again. */
+  pricesPath?: string;
   /** Asks Mercado Pago about the payment; false while it does not show as paid. */
   confirm: () => Promise<boolean>;
   enter: () => Promise<EnterResult>;
 }
 
 /** Where Mercado Pago sends the buyer back: one message and one thing to do. */
-export function ReturnPage({ kind, confirm, enter }: ReturnPageProps) {
+export function ReturnPage({ kind, pricesPath = PRICES_PATH, confirm, enter }: ReturnPageProps) {
   const isPaid = kind !== "refused" && kind !== "pending";
   const [status, setStatus] = useState<"confirming" | "confirmed" | "waiting">(isPaid ? "confirming" : "confirmed");
   const [entering, setEntering] = useState(false);
@@ -88,7 +90,7 @@ export function ReturnPage({ kind, confirm, enter }: ReturnPageProps) {
             {entering ? RETURN_ACTIONS.entering : RETURN_ACTIONS.enter}
           </button>
         ) : (
-          <Link href={PRICES_PATH} className={shell.cta}>
+          <Link href={pricesPath} className={shell.cta}>
             {RETURN_ACTIONS.retry}
           </Link>
         )}

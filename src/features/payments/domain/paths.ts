@@ -1,7 +1,14 @@
 import type { PlanId } from "./plans";
 
-/** Where everything is sold: the prices of Deploy Your Career. */
+/** The prices of Deploy Your Career, which also lead to those of Academy. */
 export const PRICES_PATH = "/empleo#precios";
+
+/** The training and the platform for coaches are sold in Academy. */
+export const ACADEMY_PRICES_PATH = "/empleo/academy#precio";
+const ACADEMY_PLANS: readonly string[] = ["coach-month", "coach-year", "training"] satisfies PlanId[];
+
+/** The prices where a plan is sold. */
+export const pricesPathOf = (plan: string | undefined): string => (plan && ACADEMY_PLANS.includes(plan) ? ACADEMY_PRICES_PATH : PRICES_PATH);
 
 /** Where Mercado Pago sends back a member who pays from the Agenda. */
 export const AGENDA_PATH = "/app?tab=agenda";

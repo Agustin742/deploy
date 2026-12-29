@@ -84,7 +84,7 @@ function Ways() {
     <section className={styles.ways} aria-label="A quién acompañamos" data-part="ways">
       <div className={styles.waysStage} data-part="ways-stage">
         <div className={styles.waysPicture} aria-hidden="true" data-part="ways-picture" />
-        {HOME_WAYS.map(({ id, service, title, thought, offer }) => (
+        {HOME_WAYS.map(({ id, service, title, thought, offer, branches }) => (
           <article key={id} id={id} className={styles.way} data-part="way">
             <p className={styles.wayName}>{service.name}</p>
             <h2 data-opens-page>
@@ -99,14 +99,31 @@ function Ways() {
               {thought}
             </p>
             <p className={styles.offer}>{offer}</p>
-            <Link href={service.path} className={styles.discover}>
-              Conocé {service.name}
-              <i aria-hidden="true" />
-            </Link>
+            {branches ? (
+              <ul className={styles.branches}>
+                {branches.map(({ gives, name, path }) => (
+                  <li key={path}>
+                    <p>{gives}</p>
+                    <Discover href={path} name={name} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Discover href={service.path} name={service.name} />
+            )}
           </article>
         ))}
       </div>
     </section>
+  );
+}
+
+function Discover({ href, name }: { href: string; name: string }) {
+  return (
+    <Link href={href} className={styles.discover}>
+      Conocé {name}
+      <i aria-hidden="true" />
+    </Link>
   );
 }
 

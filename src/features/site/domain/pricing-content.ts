@@ -2,7 +2,7 @@ import { HOME_COUNTRY, PLATFORM_MONTH_ABROAD, SESSION_PRICES } from "@/features/
 import { PLANS, SESSION_ACCESS_DAYS, pesos, type PlanId } from "@/features/payments/domain/plans";
 import type { PurchaseError } from "@/features/payments/domain/purchase-result";
 
-/** Texts of the prices of /empleo and of the window before paying. The amounts come from the payments feature. */
+/** Texts of the prices of /empleo and /empleo/academy, and of the window before paying. The amounts come from the payments feature. */
 
 /** Several countries share the page, so the currency goes with the amount. */
 export const ars = (amount: number): string => `ARS ${pesos(amount).slice(1)}`;
@@ -37,13 +37,6 @@ export interface PriceOption {
   lacks: readonly string[];
 }
 
-export interface PriceGroup {
-  /** Who the person is: the first thing they choose. */
-  title: string;
-  tone: "blue" | "lime";
-  options: readonly PriceOption[];
-}
-
 const freeFirst = (firstCharge: string): Emphasis => ({
   strong: "Hoy no pagás nada.",
   after: ` El primer cobro es el ${firstCharge} y después una vez por mes. Cancelás cuando quieras. El tiempo gratis es una sola vez por persona.`,
@@ -69,10 +62,10 @@ const yearSaving = PLANS["coach-month"].amount * 12 - PLANS["coach-year"].amount
 
 const sessionPriceIn = (country: string) => SESSION_PRICES.find((price) => price.country === country) ?? SESSION_PRICES[0];
 
-const ownCareer = (country: string, money: (amount: number) => string): PriceGroup => ({
-  title: "Quiero potenciar mi carrera",
-  tone: "blue",
-  options: [
+/** What /empleo sells: for whoever works on their own career. */
+export function careerOptions(country: string): readonly PriceOption[] {
+  const money = moneyOf(country);
+  return [
     {
       title: "Acompañamiento estratégico 1:1",
       brief: `Para quienes buscan avanzar con el acompañamiento de un especialista en desarrollo profesional. Incluye ${SESSION_ACCESS_DAYS} días de plataforma.`,
@@ -99,6 +92,7 @@ const ownCareer = (country: string, money: (amount: number) => string): PriceGro
       lacks: [
         "Más sesiones: cada una se paga cuando la pedís",
         "CV, LinkedIn y networking hechos por nosotros: se consultan aparte",
+        "Atención psicológica clínica",
         "Una promesa de empleo: te acompañamos, no lo garantizamos",
       ],
     },
@@ -121,16 +115,48 @@ const ownCareer = (country: string, money: (amount: number) => string): PriceGro
       ],
       lacks: ["Sesiones con Francisca: sumalas cuando necesites orientación especializada, se pagan aparte", "Tareas y seguimiento de una persona"],
     },
-  ],
-});
+  ];
+}
 
-const coach = (country: string, money: (amount: number) => string): PriceGroup => ({
-  title: "Acompaño a otros",
-  tone: "lime",
-  options: [
+/** The training of Deploy Your Career Academy. */
+export function trainingOption(country: string): PriceOption {
+  const money = moneyOf(country);
+  const instalments = `hasta ${PLANS.training.instalments} cuotas`;
+  return {
+    title: "La formación",
+    brief: "Para aprender a acompañar carreras: nueve módulos, práctica y un año de la plataforma para coaches.",
+    per: paidHere(country) ? { before: "por persona, ", strong: instalments } : { strong: "por persona" },
+    terms: {
+      planId: "training",
+      price: money(PLANS.training.amount),
+      when: () => ({ before: paidHere(country) ? `Un solo pago, en ${instalments}. ` : "Un solo pago. ", strong: "Cuando se confirma, entrás como coach." }),
+      action: "Pagar la formación",
+    },
+    gives: [
+      "Nueve módulos y una práctica profesional aplicada",
+      "La metodología Deploy Your Career, con ejercicios y casos",
+      "Herramientas de diagnóstico, posicionamiento y planificación profesional",
+      "Marketing, desarrollo de negocio, inteligencia artificial y automatización",
+      "Un año de la plataforma para coaches, desde que pagás, para vos y hasta 10 clientes",
+    ],
+    lacks: [
+      "La fecha de inicio: te escribimos para coordinarla",
+      "Una habilitación profesional oficial",
+      "El paso automático a coach si ya usás la plataforma como cliente: lo hacemos nosotros",
+      `El segundo año de plataforma: sigue a ${money(PLANS["coach-month"].amount)} por mes`,
+      "Clientes: los traés vos",
+    ],
+  };
+}
+
+/** What /empleo/academy sells: for whoever accompanies the careers of others, or wants to learn how. */
+export function academyOptions(country: string): readonly PriceOption[] {
+  const money = moneyOf(country);
+  return [
+    trainingOption(country),
     {
-      title: "Ya soy coach",
-      brief: "La plataforma para vos y hasta 10 clientes.",
+      title: "Solo la plataforma",
+      brief: "Para quienes ya acompañan a otros y buscan dónde organizarlo: para vos y hasta 10 clientes.",
       per: { before: "por mes, ", strong: "el primero gratis" },
       terms: { planId: "coach-month", price: money(PLANS["coach-month"].amount), when: paidHere(country) ? freeFirst : freeFirstAbroad("el primero gratis"), action: "Empezar el mes gratis" },
       yearly: {
@@ -146,42 +172,19 @@ const coach = (country: string, money: (amount: number) => string): PriceGroup =
         "Agenda conectada a tu Google Calendar, con videollamada",
         "Ves solo a tus clientes, y ellos solo a vos",
       ],
-      lacks: ["La capacitación en la forma de trabajar de Deploy", "Clientes: los traés vos", "El cobro a tus clientes: lo manejás por tu lado"],
+      lacks: ["La formación en la metodología de Deploy: se paga aparte", "Clientes: los traés vos", "El cobro a tus clientes: lo manejás por tu lado"],
     },
-    {
-      title: "Quiero aprender",
-      brief: "La capacitación de Deploy, con un año de plataforma.",
-      per: paidHere(country) ? { before: "por persona, ", strong: `hasta ${PLANS.training.instalments} cuotas` } : { strong: "por persona" },
-      terms: {
-        planId: "training",
-        price: money(PLANS.training.amount),
-        when: () => ({ before: paidHere(country) ? `Un solo pago, en hasta ${PLANS.training.instalments} cuotas. ` : "Un solo pago. ", strong: "Cuando se confirma, entrás como coach." }),
-        action: "Pagar la capacitación",
-      },
-      gives: ["La capacitación en la forma de trabajar de Deploy", "Un año de la plataforma para coaches, desde que pagás", "Acceso para hasta 10 clientes durante ese año"],
-      lacks: [
-        "Las fechas de la capacitación: te escribimos para coordinarlas",
-        "El paso automático a coach si ya usás la plataforma como cliente: lo hacemos nosotros",
-        `El segundo año de plataforma: sigue a ${money(PLANS["coach-month"].amount)} por mes`,
-        "Clientes: los traés vos",
-      ],
-    },
-  ],
-});
+  ];
+}
 
 /** Mercado Pago charges in pesos to accounts of Argentina; elsewhere it is arranged by chat. */
 export const paidHere = (country: string): boolean => country === HOME_COUNTRY;
-
-/** Every price of the page, in the money of one country. */
-export function priceGroups(country: string): readonly PriceGroup[] {
-  const money = moneyOf(country);
-  return [ownCareer(country, money), coach(country, money)];
-}
 
 export const PRICING = {
   title: "Precios",
   perSession: "por sesión, sin descuento",
   open: "Ver qué incluye",
+  openToPay: "Ver qué incluye y pagar",
 };
 
 export const PAYMENT = {
@@ -238,7 +241,7 @@ export const RETURN_TEXTS: Record<ReturnKind, { title: string; lead: string; act
   },
   training: {
     title: "Listo, ya podés entrar.",
-    lead: "Te escribimos al email que nos dejaste para coordinar la capacitación. Si ya usabas la plataforma como cliente, te pasamos a coach nosotros.",
+    lead: "Te escribimos al email que nos dejaste para coordinar la formación. Si ya usabas la plataforma como cliente, te pasamos a coach nosotros.",
     action: "enter",
   },
   pending: {

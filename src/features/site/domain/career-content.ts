@@ -66,11 +66,18 @@ export const CAREER_PATH = {
       result: "claridad sobre tu identidad y diferencial profesional.",
     },
     {
+      title: "Posicionamiento en LinkedIn",
+      detail: "Trabajamos cómo comunicar tu valor, mostrar tu experiencia e identificar oportunidades.",
+      result: "lineamientos para posicionar tu perfil.",
+    },
+    {
       title: "Estrategia de carrera",
       detail:
         "Integramos lo trabajado en un plan de acción con objetivos, prioridades, indicadores de progreso y próximos movimientos profesionales.",
+      result: "una hoja de ruta personalizada.",
     },
-  ] satisfies (CareerStep & { result?: string })[],
+  ] satisfies (CareerStep & { result: string })[],
+  note: "Recomendamos cuatro sesiones, y las adaptamos a lo que necesitás: cada una se paga por separado. Entre una y otra te quedan actividades en la plataforma.",
 };
 
 export interface ToolScreen {
@@ -150,23 +157,29 @@ export const CAREER_EXTRAS = {
       detail: "Redacción y optimización de tu currículum, alineado a tu propuesta de valor y mercado objetivo.",
     },
     {
-      word: "LinkedIn Positioning",
+      word: "Perfil de LinkedIn",
       detail: "Optimización de tu perfil y diseño de una estrategia de posicionamiento profesional.",
     },
     {
-      word: "Strategic Networking",
+      word: "Networking estratégico",
       detail: "Construcción de relaciones profesionales y estrategias de acercamiento a empresas y oportunidades.",
     },
     {
-      word: "Interview Training",
+      word: "Práctica de entrevistas",
       detail: "Simulación de entrevistas, entrenamiento comunicacional y devolución personalizada.",
     },
   ] satisfies ExtraService[],
 };
 
+export const CAREER_PRICES = {
+  title: "Precios",
+  others: "¿Acompañás a otras personas o querés aprender a hacerlo?",
+  academy: "Conocé Academy",
+};
+
 export const CAREER_CALL = {
   title: "Agendá tu llamada gratis",
-  lead: "Es el primer paso: nos contás en qué momento de tu carrera estás y vemos cómo podemos acompañarte.",
+  lead: "¿No sabés por dónde empezar? Contanos en qué momento de tu carrera estás y qué querés lograr, y vemos qué opción te sirve. Es una charla para orientarte, no reemplaza una sesión.",
   action: "Agendar la llamada",
   message: "Hola, quiero agendar mi llamada gratis de Deploy Your Career",
 };
@@ -176,6 +189,11 @@ export const CAREER_QUESTIONS = [
     question: "¿Por dónde empiezo?",
     answer:
       "Si querés acompañamiento, por la llamada gratis: nos contás qué necesitás y vemos si te sirve antes de pagar una sesión. Si preferís ir por tu cuenta, podés probar la plataforma 7 días gratis.",
+  },
+  {
+    question: "¿Necesito estar buscando trabajo?",
+    answer:
+      "No. También podés trabajar tu propuesta de valor, armar una estrategia de carrera o prepararte para un próximo movimiento.",
   },
   {
     question: "¿Cómo pruebo la plataforma gratis?",

@@ -31,11 +31,12 @@ describe("HomePage", () => {
     const href = menu.getByRole("link", { name: "Precios" }).getAttribute("href")!;
     const prices = within(container.querySelector<HTMLElement>(href)!);
     const rows = prices.getAllByRole("link").map((link) => [link.getAttribute("href"), link.textContent]);
-    expect(rows.map(([path]) => path)).toEqual(["/empleo#precios", "/negocios#precio", "/personal#precio"]);
+    expect(rows.map(([path]) => path)).toEqual(["/empleo#precios", "/empleo/academy#precio", "/negocios#precio", "/personal#precio"]);
     expect(rows[0][1]).toContain(SESSION_PRICES[0].promo);
-    expect(rows[1][1]).toContain(`USD ${BUSINESS_PRICE.amount}`);
-    expect(rows[1][1]).toContain("para equipos, a medida");
-    expect(rows[2][1]).toContain(YOURSELF_PRICE.prices[0].amount);
+    expect(rows[1][1]).toContain("ARS 350.000");
+    expect(rows[2][1]).toContain(`USD ${BUSINESS_PRICE.amount}`);
+    expect(rows[2][1]).toContain("para equipos, a medida");
+    expect(rows[3][1]).toContain(YOURSELF_PRICE.prices[0].amount);
   });
 
   it("says what the company does on the first screen", () => {
@@ -61,10 +62,16 @@ describe("HomePage", () => {
     }
   });
 
+  it("opens Deploy Your Career in two: my career, or the careers of others", () => {
+    const { container } = render(<HomePage />);
+    const links = within(container.querySelector<HTMLElement>("#busco-trabajo")!).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/empleo", "/empleo/academy"]);
+  });
+
   it("starts each way from what the person needs, with a link from the first screen to the page of the service", () => {
     render(<HomePage />);
     const needs = within(screen.getByRole("navigation", { name: "¿Qué necesitás?" })).getAllByRole("link");
-    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Busco trabajo", "Quiero conocerme mejor"]);
+    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Quiero crecer en mi carrera", "Quiero conocerme mejor"]);
     expect(needs.map((link) => link.getAttribute("href"))).toEqual(SITE_SERVICES.map(({ path }) => path));
   });
 

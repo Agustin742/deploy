@@ -205,6 +205,29 @@ html[data-site-opening] canvas:has(~ main .opening) {
   font-size: clamp(17px, 1.3vw, 20px);
   font-weight: 600;
 }
+/* One service that opens in two */
+.branches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px clamp(34px, 4vw, 64px);
+  margin-top: clamp(18px, 3.4vh, 30px);
+}
+.branches li {
+  max-width: 19em;
+}
+.branches p {
+  color: #fff;
+  font: 400 clamp(1.15rem, 1.5vw, 1.4rem) / 1.25 var(--serif);
+}
+.branches .discover {
+  margin-top: 8px;
+}
+/* Without room, the block would step on the skin: the text above already says it */
+@media (max-width: 820px) {
+  .branches p {
+    display: none;
+  }
+}
 /* A bigger target around the link */
 .discover::before {
   content: "";
@@ -280,7 +303,10 @@ html[data-site-opening] canvas:has(~ main .opening) {
   }
   .way:nth-of-type(2) {
     left: var(--pad);
-    top: 11vh;
+    top: 40px;
+    bottom: 0;
+    height: max-content;
+    margin-block: auto;
     width: min(60vw, 900px);
   }
   .way:nth-of-type(3) {
@@ -318,7 +344,8 @@ html[data-site-opening] canvas:has(~ main .opening) {
   .offer {
     --delay: 0.34s;
   }
-  .discover {
+  .discover,
+  .branches {
     --delay: 0.42s;
   }
   .way[data-on] .discover:not(:hover) i {
@@ -671,6 +698,9 @@ div:has(> .closingTitle) {
   }
   .thought {
     margin: 18px 0 8px;
+  }
+  .branches {
+    gap: 14px;
   }
   .work h3 {
     font-size: clamp(1.8rem, 8.4vw, 3.4rem);

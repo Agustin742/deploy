@@ -1,6 +1,7 @@
 .services,
 .links {
   display: flex;
+  align-items: center;
   gap: clamp(18px, 2vw, 32px);
   font-size: 16px;
   white-space: nowrap;
@@ -8,10 +9,83 @@
 .links {
   justify-content: flex-end;
 }
-.services a[aria-current] {
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
+/* A line of its own: an underline would roll away with the text on hover */
+.services > a[aria-current],
+.branching > a[aria-current],
+.branching[data-within] > a {
+  background: linear-gradient(currentColor 0 0) 0 100% / 100% 1.5px no-repeat;
+}
+/* Your Career and its two ways */
+.branching {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.branching button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  margin-right: -10px;
+  cursor: pointer;
+}
+.branching svg {
+  width: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.35s var(--heavy);
+}
+.branching button[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.branches {
+  position: absolute;
+  top: 100%;
+  left: -22px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #171a2b;
+  color: #fff;
+  animation: drop 0.25s var(--heavy);
+}
+/* The mouse goes from the link to the list without leaving it */
+.branches::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 auto;
+  height: 8px;
+}
+.branches[hidden] {
+  display: none;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.branches a {
+  display: block;
+  padding: 9px 26px 10px 14px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  transition: color 0.2s;
+}
+.branches small {
+  display: block;
+  color: var(--muted);
+  font: 400 15px/1.35 var(--serif);
+  letter-spacing: 0;
+}
+.branches a:hover,
+.branches a:focus-visible,
+.branches a[aria-current] {
+  color: var(--lime);
 }
 .toggle,
 .close {
@@ -93,6 +167,10 @@ html:has(.panel[open]) {
 }
 .panelServices a[aria-current] {
   color: var(--lime);
+}
+.panelServices .panelBranch {
+  padding: 4px 0 12px 26px;
+  font-size: clamp(1.5rem, min(7vw, 5vh), 2.4rem);
 }
 .panelLinks {
   display: flex;

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { paidHere, priceGroups, PRICING, type Emphasis, type PriceOption } from "../../domain/pricing-content";
+import { useState, type ReactNode } from "react";
+import { academyOptions, careerOptions, paidHere, PRICING, type Emphasis, type PriceOption } from "../../domain/pricing-content";
 import { CountryPicker, useCountry } from "../shell/country";
 import { PaymentDialog, type BuyPlan } from "./payment-dialog";
 import styles from "./pricing.module.css";
@@ -16,37 +16,32 @@ export function Emphasized({ before, strong, after }: Emphasis) {
   );
 }
 
-/** Prices of /empleo: first who the person is, then two options. What each one gives is read before paying. */
-export function Pricing({ buy }: { buy: BuyPlan }) {
+const OPTIONS = { career: careerOptions, academy: academyOptions };
+
+interface PricingProps {
+  id: string;
+  title: string;
+  /** The page they are for. */
+  sells: keyof typeof OPTIONS;
+  buy: BuyPlan;
+  /** Text of the button that shows what an option gives and lets pay it. */
+  open?: string;
+  children?: ReactNode;
+}
+
+/** The two prices of a page. What each one gives is read before paying. */
+export function Pricing({ id, title, sells, buy, open: openText = PRICING.open, children }: PricingProps) {
   const country = useCountry();
-  const groups = priceGroups(country);
-  const [chosen, setChosen] = useState(0);
   /** The option whose price is painted with the skin. */
   const [lit, setLit] = useState(0);
-  const group = groups[chosen];
   const [open, setOpen] = useState<PriceOption | null>(null);
 
   return (
-    <section id="precios" className={styles.pricing} data-group-tone={group.tone}>
-      <h2 className="sr-only">{PRICING.title}</h2>
-      <div className={styles.groups} role="group" aria-label={PRICING.title}>
-        {groups.map((one, i) => (
-          <button
-            key={one.title}
-            type="button"
-            aria-pressed={i === chosen}
-            onClick={() => {
-              setChosen(i);
-              setLit(0);
-            }}
-          >
-            {one.title}
-          </button>
-        ))}
-      </div>
+    <section id={id} className={styles.pricing}>
+      <h2 className={styles.title}>{title}</h2>
       <CountryPicker className={styles.countries} />
 
-      {group.options.map((option, i) => {
+      {OPTIONS[sells](country).map((option, i) => {
         const { price } = option.terms;
         return (
           <article key={option.title} data-lit={i === lit || undefined} onPointerEnter={() => setLit(i)} onFocus={() => setLit(i)}>
@@ -67,13 +62,14 @@ export function Pricing({ buy }: { buy: BuyPlan }) {
             </div>
             <div>
               <p className={styles.brief}>{option.brief}</p>
-              <button type="button" className={styles.action} aria-label={`${PRICING.open}: ${option.title}`} onClick={() => setOpen(option)}>
-                {PRICING.open}
+              <button type="button" className={styles.action} aria-label={`${openText}: ${option.title}`} onClick={() => setOpen(option)}>
+                {openText}
               </button>
             </div>
           </article>
         );
       })}
+      {children}
 
       {open && <PaymentDialog option={open} abroad={!paidHere(country)} buy={buy} onClose={() => setOpen(null)} />}
     </section>

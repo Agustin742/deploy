@@ -1,7 +1,8 @@
 import { SESSION_PRICES } from "@/features/offer/domain/prices";
 import { BUSINESS_PRICE } from "./business-content";
 import { AGUSTIN, FRANCISCA } from "./people";
-import { MENU_SERVICES, SITE_SERVICES } from "./services";
+import { trainingOption } from "./pricing-content";
+import { ACADEMY, CAREER_BRANCHES, MENU_SERVICES, SITE_SERVICES } from "./services";
 import { YOURSELF_PRICE } from "./yourself-content";
 
 /** Texts of the home. */
@@ -13,6 +14,8 @@ interface Need {
   /** What people say about it. */
   thought: string;
   offer: string;
+  /** A service that opens in two: each way with what it gives. */
+  branches?: readonly { gives: string; name: string; path: string }[];
 }
 
 const NEEDS: Record<(typeof SITE_SERVICES)[number]["id"], Need> = {
@@ -23,10 +26,15 @@ const NEEDS: Record<(typeof SITE_SERVICES)[number]["id"], Need> = {
     offer: "Ocho semanas uno a uno para soltar lo que hoy depende solo de vos, y formación en IA para tu equipo.",
   },
   career: {
+    // Links to it were shared before the need was renamed.
     id: "busco-trabajo",
-    title: ["Busco", "trabajo"],
-    thought: "Mando CVs y no me contesta nadie.",
-    offer: "Sesiones uno a uno, tu CV, tu LinkedIn y una plataforma para organizar tu carrera.",
+    title: ["Quiero crecer", "en mi carrera"],
+    thought: "Sé que puedo más, pero no sé cuál es el próximo paso.",
+    offer: "Para conseguir trabajo, cambiar de rumbo o dedicarte a acompañar la carrera de otros.",
+    branches: [
+      { path: CAREER_BRANCHES[0].path, name: "Deploy Your Career", gives: "Sesiones uno a uno y una plataforma para organizar tu carrera." },
+      { path: ACADEMY.path, name: ACADEMY.shortName, gives: "Una formación y una plataforma para acompañar a otros." },
+    ],
   },
   yourself: {
     // Links to it were shared before the need was renamed.
@@ -46,7 +54,7 @@ export const HOME_NAME = { title: ["Somos", "Deploy"] as const, aside: "Crecer c
 export const HOME_WHAT = "Psicología laboral y software para personas, equipos y negocios.";
 
 export const HOME_STATEMENT =
-  "Somos Deploy es una consultora de psicología laboral y software. Acompañamos a personas que buscan empleo, a dueños de negocios, a equipos que están cambiando su forma de trabajar y a quien quiere trabajar algo personal con una psicóloga.";
+  "Somos Deploy es una consultora de psicología laboral y software. Acompañamos a quienes quieren crecer en su carrera, a profesionales que acompañan carreras, a negocios y equipos que están cambiando su forma de trabajar, y a quien quiere trabajar algo personal con una psicóloga.";
 
 export const HOME_WORK = {
   title: "Qué hacemos",
@@ -56,12 +64,12 @@ export const HOME_WORK = {
       detail: "Sesiones uno a uno con una psicóloga que también es recruiter IT, con objetivos y tareas.",
     },
     {
-      name: "Formación para equipos",
-      detail: "Comunicación, criterio y trabajo en equipo para gente que empezó a usar IA todos los días.",
+      name: "Formación",
+      detail: "Para equipos que empezaron a usar IA todos los días y para profesionales que quieren acompañar carreras.",
     },
     {
-      name: "Software a medida",
-      detail: "Sistemas para dejar de hacer a mano lo mismo todas las semanas.",
+      name: "Software",
+      detail: "Una plataforma para organizar tu carrera, y sistemas a medida para dejar de hacer a mano lo mismo todas las semanas.",
     },
   ],
 };
@@ -86,9 +94,17 @@ export function homePrices(country: string) {
     business: { amount: `${BUSINESS_PRICE.currency} ${BUSINESS_PRICE.amount}`, detail: "el programa de ocho semanas; la formación para equipos, a medida", section: "#precio" },
     yourself: { amount: inCountry(YOURSELF_PRICE.prices, country).amount, detail: "las cuatro sesiones", section: "#precio" },
   };
-  return MENU_SERVICES.map(({ id, name, path }) => {
+  const training = trainingOption(country);
+  const academy = {
+    name: ACADEMY.name,
+    href: `${ACADEMY.path}#precio`,
+    amount: training.terms.price,
+    detail: "la formación, con un año de plataforma",
+  };
+  return MENU_SERVICES.flatMap(({ id, name, path }) => {
     const { section, ...price } = prices[id];
-    return { name, href: path + section, ...price };
+    const row = { name, href: path + section, ...price };
+    return id === "career" ? [row, academy] : [row];
   });
 }
 

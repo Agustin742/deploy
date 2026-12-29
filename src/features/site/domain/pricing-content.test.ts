@@ -1,8 +1,9 @@
 import { expect, it } from "vitest";
 import { PLANS, type PlanId } from "@/features/payments/domain/plans";
-import { priceGroups, returnKind } from "./pricing-content";
+import { academyOptions, careerOptions, returnKind } from "./pricing-content";
 
-const ALL_TERMS = priceGroups("Argentina").flatMap(({ options }) => options.flatMap(({ terms, yearly }) => (yearly ? [terms, yearly] : [terms])));
+const optionsIn = (country: string) => [...careerOptions(country), ...academyOptions(country)];
+const ALL_TERMS = optionsIn("Argentina").flatMap(({ terms, yearly }) => (yearly ? [terms, yearly] : [terms]));
 
 it("offers every plan once", () => {
   expect(ALL_TERMS.map(({ planId }) => planId).sort()).toEqual((Object.keys(PLANS) as PlanId[]).sort());
@@ -25,14 +26,14 @@ it("reads how the buyer came back", () => {
 
 it("writes every price in the money of the chosen country, keeping the proportions between plans", () => {
   const pricesIn = (country: string) =>
-    priceGroups(country).flatMap(({ options }) => options.flatMap(({ terms, yearly }) => [terms.price, ...(yearly ? [yearly.price] : [])]));
-  expect(pricesIn("Argentina")).toEqual(["ARS 75.000", "ARS 25.000", "ARS 50.000", "ARS 500.000", "ARS 350.000"]);
-  expect(pricesIn("México")).toEqual(["MXN 918", "MXN 305", "MXN 610", "MXN 6.100", "MXN 4.270"]);
-  expect(pricesIn("España")).toEqual(["43,20 €", "14,50 €", "29 €", "290 €", "203 €"]);
-  expect(JSON.stringify(priceGroups("México").map(({ options }) => options.map((o) => [o, o.yearly?.when(""), o.terms.when("")])))).not.toContain("ARS");
+    optionsIn(country).flatMap(({ terms, yearly }) => [terms.price, ...(yearly ? [yearly.price] : [])]);
+  expect(pricesIn("Argentina")).toEqual(["ARS 75.000", "ARS 25.000", "ARS 350.000", "ARS 50.000", "ARS 500.000"]);
+  expect(pricesIn("México")).toEqual(["MXN 918", "MXN 305", "MXN 4.270", "MXN 610", "MXN 6.100"]);
+  expect(pricesIn("España")).toEqual(["43,20 €", "14,50 €", "203 €", "29 €", "290 €"]);
+  expect(JSON.stringify(optionsIn("México").map((o) => [o, o.yearly?.when(""), o.terms.when("")]))).not.toContain("ARS");
 });
 
 it("does not promise abroad what only Mercado Pago does: the date of the first charge and the instalments", () => {
-  const options = priceGroups("Chile").flatMap((group) => group.options);
+  const options = optionsIn("Chile");
   for (const { per, terms } of options) expect(JSON.stringify([per, terms.when("1 de enero")])).not.toMatch(/1 de enero|cuotas/);
 });

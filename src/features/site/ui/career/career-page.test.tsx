@@ -60,8 +60,8 @@ describe("CareerPage", () => {
 
   it("answers its questions, among them how to try it, who it is for and what is not promised", () => {
     const { container } = render(<CareerPage buy={buy} />);
-    expect(CAREER_QUESTIONS).toHaveLength(14);
-    expect(container.querySelectorAll("details")).toHaveLength(14);
+    expect(CAREER_QUESTIONS).toHaveLength(15);
+    expect(container.querySelectorAll("details")).toHaveLength(15);
     expect(container.querySelector("#preguntas")).not.toBeNull();
     expect(container.textContent).toContain("nadie puede asegurarte un empleo");
     expect(container.textContent).toContain("Latinoamérica y España");

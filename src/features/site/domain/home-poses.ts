@@ -43,7 +43,7 @@ export function scenePose(index: number, aspect: number): SkinPose {
   const light = wide ? FROM_ABOVE : FROM_BELOW;
   const poses: SkinPose[] = [
     { zoom: 1.1, spotSize: 0.85, pan: [3.9, 5.3], body: wide ? [aspect * 0.52, 0.12, 0.74] : [0.22, 0.62, 0.6], light, tone: "lime" },
-    { zoom: 1.05, spotSize: 0.7, pan: [4.7, 5.3], body: wide ? [0.12 * aspect, -1.42, 1.42] : [0.1, 1, 0.92], light, tone: "blue" },
+    { zoom: 1.05, spotSize: 0.7, pan: [4.7, 5.3], body: wide ? [aspect * 0.6 + 0.3 + narrowing(aspect) * 0.3, -0.66, 1.2] : [0.1, 1, 0.92], light, tone: "blue" },
     { zoom: 0.95, spotSize: 0.9, pan: [5.1, 5.1], body: wide ? [-aspect * 0.56, 0.16, 0.78] : [-0.2, 0.64, 0.62], light, tone: "pale" },
   ];
   return poses[index];

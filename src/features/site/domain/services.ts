@@ -15,6 +15,20 @@ export const SITE_SERVICES: readonly SiteService[] = [
   { id: "yourself", name: "Deploy Yourself", path: "/personal", tone: "pale" },
 ];
 
+/** The other half of Deploy Your Career: for whoever wants to accompany the careers of others. */
+export const ACADEMY = {
+  name: "Deploy Your Career Academy",
+  shortName: "Academy",
+  path: "/empleo/academy",
+  want: "Quiero acompañar la carrera de otros",
+};
+
+/** The two ways inside Deploy Your Career, with who each one is for. */
+export const CAREER_BRANCHES = [
+  { name: "Your Career", path: "/empleo", aim: "Para tu propia carrera" },
+  { name: ACADEMY.shortName, path: ACADEMY.path, aim: "Para acompañar a otros" },
+] as const;
+
 /** The order of the menu, where the name goes without "Deploy". */
 export const MENU_SERVICES = (["career", "business", "yourself"] as const).map((id) => {
   const service = SITE_SERVICES.find((one) => one.id === id)!;

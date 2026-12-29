@@ -12,7 +12,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 describe("Pricing", () => {
   beforeEach(() => {
     buy.mockReset().mockResolvedValue({ ok: false, error: "already_enabled" });
-    render(<Pricing buy={buy} />);
+    render(<Pricing id="precios" title="Precios" sells="career" buy={buy} />);
   });
   afterEach(() => {
     cleanup();
@@ -23,18 +23,14 @@ describe("Pricing", () => {
     click("México");
     expect(screen.getByText("MXN 918")).toBeTruthy();
     expect(screen.getByText("MXN 305")).toBeTruthy();
-    click("Acompaño a otros");
-    expect(screen.getByText("MXN 610")).toBeTruthy();
-    expect(screen.getByText("MXN 4.270")).toBeTruthy();
     cleanup();
     render(<Prices />);
     expect(screen.getByText("MXN 918")).toBeTruthy();
     expect(screen.getByRole("button", { name: "México" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("speaks to whoever wants to grow, not only to people without a job", () => {
-    expect(screen.getByRole("button", { name: "Quiero potenciar mi carrera" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByRole("button", { name: "Busco trabajo" })).toBeNull();
+  it("sells only what is for one's own career: the coaches have their prices in Academy", () => {
+    expect(screen.getAllByRole("heading", { level: 3 }).map((title) => title.textContent)).toEqual(["Acompañamiento estratégico 1:1", "Gestión autónoma"]);
   });
 
   it("sends to WhatsApp whoever wants the platform alone from another country", () => {
@@ -80,19 +76,5 @@ describe("Pricing", () => {
     expect(dialog.getByText("CLP 46.800")).toBeTruthy();
     expect(dialog.getByRole("link", { name: "Escribinos por WhatsApp" }).getAttribute("href")).toContain("wa.me");
     expect(dialog.queryByLabelText("Tu email")).toBeNull();
-  });
-
-  it("lets a coach pay by month, with the email of the account that pays, or by year", async () => {
-    click("Acompaño a otros");
-    click("Ver qué incluye: Ya soy coach");
-    type("Tu email", "carla@x.com");
-    type("El email de tu cuenta de Mercado Pago", "pago@x.com");
-    click("Empezar el mes gratis");
-    await waitFor(() => expect(buy).toHaveBeenCalledWith({ planId: "coach-month", email: "carla@x.com", payerEmail: "pago@x.com" }));
-    await screen.findByRole("button", { name: "Empezar el mes gratis" });
-    click("Por año");
-    expect(within(screen.getByRole("dialog")).getByText("ARS 500.000")).toBeTruthy();
-    click("Pagar el año");
-    await waitFor(() => expect(buy).toHaveBeenLastCalledWith({ planId: "coach-year", email: "carla@x.com", payerEmail: "carla@x.com" }));
   });
 });

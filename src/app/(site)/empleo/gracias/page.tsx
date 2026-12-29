@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { readReturn } from "@/features/payments/domain/paths";
+import { pricesPathOf, readReturn } from "@/features/payments/domain/paths";
 import { returnKind } from "@/features/site/domain/pricing-content";
 import { ReturnPage } from "@/features/site/ui/career/return-page";
 import { confirmReturn, enterAfterPaying } from "./actions";
@@ -17,6 +17,7 @@ async function Return({ searchParams }: { searchParams: SearchParams }) {
   return (
     <ReturnPage
       kind={returnKind(back.plan, single(status) ?? single(collection_status))}
+      pricesPath={pricesPathOf(back.plan)}
       confirm={confirmReturn.bind(null, single(payment_id), back.subscriptionId)}
       enter={enterAfterPaying}
     />

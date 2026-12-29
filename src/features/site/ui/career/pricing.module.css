@@ -1,38 +1,10 @@
 .pricing {
-  --accent: #5f7dff;
-  --wash: transparent;
-  --size: 150%;
-  --skin: url("/site/skin-blue-letters.webp");
   padding: clamp(110px, 20vh, 190px) var(--pad) clamp(90px, 16vh, 170px);
 }
-.pricing[data-group-tone="lime"] {
-  --accent: var(--lime);
-  /* Evens the lime skin out, so the figures stay readable. */
-  --wash: #c6de448c;
-  --size: 90%;
-  --skin: url("/site/skin-lime-tall.webp");
-}
-.groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 44px;
+.pricing .title {
   margin-bottom: clamp(12px, 2.4vh, 24px);
-}
-.groups button {
-  min-height: 44px;
-  color: #8b93b5;
   font: 400 clamp(1.8rem, 2.9vw, 2.8rem) / 1.2 var(--serif);
   letter-spacing: -0.015em;
-  cursor: pointer;
-  transition: color 0.3s;
-}
-.groups button:hover {
-  color: #fff;
-}
-.groups button[aria-pressed="true"] {
-  color: #fff;
-  text-decoration: underline 2px var(--accent);
-  text-underline-offset: 10px;
 }
 
 .pricing article {
@@ -64,7 +36,7 @@
   position: absolute;
   inset: 0;
   padding: inherit;
-  background: linear-gradient(var(--wash) 0 0), var(--skin) 40% 45% / var(--size) auto, var(--night);
+  background: url("/site/skin-blue-letters.webp") 40% 45% / 150% auto, var(--night);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
