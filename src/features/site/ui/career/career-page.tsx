@@ -24,10 +24,11 @@ import type { BuyPlan } from "./payment-dialog";
 import { Pricing } from "./pricing";
 
 const SECTIONS: SectionLink[] = [
-  { href: "#herramienta", label: "La herramienta" },
+  { href: "#herramienta", label: "La plataforma" },
 ];
 
-const writeUs = <Cta link={contactLink()}>{CAREER_HERO.action}</Cta>;
+/** The first step of whoever wants to be accompanied. */
+const callLink = contactLink(whatsappUrl(CAREER_CALL.message));
 
 /** /empleo: accompaniment to find a job in any field, and the tool that comes with it. */
 export function CareerPage({ buy }: { buy: BuyPlan }) {
@@ -42,7 +43,10 @@ export function CareerPage({ buy }: { buy: BuyPlan }) {
         <>
           <h2>{CAREER_CLOSING.title}</h2>
           <p>{CAREER_CLOSING.lead}</p>
-          <Cta link={contactLink()}>{CAREER_CLOSING.action}</Cta>
+          <Cta link={callLink}>{CAREER_CALL.action}</Cta>
+          <a href="#precios" className={styles.signIn}>
+            {CAREER_CLOSING.tryIt}
+          </a>
         </>
       }
     >
@@ -70,7 +74,7 @@ function Hero() {
             lead={CAREER_HERO.lead}
             action={
               <>
-                {writeUs}
+                <Cta link={callLink}>{CAREER_HERO.action}</Cta>
                 <Link href={APP_PATH} className={styles.signIn}>
                   {CAREER_HERO.signIn}
                 </Link>
@@ -225,7 +229,7 @@ function Call() {
       <div>
         <h2>{CAREER_CALL.title}</h2>
         <p>{CAREER_CALL.lead}</p>
-        <Cta link={contactLink(whatsappUrl(CAREER_CALL.message))}>{CAREER_CALL.action}</Cta>
+        <Cta link={callLink}>{CAREER_CALL.action}</Cta>
       </div>
     </section>
   );

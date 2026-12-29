@@ -15,13 +15,28 @@ describe("CareerPage", () => {
     expect(container.textContent).not.toMatch(/\bIT\b/);
   });
 
-  it("says what it offers and opens a chat", () => {
+  it("says what it offers, and its first step is always the free call", () => {
     render(<CareerPage buy={buy} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Tu carrera merece una estrategia.");
-    for (const link of screen.getAllByRole("link", { name: "Escribinos por WhatsApp" })) {
+    const calls = [screen.getByRole("link", { name: "Agendá tu llamada gratis" }), ...screen.getAllByRole("link", { name: "Agendar la llamada" })];
+    expect(calls).toHaveLength(3);
+    for (const link of calls) {
       expect(link.getAttribute("href")).toContain(`https://wa.me/${WHATSAPP_NUMBER}?text=`);
+      expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("quiero agendar mi llamada gratis");
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     }
+  });
+
+  it("names things one way: a platform and a specialist", () => {
+    const { container } = render(<CareerPage buy={buy} />);
+    expect(container.textContent).not.toMatch(/herramienta|software|mentor|\bapp\b/i);
+  });
+
+  it("closes with the two ways to start, not only for whoever looks for a job", () => {
+    render(<CareerPage buy={buy} />);
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByRole("link", { name: "Probar la plataforma" }).getAttribute("href")).toBe("#precios");
+    expect(footer.getByRole("link", { name: "Agendar la llamada" })).toBeTruthy();
   });
 
   it("keeps the way into the tool: in the menu and next to the first button", () => {
@@ -43,18 +58,20 @@ describe("CareerPage", () => {
     expect(container.querySelector("#precios")).not.toBeNull();
   });
 
-  it("answers twelve questions, one of them about guarantees", () => {
+  it("answers its questions, among them how to try it, who it is for and what is not promised", () => {
     const { container } = render(<CareerPage buy={buy} />);
-    expect(CAREER_QUESTIONS).toHaveLength(12);
-    expect(container.querySelectorAll("details")).toHaveLength(12);
+    expect(CAREER_QUESTIONS).toHaveLength(14);
+    expect(container.querySelectorAll("details")).toHaveLength(14);
     expect(container.querySelector("#preguntas")).not.toBeNull();
-    expect(container.textContent).toContain("no garantiza empleo ni resultados");
+    expect(container.textContent).toContain("nadie puede asegurarte un empleo");
+    expect(container.textContent).toContain("Latinoamérica y España");
+    expect(container.textContent).toContain("El primer cobro es a los 7 días");
   });
 
   it("keeps the legal sentence of the footer", () => {
     render(<CareerPage buy={buy} />);
     const footer = within(screen.getByRole("contentinfo"));
-    expect(footer.getByText("Te ayudamos a organizar tu búsqueda laboral, pero no garantizamos empleo ni resultados.")).toBeTruthy();
+    expect(footer.getByText("Te acompañamos en tu búsqueda laboral y en tu desarrollo profesional, pero no garantizamos empleo ni resultados.")).toBeTruthy();
   });
 
   it("shows every text without script: nothing is armed, hidden or dimmed until the movement starts", () => {
@@ -73,13 +90,6 @@ describe("CareerPage", () => {
     const links = screen.getAllByRole("link", { name: /Consultar/ });
     expect(links).toHaveLength(1);
     expect(decodeURIComponent(links[0].getAttribute("href") ?? "")).toContain("quiero consultar por los servicios de empleabilidad");
-  });
-
-  it("offers a free call from its own button", () => {
-    render(<CareerPage buy={buy} />);
-    expect(screen.getByRole("heading", { name: "Agendá tu llamada gratis" })).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Agendar la llamada" });
-    expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("quiero agendar mi llamada gratis");
   });
 
   it("names the seven things the platform does, and leads to its free week", () => {

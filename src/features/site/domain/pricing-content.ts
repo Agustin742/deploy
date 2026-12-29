@@ -75,7 +75,7 @@ const ownCareer = (country: string, money: (amount: number) => string): PriceGro
   options: [
     {
       title: "Acompañamiento estratégico 1:1",
-      brief: `Para quienes buscan avanzar con el acompañamiento de una especialista. Incluye ${SESSION_ACCESS_DAYS} días de plataforma.`,
+      brief: `Para quienes buscan avanzar con el acompañamiento de un especialista en desarrollo profesional. Incluye ${SESSION_ACCESS_DAYS} días de plataforma.`,
       per: null,
       before: sessionPriceIn(country).base,
       terms: {
@@ -85,7 +85,7 @@ const ownCareer = (country: string, money: (amount: number) => string): PriceGro
         action: "Pagar la sesión",
       },
       gives: [
-        "Sesión individual por videollamada con Francisca",
+        "Sesión individual por videollamada con Francisca, especialista en desarrollo profesional",
         "Metodología fundamentada en psicología conductual",
         "Análisis personalizado de tu situación profesional",
         "Identificación de barreras y oportunidades de desarrollo",

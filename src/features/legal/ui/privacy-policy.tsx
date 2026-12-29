@@ -65,6 +65,9 @@ export function PrivacyPolicy() {
             logros y datos que se despegan solos quedan en tu perfil.
           </li>
           <li>
+            <b>Tus pagos, si pagás o te suscribís:</b> qué elegiste, el importe, la fecha, el estado y los emails que dejaste.
+          </li>
+          <li>
             <b>Tu actividad:</b> cuándo ingresás, cuándo subís un CV y cuándo guardás un informe.
           </li>
           <li>
@@ -100,6 +103,10 @@ export function PrivacyPolicy() {
         <ul className={list}>
           <li>Hostinger, que aloja la app y su base de datos.</li>
           <li>El servicio de correo que envía el link para ingresar.</li>
+          <li>
+            Mercado Pago, solo si pagás o te suscribís: procesa el pago y recibe el email que dejás para eso. Los datos de
+            tu tarjeta los cargás en su página y nosotros no los vemos.
+          </li>
           <li>Google, solo si elegís ingresar con tu cuenta de Google.</li>
         </ul>
       </Section>

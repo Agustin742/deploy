@@ -7,15 +7,15 @@ export const CAREER_SERVICE_NAME = "Deploy Your Career";
 
 export const CAREER_HERO = {
   title: "Tu carrera merece una estrategia.",
-  lead: "Un especialista te acompaña a encontrar trabajo o a crecer en el tuyo, con psicología aplicada y tecnología propia.",
-  action: "Escribinos por WhatsApp",
+  lead: "Un especialista en desarrollo profesional te acompaña a encontrar trabajo o a avanzar en tu carrera, con psicología aplicada y una plataforma propia.",
+  action: "Agendá tu llamada gratis",
   signIn: "Ya tengo cuenta",
 };
 
 export const CAREER_COMPANION = {
   title: "Tecnología para avanzar. Criterio humano para decidir.",
   paragraphs: [
-    "Combinamos el acompañamiento de un especialista en desarrollo profesional con nuestro propio software de gestión de carrera.",
+    "Combinamos el acompañamiento de un especialista en desarrollo profesional con nuestra propia plataforma de gestión de carrera.",
     "Analizamos tu contexto, identificamos oportunidades y diseñamos una estrategia personalizada para que cada decisión profesional tenga un propósito.",
   ],
 };
@@ -37,7 +37,7 @@ export const CAREER_STEPS = {
     {
       title: "Diseñamos tu estrategia",
       detail:
-        "Analizamos cómo tus decisiones, comportamientos y contexto influyen en tu desarrollo profesional. A partir de la psicología conductual, diseñamos intervenciones estratégicas que favorezcan la adquisición de habilidades y el avance hacia tus objetivos.",
+        "Con lo que vimos, armamos acciones concretas para que sumes habilidades y avances hacia tus objetivos.",
     },
     {
       title: "Acompañamos tu evolución",
@@ -49,8 +49,8 @@ export const CAREER_STEPS = {
 
 /** What is worked on, stage by stage, and what each one leaves. */
 export const CAREER_PATH = {
-  title: "Tu próximo movimiento profesional empieza por conocerte",
-  lead: "Un proceso de autoconocimiento y desarrollo profesional que integra psicología conductual, empleabilidad y tecnología.",
+  title: "Qué trabajamos en las sesiones",
+  lead: "Tu próximo movimiento profesional empieza por conocerte. Es un proceso de autoconocimiento y desarrollo que integra psicología conductual, empleabilidad y tecnología.",
   resultLabel: "Resultado:",
   stages: [
     {
@@ -129,7 +129,7 @@ export const CAREER_TOOL = {
     { title: "Networking", detail: "Registrá contactos y relaciones profesionales." },
     { title: "Preparación de entrevistas", detail: "Centralizá la información relevante de cada proceso." },
   ] satisfies CareerStep[],
-  close: "Usala de manera independiente o potenciá tu experiencia con el acompañamiento de un especialista.",
+  close: "Usala de manera independiente o potenciá tu experiencia con el acompañamiento de tu especialista.",
   action: "Probá la plataforma gratis durante 7 días",
 };
 
@@ -166,75 +166,85 @@ export const CAREER_EXTRAS = {
 
 export const CAREER_CALL = {
   title: "Agendá tu llamada gratis",
-  lead: "Nos contás en qué momento de tu carrera estás y vemos cómo podemos acompañarte.",
+  lead: "Es el primer paso: nos contás en qué momento de tu carrera estás y vemos cómo podemos acompañarte.",
   action: "Agendar la llamada",
   message: "Hola, quiero agendar mi llamada gratis de Deploy Your Career",
 };
 
 export const CAREER_QUESTIONS = [
   {
-    question: "¿Cómo consigo acceso?",
+    question: "¿Por dónde empiezo?",
     answer:
-      "Elegís una opción en Precios y pagás con Mercado Pago. Apenas se confirma el pago, tu email queda habilitado y entrás con Google o con un link que te llega por email. Si estás fuera de Argentina, lo coordinamos por WhatsApp.",
+      "Si querés acompañamiento, por la llamada gratis: nos contás qué necesitás y vemos si te sirve antes de pagar una sesión. Si preferís ir por tu cuenta, podés probar la plataforma 7 días gratis.",
   },
   {
-    question: "¿Cómo entro a la herramienta?",
+    question: "¿Cómo pruebo la plataforma gratis?",
     answer:
-      "Entrás con tu cuenta de Google o con un link por email, sin contraseñas que recordar. Solo pueden entrar los emails que habilitamos, así que usá el mismo que dejaste al pagar o que nos pasaste por WhatsApp.",
+      "En Precios elegís Gestión autónoma, dejás tu email y el de tu cuenta de Mercado Pago, y autorizás ahí la suscripción. Ese día no pagás nada y ya podés entrar. El primer cobro es a los 7 días: si cancelás antes, no se cobra. La prueba es una sola vez por persona. Si estás fuera de Argentina, la coordinamos por WhatsApp.",
+  },
+  {
+    question: "¿Cómo consigo acceso si quiero una sesión?",
+    answer:
+      "En Precios elegís Acompañamiento estratégico 1:1 y pagás con Mercado Pago. Apenas se confirma el pago, entrás a la plataforma y elegís el día y la hora. Si estás fuera de Argentina, lo coordinamos por WhatsApp.",
+  },
+  {
+    question: "¿Cómo entro a la plataforma?",
+    answer:
+      "Con tu cuenta de Google o con un link que te llega por email, sin contraseñas que recordar. Usá el mismo email que dejaste al suscribirte, al pagar o por WhatsApp: es el que queda habilitado.",
   },
   {
     question: "¿Cuánto cuesta?",
-    answer: `Se paga por sesión con tu mentor/a, y el precio depende de tu país. Ahora hay una promoción por tiempo limitado con ${PROMO_DISCOUNT}% de descuento en cada sesión, y la herramienta viene incluida. Si preferís usarla por tu cuenta, sin sesiones, se paga por mes. En Precios ves cada opción y qué incluye.`,
+    answer: `El acompañamiento se paga por sesión, y el precio depende de tu país. Ahora hay una promoción por tiempo limitado con ${PROMO_DISCOUNT}% de descuento en cada sesión, y la plataforma viene incluida. Si preferís usarla por tu cuenta, sin sesiones, se paga por mes. En Precios ves cada opción y qué incluye.`,
   },
   {
     question: "¿Cómo es el acompañamiento?",
     answer:
-      "Agendás sesiones con tu mentor/a desde la Agenda. Después de cada sesión te deja tareas en la herramienta y sigue tus postulaciones, así sabe cuándo escribirte o ayudarte.",
+      "Tenés sesiones por videollamada con tu especialista en desarrollo profesional, que elegís desde la Agenda. Después de cada una te deja tareas en la plataforma y sigue tu avance, así sabe cuándo escribirte o ayudarte.",
   },
   {
     question: "¿Cuánto dura el acceso?",
     answer:
-      `Cada sesión que pagás te da ${SESSION_ACCESS_DAYS} días de la herramienta, y cada sesión nueva suma otros ${SESSION_ACCESS_DAYS}. Si la usás por tu cuenta, el acceso sigue mientras la suscripción esté al día, y la cancelás cuando quieras.`,
+      `Cada sesión que pagás te da ${SESSION_ACCESS_DAYS} días de la plataforma, y cada sesión nueva suma otros ${SESSION_ACCESS_DAYS}. Si la usás por tu cuenta, el acceso sigue mientras la suscripción esté al día, y la cancelás cuando quieras.`,
   },
   {
-    question: "¿Qué puedo hacer con la herramienta?",
+    question: "¿Qué puedo hacer con la plataforma?",
     answer:
-      "Cargás tus postulaciones, mirás tus tableros con estados y respuestas por mes, armás tu plan y llevás un registro de tu búsqueda diaria. Todo queda en un solo lugar, ordenado.",
+      "Cargás tus postulaciones, mirás tus tableros con estados y respuestas por mes, armás tu plan y llevás un registro de tu actividad diaria. Todo queda en un solo lugar, ordenado.",
   },
   {
     question: "¿Garantizan que voy a conseguir trabajo?",
     answer:
-      "No. La herramienta te ayuda a organizar tu búsqueda, pero no garantiza empleo ni resultados. Las decisiones sobre a qué te postulás y cómo seguís son tuyas.",
+      "No. Te ayudamos a armar una estrategia y a sostenerla, pero nadie puede asegurarte un empleo ni un resultado. Las decisiones sobre tu carrera son tuyas.",
   },
   {
     question: "¿Dónde se guardan mis datos?",
     answer:
-      "Tus datos se guardan en tu cuenta. Además, desde la app podés exportarlos como un archivo de respaldo para tenerlos también por tu lado.",
+      "En la base de datos de la plataforma, que aloja Hostinger, nuestro proveedor. No los vendemos ni los usamos para publicidad. Podés exportarlos como un archivo de respaldo cuando quieras, y en la política de privacidad está el detalle.",
   },
   {
     question: "¿Qué significa el porcentaje de coincidencia?",
     answer:
-      "Es una estimación local y orientativa de cuánto se parece tu CV a la oferta que cargaste. Sirve como una referencia para priorizar; no es un resultado oficial ni una promesa sobre el proceso.",
+      "Es una estimación orientativa de cuánto se parece tu CV a la oferta que cargaste. Sirve como una referencia para priorizar; no es un resultado oficial ni una promesa sobre el proceso.",
   },
   {
     question: "¿Cómo funciona el informe con IA?",
     answer:
-      "Es opcional. La herramienta te arma un prompt que copiás y pegás en la IA que prefieras. En ese prompt, los datos de contacto de tu CV van tapados.",
+      "Es opcional. La plataforma te arma un prompt que copiás y pegás en la IA que prefieras. En ese prompt, los datos de contacto de tu CV van tapados.",
   },
   {
-    question: "¿Los servicios adicionales están incluidos?",
+    question: "¿Los servicios especializados están incluidos?",
     answer:
-      "No, se consultan aparte. Escribinos por WhatsApp y contanos cuál te interesa.",
+      "No, se consultan aparte. Escribinos por WhatsApp desde el botón Consultar por un servicio y contanos cuál te interesa.",
   },
   {
     question: "¿Para quién es?",
-    answer: "Para cualquier persona de Latinoamérica que esté buscando trabajo, de cualquier rubro y en cualquier etapa de su carrera.",
+    answer: "Para personas de Latinoamérica y España, de cualquier rubro, que estén buscando trabajo o quieran avanzar en su carrera.",
   },
 ];
 
 export const CAREER_CLOSING = {
-  title: "Empezá a ordenar tu búsqueda",
-  lead: "Escribinos: coordinamos tu primera sesión con tu mentor/a y te damos acceso a la herramienta.",
-  action: "Escribinos por WhatsApp",
-  legalNote: "Te ayudamos a organizar tu búsqueda laboral, pero no garantizamos empleo ni resultados.",
+  title: "Elegí por dónde empezar",
+  lead: "Con acompañamiento: agendá una llamada gratis y vemos juntos cómo seguir. Por tu cuenta: probá la plataforma 7 días gratis.",
+  tryIt: "Probar la plataforma",
+  legalNote: "Te acompañamos en tu búsqueda laboral y en tu desarrollo profesional, pero no garantizamos empleo ni resultados.",
 };

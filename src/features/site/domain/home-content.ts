@@ -26,7 +26,7 @@ const NEEDS: Record<(typeof SITE_SERVICES)[number]["id"], Need> = {
     id: "busco-trabajo",
     title: ["Busco", "trabajo"],
     thought: "Mando CVs y no me contesta nadie.",
-    offer: "Sesiones uno a uno, tu CV, tu LinkedIn y una herramienta para ordenar la búsqueda.",
+    offer: "Sesiones uno a uno, tu CV, tu LinkedIn y una plataforma para organizar tu carrera.",
   },
   yourself: {
     // Links to it were shared before the need was renamed.
