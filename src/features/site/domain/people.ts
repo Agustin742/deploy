@@ -24,7 +24,7 @@ export const FRANCISCA: Person = {
     { value: "IT", label: "recluta para tecnología: conoce el otro lado de la entrevista" },
     { value: "ACT", label: "terapia de aceptación y compromiso, la base de su trabajo" },
   ],
-  profile: { link: FRANCISCA_LINKEDIN, label: "Ver su LinkedIn" },
+  profile: { link: FRANCISCA_LINKEDIN, label: "Ver LinkedIn" },
 };
 
 export const AGUSTIN: Person = {

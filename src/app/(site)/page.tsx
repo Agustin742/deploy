@@ -8,8 +8,8 @@ import { HomePage } from "@/features/site/ui/home/home-page";
 const title = "Somos Deploy";
 export const metadata: Metadata = {
   title,
-  description: HOME_STATEMENT,
-  openGraph: { title, description: HOME_STATEMENT },
+  description: HOME_STATEMENT.lead,
+  openGraph: { title, description: HOME_STATEMENT.lead },
 };
 
 async function NextEvents() {

@@ -36,9 +36,9 @@ export function SitePage({ sections, motion, closing, legalNote, headerShade = "
     <div className={styles.site} data-site>
       {motion}
       <header className={styles.header} data-part="header" data-shade={headerShade} data-bare={headerShade === "none" || undefined}>
-        <Link href={HOME_PATH} className={styles.brand}>
+        <Link href={HOME_PATH} className={styles.brand} data-part="brand">
           <Image src="/site/mark.webp" width={34} height={34} alt="" />
-          Somos Deploy
+          <span>Somos Deploy</span>
         </Link>
         <SiteMenu sections={sections} pricesHref={pricesHref} appLink={appLink} />
       </header>

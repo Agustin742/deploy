@@ -4,7 +4,8 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_PRICES } from "@/features/offer/domain/prices";
 import { BUSINESS_PRICE } from "../../domain/business-content";
-import { HOME_WHAT } from "../../domain/home-content";
+import { FRANCISCA_LINKEDIN } from "../../domain/contact";
+import { HOME_HERO } from "../../domain/home-content";
 import { SITE_SERVICES } from "../../domain/services";
 import { YOURSELF_PRICE } from "../../domain/yourself-content";
 import { HomePage } from "./home-page";
@@ -13,9 +14,9 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ 
 afterEach(cleanup);
 
 describe("HomePage", () => {
-  it("says who it is, and names the title as a whole although its letters move apart", () => {
+  it("opens with the slogan, and names the title as a whole although its letters move apart", () => {
     render(<HomePage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Somos Deploy" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Diseñamos nuevas posibilidades." })).toBeTruthy();
   });
 
   it("leaves the way into the tool out of the menu: the tool belongs to Deploy Your Career", () => {
@@ -39,18 +40,32 @@ describe("HomePage", () => {
     expect(rows[3][1]).toContain(YOURSELF_PRICE.prices[0].amount);
   });
 
-  it("says what the company does on the first screen", () => {
+  it("says what the company does on the first screen, with a chat one click away", () => {
     const { container } = render(<HomePage />);
-    expect(container.querySelector('[data-part="hero"]')!.textContent).toContain(HOME_WHAT);
+    const hero = container.querySelector<HTMLElement>('[data-part="hero"]')!;
+    expect(hero.textContent).toContain(HOME_HERO.lead);
+    expect(within(hero).getByRole("link", { name: "Construyamos tu próximo paso" }).getAttribute("href")).toContain("https://wa.me/");
+  });
+
+  it("tells the philosophy and the experience of Deploy", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("heading", { name: "Una visión humanista del futuro del trabajo." })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Cada proyecto merece una atención extraordinaria." })).toBeTruthy();
+  });
+
+  it("leads to the LinkedIn of Francisca", () => {
+    render(<HomePage />);
+    expect(screen.getByRole("link", { name: "Ver LinkedIn" }).getAttribute("href")).toBe(FRANCISCA_LINKEDIN.href);
   });
 
   it("starts with the opening, decided before the first paint", () => {
     expect(renderToString(<HomePage />)).toContain("data-site-opening");
   });
 
-  it("says what each way is about: a psychologist for whoever wants to work on something personal", () => {
+  it("says what each way is about: applied psychology for whoever leads a project", () => {
     const { container } = render(<HomePage />);
-    expect(container.querySelector("#quiero-cambiar")!.textContent).toContain("Cuatro sesiones uno a uno con una psicóloga, por videollamada.");
+    expect(container.querySelector("#quiero-cambiar")!.textContent).toContain("Quiero crecer a la altura de mis proyectos");
+    expect(container.querySelector("#quiero-cambiar")!.textContent).toContain("Psicología aplicada a quienes construyen.");
     expect(container.querySelector("#tengo-un-negocio")!.textContent).toContain("depende solo de vos, y formación en IA para tu equipo.");
     expect(container.textContent).not.toContain("cambiar algo propio");
   });
@@ -71,13 +86,13 @@ describe("HomePage", () => {
   it("starts each way from what the person needs, with a link from the first screen to the page of the service", () => {
     render(<HomePage />);
     const needs = within(screen.getByRole("navigation", { name: "¿Qué necesitás?" })).getAllByRole("link");
-    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Quiero crecer en mi carrera", "Quiero conocerme mejor"]);
+    expect(needs.map((link) => link.textContent)).toEqual(["Tengo un negocio", "Quiero crecer en mi carrera", "Tengo nuevos desafíos profesionales"]);
     expect(needs.map((link) => link.getAttribute("href"))).toEqual(SITE_SERVICES.map(({ path }) => path));
   });
 
   it("opens a chat for someone who does not know where to start", () => {
     render(<HomePage />);
-    const link = screen.getByRole("link", { name: "Escribinos por WhatsApp" });
+    const link = screen.getByRole("link", { name: "Conversemos" });
     expect(link.getAttribute("href")).toContain("https://wa.me/");
     expect(link.getAttribute("target")).toBe("_blank");
   });

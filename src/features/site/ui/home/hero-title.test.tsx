@@ -64,7 +64,7 @@ describe("HeroTitle", () => {
     expect(hidden()).toEqual([]);
     leave();
     await endAnimations();
-    expect(title().textContent).toBe("SomosDeploy");
+    expect(title().textContent).toBe("Diseñamosnuevasposibilidades.");
     expect(hidden()).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe("HeroTitle", () => {
     leave();
     expect(hidden()).not.toEqual([]);
     await endAnimations();
-    expect(title().textContent).toBe("SomosDeploy");
+    expect(title().textContent).toBe("Diseñamosnuevasposibilidades.");
     expect(hidden()).toEqual([]);
   });
 });

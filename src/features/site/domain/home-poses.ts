@@ -20,7 +20,7 @@ const narrowing = (aspect: number) => Math.max(0, 1.6 - aspect);
 
 /** First screen: the same body, with another piece of skin for each need under the pointer. */
 export function heroPose(way: number, aspect: number): SkinPose {
-  const body = aspect > 1 ? ([aspect * 0.7 + narrowing(aspect) * 0.75, -0.34, 0.92] as const) : ([0.6, -0.62, 0.62] as const);
+  const body = aspect > 1 ? ([aspect * 0.7 + narrowing(aspect) * 0.75, -0.34, 0.92] as const) : ([0.78, -0.84, 0.62] as const);
   const skins = [
     { zoom: 1, spotSize: 1, pan: [3, 5] },
     { zoom: 1.25, spotSize: 0.85, pan: [3.4, 5.2] },
@@ -44,7 +44,7 @@ export function scenePose(index: number, aspect: number): SkinPose {
   const poses: SkinPose[] = [
     { zoom: 1.1, spotSize: 0.85, pan: [3.9, 5.3], body: wide ? [aspect * 0.52, 0.12, 0.74] : [0.22, 0.62, 0.6], light, tone: "lime" },
     { zoom: 1.05, spotSize: 0.7, pan: [4.7, 5.3], body: wide ? [aspect * 0.6 + 0.3 + narrowing(aspect) * 0.3, -0.66, 1.2] : [0.1, 1, 0.92], light, tone: "blue" },
-    { zoom: 0.95, spotSize: 0.9, pan: [5.1, 5.1], body: wide ? [-aspect * 0.56, 0.16, 0.78] : [-0.2, 0.64, 0.62], light, tone: "pale" },
+    { zoom: 0.95, spotSize: 0.9, pan: [5.1, 5.1], body: wide ? [-aspect * 0.56, 0.16, 0.78] : [-0.2, 1.08, 0.62], light, tone: "pale" },
   ];
   return poses[index];
 }

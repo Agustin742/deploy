@@ -16,7 +16,7 @@ interface SiteMenuProps {
   appLink: boolean;
 }
 
-const needOf = (id: string) => HOME_WAYS.find(({ service }) => service.id === id)!.title.join(" ");
+const needOf = (id: string) => HOME_WAYS.find(({ service }) => service.id === id)!.need;
 
 /** The three services in the middle and the page's own links at the side. Without room for both, one button opens them all. */
 export function SiteMenu({ sections, pricesHref, appLink }: SiteMenuProps) {

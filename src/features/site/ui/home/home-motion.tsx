@@ -71,7 +71,8 @@ function createHomeScene(tools: SceneTools): PageScene {
       canvas: part("skin"),
       words: parts("opening-word"),
       titleLines: [...title.children] as HTMLElement[],
-      aside: part("aside"),
+      header,
+      brand: part("brand").querySelector("span")!,
       links: [part("what"), ...parts("need")],
       spring: getComputedStyle(root).getPropertyValue("--spring"),
       signal,
@@ -113,7 +114,7 @@ function createHomeScene(tools: SceneTools): PageScene {
       }
       if (ready && scroll < heroBox.height) letters.update(frame);
       if (!touch && !still && scroll > footer.top - height / 2) attractLink(frame);
-      setFlag(header, "data-gone", !ready);
+      setFlag(header, "data-gone", !placed);
       // At the top the menu needs no shade: the title is far below it.
       setFlag(header, "data-bare", scroll < height * 0.02);
 

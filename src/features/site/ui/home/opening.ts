@@ -1,6 +1,6 @@
 /**
  * Opening of the home: a line opens into a small picture of skin, and the picture takes the whole screen while the
- * name travels to its place in the title. An inline script decides it before the first paint (`OPENING_SCRIPT`), so
+ * name travels to its place in the menu. Then the slogan comes in. An inline script decides it before the first paint (`OPENING_SCRIPT`), so
  * the page never shows itself complete and then hides.
  */
 
@@ -31,9 +31,10 @@ interface OpeningParts {
   canvas: HTMLElement;
   /** The two words that travel. */
   words: HTMLElement[];
-  /** The two lines of the title they become. */
+  header: HTMLElement;
+  /** The name in the menu, where the words end. */
+  brand: HTMLElement;
   titleLines: HTMLElement[];
-  aside: HTMLElement;
   links: HTMLElement[];
   spring: string;
   signal: AbortSignal;
@@ -43,9 +44,20 @@ interface OpeningParts {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function travelTo(word: HTMLElement, line: HTMLElement): Promise<Animation> {
+/** Where each word of the name is written in the menu. */
+function brandWords(brand: HTMLElement): DOMRect[] {
+  const text = document.createTreeWalker(brand, NodeFilter.SHOW_TEXT).nextNode() as Text;
+  const space = text.data.indexOf(" ");
+  return [[0, space], [space + 1, text.length]].map(([start, end]) => {
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, end);
+    return range.getBoundingClientRect();
+  });
+}
+
+function travelTo(word: HTMLElement, to: DOMRect): Promise<Animation> {
   const from = word.getBoundingClientRect();
-  const to = line.getBoundingClientRect();
   const shift = new DOMMatrix(getComputedStyle(word).transform).e;
   return word.animate(
     [
@@ -71,7 +83,7 @@ const part = (word: HTMLElement, distance: number, easing: string) =>
 
 /** Resolves when the first screen is in place. Leaving the page in the middle also finishes it. */
 export async function playOpening(parts: OpeningParts): Promise<void> {
-  const { canvas, words, titleLines, aside, links, spring, signal, onTravel } = parts;
+  const { canvas, words, header, brand, titleLines, links, spring, signal, onTravel } = parts;
   clearTimeout(window.siteOpeningTimeout);
 
   const small = window.innerWidth < 700;
@@ -109,9 +121,10 @@ export async function playOpening(parts: OpeningParts): Promise<void> {
     await wait(150);
     if (signal.aborted) return;
     onTravel();
+    const places = brandWords(brand);
     await Promise.all([
       clip(cut(halfOpen, halfWidth), "inset(0% 0px 0% 0px)", 850),
-      ...words.map((word, i) => travelTo(word, titleLines[i])),
+      ...words.map((word, i) => travelTo(word, places[i])),
     ]);
   } catch {
     // Cancelled animations reject: the page was left in the middle of the opening.
@@ -120,13 +133,20 @@ export async function playOpening(parts: OpeningParts): Promise<void> {
   signal.removeEventListener("abort", stop);
   finish();
 
-  aside.animate(
-    { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
-    { duration: 600, easing: SETTLE, fill: "backwards" },
+  // The words of the opening go away at once: the name of the menu has to be there already, and only its links fade in.
+  header.animate({ opacity: [1, 1], visibility: ["visible", "visible"] }, { duration: 800 });
+  [...header.children].forEach((child) => {
+    if (!child.contains(brand)) child.animate({ opacity: [0, 1] }, { duration: 600, easing: "ease-out" });
+  });
+  titleLines.forEach((line, i) =>
+    line.animate(
+      { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
+      { duration: 850, delay: i * 90, easing: SETTLE, fill: "backwards" },
+    ),
   );
   links.forEach((link, i) =>
     link.animate(
-      { opacity: [0, 0.75], transform: ["translateY(26px)", "none"] },
+      [{ opacity: 0, transform: "translateY(26px)", offset: 0 }],
       { duration: 800, delay: 100 + i * 80, easing: spring, fill: "backwards" },
     ),
   );

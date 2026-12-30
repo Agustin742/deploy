@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { SITE_CONTACT } from "../../domain/contact";
 import {
+  HOME_BELIEFS,
   HOME_CLOSING,
   HOME_METHOD,
   HOME_NAME,
@@ -39,7 +40,7 @@ export function HomePage({ events }: { events?: ReactNode }) {
       closing={
         <>
           <h2 className={styles.closingTitle}>{HOME_CLOSING.title}</h2>
-          <p>{HOME_CLOSING.lead}</p>
+          <p>{HOME_CLOSING.paragraphs.join(" ")}</p>
           <Cta link={SITE_CONTACT.general}>{HOME_CLOSING.action}</Cta>
         </>
       }
@@ -51,11 +52,17 @@ export function HomePage({ events }: { events?: ReactNode }) {
         <HeroTitle />
       </section>
       <section className={styles.statement} data-tone="paper" data-part="statement">
-        <p>{HOME_STATEMENT}</p>
+        <p>{HOME_STATEMENT.lead}</p>
+        <div>
+          {HOME_STATEMENT.paragraphs.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
       </section>
       <Ways />
       <Work />
       <Method />
+      <Beliefs />
       <Prices />
       <Team />
       {events}
@@ -69,7 +76,7 @@ function Opening() {
     <div className={styles.opening} aria-hidden="true">
       <div className={styles.openingPaper} />
       <div className={styles.openingWords}>
-        {HOME_NAME.title.map((word) => (
+        {HOME_NAME.map((word) => (
           <span key={word} data-part="opening-word">
             {word}
           </span>
@@ -155,8 +162,8 @@ function Method() {
         ))}
       </h2>
       <ol>
-        {HOME_METHOD.steps.map(({ name, detail }, i) => (
-          <li key={name} data-part="method-step" style={{ "--skin-x": `${i * 31}%` } as CSSProperties}>
+        {HOME_METHOD.steps.map(({ name, detail }) => (
+          <li key={name} data-part="method-step">
             <div className={styles.step}>
               <div className={styles.flood} aria-hidden="true" />
               <h3>{name}</h3>
@@ -169,12 +176,30 @@ function Method() {
   );
 }
 
+function Beliefs() {
+  return (
+    <section className={styles.beliefs} data-tone="paper">
+      {HOME_BELIEFS.map(({ name, title, paragraphs }) => (
+        <article key={name}>
+          <p className={shell.kicker}>{name}</p>
+          <h2>{title}</h2>
+          <div>
+            {paragraphs.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 function Team() {
   return (
     <section id="nosotros" className={styles.team}>
       <h2 className={shell.kicker}>{HOME_TEAM.title}</h2>
       <div className={styles.doors}>
-        {HOME_TEAM.people.map(({ name, about, image, facts, profile }) => (
+        {HOME_TEAM.people.map(({ name, role, about, image, facts, profile }) => (
           <div key={name[0]} className={styles.door}>
             <Image src={image} alt="" width={1000} height={1100} sizes="(max-width: 820px) 100vw, 62vw" />
             <PersonFacts facts={facts} />
@@ -184,6 +209,7 @@ function Team() {
                 <br />
                 {name[1]}
               </h3>
+              <p className={styles.role}>{role}</p>
               <p>{about}</p>
               {profile && <a {...profile.link}>{profile.label}</a>}
             </div>

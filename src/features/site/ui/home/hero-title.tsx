@@ -2,14 +2,16 @@
 
 import { useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import Link from "next/link";
-import { HOME_NAME, HOME_WAYS, HOME_WHAT } from "../../domain/home-content";
+import { SITE_CONTACT } from "../../domain/contact";
+import { HOME_HERO, HOME_WAYS } from "../../domain/home-content";
+import { Cta } from "../shell/sections";
 import styles from "./home.module.css";
 
 const SETTLE = "cubic-bezier(.16, 1, .3, 1)";
 
-/** 0 is the name of the company; 1 to 3 are the needs, in the order of the links. */
+/** 0 is the slogan; 1 to 3 are the needs, in the order of the links. */
 const PHRASES: { title: readonly string[]; aside: string }[] = [
-  HOME_NAME,
+  { title: HOME_HERO.title, aside: "" },
   ...HOME_WAYS.map(({ thought, service }) => ({ title: serviceTitle(service.name), aside: thought })),
 ];
 
@@ -72,7 +74,7 @@ export function HeroTitle() {
     reveal();
   }, [way]);
 
-  const backToName = (event: FocusEvent<HTMLElement>) => {
+  const backToSlogan = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) write(0);
   };
 
@@ -80,7 +82,7 @@ export function HeroTitle() {
   return (
     <div className={styles.stage} data-part="stage" data-way={way}>
       <div className={styles.lead}>
-        <h1 ref={title} className={styles.title} aria-label={HOME_NAME.title.join(" ")} data-part="title">
+        <h1 ref={title} className={styles.title} aria-label={HOME_HERO.title.join(" ")} data-part="title">
           {phrase.title.map((line) => (
             <span key={line} className={styles.line} aria-hidden="true">
               {[...line].map((letter, i) =>
@@ -99,16 +101,17 @@ export function HeroTitle() {
           {phrase.aside}
         </p>
       </div>
-      <p className={styles.what} data-part="what">
-        {HOME_WHAT}
-      </p>
+      <div className={styles.what} data-part="what">
+        <p>{HOME_HERO.lead}</p>
+        <Cta link={SITE_CONTACT.general}>{HOME_HERO.action}</Cta>
+      </div>
       <nav
         className={styles.needs}
         aria-label="¿Qué necesitás?"
         onPointerLeave={(event) => event.pointerType === "mouse" && write(0)}
-        onBlur={backToName}
+        onBlur={backToSlogan}
       >
-        {HOME_WAYS.map(({ id, service, title: lines }, i) => (
+        {HOME_WAYS.map(({ id, service, need }, i) => (
           <Link
             key={id}
             href={service.path}
@@ -117,7 +120,7 @@ export function HeroTitle() {
             onPointerEnter={(event) => event.pointerType === "mouse" && write(i + 1)}
             onFocus={(event) => event.target.matches(":focus-visible") && write(i + 1)}
           >
-            {lines.join(" ")}
+            {need}
           </Link>
         ))}
       </nav>
