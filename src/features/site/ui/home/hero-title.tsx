@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type FocusEvent } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type FocusEvent } from "react";
 import Link from "next/link";
 import { SITE_CONTACT } from "../../domain/contact";
 import { HOME_HERO, HOME_WAYS } from "../../domain/home-content";
@@ -84,17 +84,19 @@ export function HeroTitle() {
       <div className={styles.lead}>
         <h1 ref={title} className={styles.title} aria-label={HOME_HERO.title.join(" ")} data-part="title">
           {phrase.title.map((line) => (
-            <span key={line} className={styles.line} aria-hidden="true">
-              {[...line].map((letter, i) =>
-                letter === " " ? (
-                  " "
-                ) : (
-                  <span key={i} className={styles.letter} data-letter>
-                    {letter}
-                  </span>
-                ),
-              )}
-            </span>
+            <Fragment key={line}>
+              <span className={styles.line} aria-hidden="true">
+                {[...line].map((letter, i) =>
+                  letter === " " ? (
+                    " "
+                  ) : (
+                    <span key={i} className={styles.letter} data-letter>
+                      {letter}
+                    </span>
+                  ),
+                )}
+              </span>{" "}
+            </Fragment>
           ))}
         </h1>
         <p ref={aside} className={styles.aside} data-part="aside">

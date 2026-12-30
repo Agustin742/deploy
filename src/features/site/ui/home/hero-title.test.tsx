@@ -60,11 +60,11 @@ describe("HeroTitle", () => {
     render(<HeroTitle />);
     enter("Tengo un negocio");
     await endAnimations();
-    expect(title().textContent).toBe("DeployYour Business");
+    expect(title().textContent?.trim()).toBe("Deploy Your Business");
     expect(hidden()).toEqual([]);
     leave();
     await endAnimations();
-    expect(title().textContent).toBe("Diseñamosnuevasposibilidades.");
+    expect(title().textContent?.trim()).toBe("Diseñamos nuevas posibilidades.");
     expect(hidden()).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe("HeroTitle", () => {
     leave();
     expect(hidden()).not.toEqual([]);
     await endAnimations();
-    expect(title().textContent).toBe("Diseñamosnuevasposibilidades.");
+    expect(title().textContent?.trim()).toBe("Diseñamos nuevas posibilidades.");
     expect(hidden()).toEqual([]);
   });
 });

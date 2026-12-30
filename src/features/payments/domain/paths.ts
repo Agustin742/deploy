@@ -1,3 +1,4 @@
+import { PUBLIC_ORIGIN } from "@/shared/config/public-origin";
 import type { PlanId } from "./plans";
 
 /** The prices of Deploy Your Career, which also lead to those of Academy. */
@@ -15,8 +16,6 @@ export const AGENDA_PATH = "/app?tab=agenda";
 
 /** Where Mercado Pago sends the buyer back. */
 export const RETURN_PATH = "/empleo/gracias";
-
-const PUBLIC_ORIGIN = "https://somosdeploy.com";
 
 /** Mercado Pago refuses localhost, so a purchase tried on a developer's machine comes back to the published site. */
 function publicUrl(baseUrl: string, path: string): string {

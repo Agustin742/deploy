@@ -17,6 +17,8 @@ describe("HomePage", () => {
   it("opens with the slogan, and names the title as a whole although its letters move apart", () => {
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1, name: "Diseñamos nuevas posibilidades." })).toBeTruthy();
+    // Search engines read the text, not the label: the words must not run together.
+    expect(screen.getByRole("heading", { level: 1 }).textContent?.trim()).toBe("Diseñamos nuevas posibilidades.");
   });
 
   it("leaves the way into the tool out of the menu: the tool belongs to Deploy Your Career", () => {

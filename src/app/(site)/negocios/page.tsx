@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
-import { BUSINESS_HERO } from "@/features/site/domain/business-content";
+import { pageMetadata, serviceStructuredData } from "@/features/site/domain/seo";
 import { BusinessPage } from "@/features/site/ui/business/business-page";
+import { StructuredData } from "@/features/site/ui/shell/structured-data";
 
-const title = "Deploy Your Business · Somos Deploy";
-const description = BUSINESS_HERO.lead;
-export const metadata: Metadata = { title, description, openGraph: { title, description } };
+export const metadata = pageMetadata("/negocios");
 
 export default function Page() {
-  return <BusinessPage />;
+  return (
+    <>
+      <StructuredData data={serviceStructuredData("/negocios")} />
+      <BusinessPage />
+    </>
+  );
 }

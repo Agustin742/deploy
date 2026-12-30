@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
 import { openPurchase } from "@/features/payments/infrastructure/purchase-actions";
-import { ACADEMY_HERO } from "@/features/site/domain/academy-content";
-import { ACADEMY } from "@/features/site/domain/services";
+import { pageMetadata, serviceStructuredData } from "@/features/site/domain/seo";
 import { AcademyPage } from "@/features/site/ui/academy/academy-page";
+import { StructuredData } from "@/features/site/ui/shell/structured-data";
 
-const title = `${ACADEMY.name} · Somos Deploy`;
-const description = ACADEMY_HERO.lead;
-export const metadata: Metadata = { title, description, openGraph: { title, description } };
+export const metadata = pageMetadata("/empleo/academy");
 
 export default function Page() {
-  return <AcademyPage buy={openPurchase} />;
+  return (
+    <>
+      <StructuredData data={serviceStructuredData("/empleo/academy")} />
+      <AcademyPage buy={openPurchase} />
+    </>
+  );
 }

@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
-import { YOURSELF_HERO, YOURSELF_SERVICE_NAME } from "@/features/site/domain/yourself-content";
+import { pageMetadata, serviceStructuredData } from "@/features/site/domain/seo";
 import { YourselfPage } from "@/features/site/ui/yourself/yourself-page";
+import { StructuredData } from "@/features/site/ui/shell/structured-data";
 
-const title = `${YOURSELF_SERVICE_NAME} · Somos Deploy`;
-const description = YOURSELF_HERO.lead;
-export const metadata: Metadata = { title, description, openGraph: { title, description } };
+export const metadata = pageMetadata("/personal");
 
 export default function Page() {
-  return <YourselfPage />;
+  return (
+    <>
+      <StructuredData data={serviceStructuredData("/personal")} />
+      <YourselfPage />
+    </>
+  );
 }

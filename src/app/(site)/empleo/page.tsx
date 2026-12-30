@@ -1,12 +1,15 @@
-import type { Metadata } from "next";
 import { openPurchase } from "@/features/payments/infrastructure/purchase-actions";
-import { CAREER_HERO, CAREER_SERVICE_NAME } from "@/features/site/domain/career-content";
+import { pageMetadata, serviceStructuredData } from "@/features/site/domain/seo";
 import { CareerPage } from "@/features/site/ui/career/career-page";
+import { StructuredData } from "@/features/site/ui/shell/structured-data";
 
-const title = `${CAREER_SERVICE_NAME} · Somos Deploy`;
-const description = CAREER_HERO.lead;
-export const metadata: Metadata = { title, description, openGraph: { title, description } };
+export const metadata = pageMetadata("/empleo");
 
 export default function Page() {
-  return <CareerPage buy={openPurchase} />;
+  return (
+    <>
+      <StructuredData data={serviceStructuredData("/empleo")} />
+      <CareerPage buy={openPurchase} />
+    </>
+  );
 }

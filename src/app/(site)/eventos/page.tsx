@@ -1,12 +1,10 @@
 import { Suspense } from "react";
-import type { Metadata } from "next";
 import { publicEvents } from "@/features/events/infrastructure/public-events";
 import { EVENTS_TEXT } from "@/features/site/domain/events-content";
+import { pageMetadata } from "@/features/site/domain/seo";
 import { EventsList, EventsNotice, EventsPage } from "@/features/site/ui/events/events-page";
 
-const title = "Eventos · Somos Deploy";
-const description = "Charlas y encuentros de otros, de tecnología, recursos humanos y más, que junta Somos Deploy.";
-export const metadata: Metadata = { title, description, openGraph: { title, description } };
+export const metadata = pageMetadata("/eventos");
 
 async function Events() {
   return <EventsList events={await publicEvents()} />;
