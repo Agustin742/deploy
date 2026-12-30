@@ -71,12 +71,13 @@ describe("AcademyPage", () => {
     expect(screen.queryByLabelText("Tu email")).toBeNull();
   });
 
-  it("does not promise what is not decided: no start date, no official title, no clients", () => {
+  it("does not promise what is not decided: the start week without an exact day, no official title, no clients", () => {
     const { container } = render(<AcademyPage buy={buy} />);
-    expect(container.textContent).toContain("fecha a confirmar");
+    expect(container.textContent).toContain("Primera semana de febrero de 2027");
+    expect(container.textContent).not.toContain("fecha a confirmar");
     expect(container.textContent).toContain("No es una habilitación profesional oficial");
     expect(container.textContent).toContain("no garantizamos clientes ni ingresos");
-    expect(container.textContent).not.toMatch(/2027|certificad|clientes reales/i);
+    expect(container.textContent).not.toMatch(/certificad|clientes reales/i);
   });
 
   it("closes with a chat about Academy", () => {

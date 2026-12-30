@@ -1,4 +1,4 @@
-/** Texts of /empleo/academy. What is not decided yet (start date, certificate, real clients) is said as such or left out. */
+/** Texts of /empleo/academy. What is not decided yet (exact start day, certificate, real clients) is said as such or left out. */
 
 export const ACADEMY_HERO = {
   /** Written with the skin; on phones it breaks in two. */
@@ -83,14 +83,14 @@ export const ACADEMY_PRICE = {
   facts: [
     { name: "Modalidad", value: "Online y en vivo" },
     { name: "Días", value: "Martes y jueves, de 18:30 a 20:30, hora de Argentina" },
-    { name: "Inicio", value: "Próximo grupo, fecha a confirmar" },
+    { name: "Inicio", value: "Primera semana de febrero de 2027" },
   ],
 };
 
 export const ACADEMY_QUESTIONS = [
   {
     question: "¿Cuándo empieza?",
-    answer: "La fecha del próximo grupo está por confirmarse. Escribinos y te avisamos apenas la tengamos. Los encuentros son los martes y jueves, de 18:30 a 20:30, hora de Argentina.",
+    answer: "La primera semana de febrero de 2027. Si te anotás, te escribimos para confirmarte el día exacto. Los encuentros son los martes y jueves, de 18:30 a 20:30, hora de Argentina.",
   },
   {
     question: "Ya acompaño a otros, ¿necesito la formación?",
@@ -98,7 +98,7 @@ export const ACADEMY_QUESTIONS = [
   },
   {
     question: "¿Cómo pago?",
-    answer: "En Argentina, desde Precios con Mercado Pago; la formación, en hasta 3 cuotas. Cuando se confirma el pago ya podés entrar a la plataforma, y si te anotaste en la formación te escribimos para coordinar el inicio. Desde otro país lo coordinamos por WhatsApp.",
+    answer: "En Argentina, desde Precios con Mercado Pago; la formación, en hasta 3 cuotas. Cuando se confirma el pago ya podés entrar a la plataforma, y si te anotaste en la formación te escribimos para confirmarte el día de inicio. Desde otro país lo coordinamos por WhatsApp.",
   },
   {
     question: "¿Cuánto dura el acceso a la plataforma?",

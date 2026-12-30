@@ -140,7 +140,7 @@ export function trainingOption(country: string): PriceOption {
       "Un año de la plataforma para coaches, desde que pagás, para vos y hasta 10 clientes",
     ],
     lacks: [
-      "La fecha de inicio: te escribimos para coordinarla",
+      "El día exacto de inicio, en la primera semana de febrero de 2027: te escribimos para confirmarlo",
       "Una habilitación profesional oficial",
       "El paso automático a coach si ya usás la plataforma como cliente: lo hacemos nosotros",
       `El segundo año de plataforma: sigue a ${money(PLANS["coach-month"].amount)} por mes`,
