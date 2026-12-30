@@ -33,6 +33,19 @@ export function HeroTitle() {
   const wanted = useRef(0);
   const written = useRef(0);
 
+  /** Takes away what hid the title and brings in the phrase that is written. */
+  const reveal = () => {
+    const elements = [title.current!, aside.current!];
+    elements.forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
+    if (!movesAllowed()) return;
+    [...title.current!.children, aside.current!].forEach((element, i) =>
+      element.animate(
+        { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
+        { duration: 850, delay: i * 90, easing: SETTLE, fill: "backwards" },
+      ),
+    );
+  };
+
   const write = async (next: number) => {
     if (next === wanted.current) return;
     wanted.current = next;
@@ -46,23 +59,17 @@ export function HeroTitle() {
           ).finished,
       );
       await Promise.all(leaving).catch(() => undefined);
-      if (turn !== request.current) return;
+      if (turn !== request.current || !title.current) return;
     }
-    setWay(next);
+    // The pointer came and went before the title changed: React has nothing to write, so nothing else would show it.
+    if (next === written.current) reveal();
+    else setWay(next);
   };
 
   useLayoutEffect(() => {
     if (written.current === way) return;
     written.current = way;
-    const elements = [title.current!, aside.current!];
-    elements.forEach((element) => element.getAnimations().forEach((animation) => animation.cancel()));
-    if (!movesAllowed()) return;
-    [...title.current!.children, aside.current!].forEach((element, i) =>
-      element.animate(
-        { opacity: [0, 1], filter: ["blur(12px)", "blur(0)"], transform: ["translateY(.22em)", "none"] },
-        { duration: 850, delay: i * 90, easing: SETTLE, fill: "backwards" },
-      ),
-    );
+    reveal();
   }, [way]);
 
   const backToName = (event: FocusEvent<HTMLElement>) => {
